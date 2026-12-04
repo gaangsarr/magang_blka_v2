@@ -70,7 +70,7 @@ class PeriodeHelper
 
                 // Ambil semua reservasi 'ditahan' pada unit-unit yang terhubung ke periode ini
                 $stmtRes = $pdo->prepare("
-                    SELECT r.id, r.unit_pelaksana_periode_id, IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, upp.tipe_kuota
+                    SELECT r.id, r.unit_pelaksana_periode_id, IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, r.is_pengajuan, upp.tipe_kuota
                     FROM reservasi r
                     JOIN unit_pelaksana_periode upp ON r.unit_pelaksana_periode_id = upp.id
                     LEFT JOIN mahasiswa m ON r.mahasiswa_id = m.id
@@ -90,6 +90,9 @@ class PeriodeHelper
                     $uppCounts = [];
                     $upjCounts = [];
                     foreach ($holdReservations as $hr) {
+                        if ((int)($hr['is_pengajuan'] ?? 0) === 1) {
+                            continue;
+                        }
                         $uppId = (int)$hr['unit_pelaksana_periode_id'];
                         $uppCounts[$uppId] = ($uppCounts[$uppId] ?? 0) + 1;
                         if (($hr['tipe_kuota'] ?? '') === 'breakdown' && !empty($hr['jurusan_id'])) {

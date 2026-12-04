@@ -29,6 +29,7 @@ if (!isset($body['upp_id'])) {
 }
 
 $uppId = (int)$body['upp_id'];
+$isPengajuan = !empty($body['is_pengajuan']);
 $mahasiswaId = Auth::getMahasiswaId();
 
 $draftJson = null;
@@ -37,7 +38,7 @@ if (isset($body['draft']) && (is_array($body['draft']) || is_object($body['draft
 }
 
 try {
-    $result = Database::transaction(function (PDO $pdo) use ($mahasiswaId, $uppId, $draftJson) {
+    $result = Database::transaction(function (PDO $pdo) use ($mahasiswaId, $uppId, $isPengajuan, $draftJson) {
         // 0. Auto-cleanup reservasi kadaluarsa di sistem agar kuota yang tertahan lama otomatis kembali
         \App\ReservasiHelper::cleanupExpired($pdo);
 
@@ -56,7 +57,7 @@ try {
 
         // 2. Kunci row unit_pelaksana_periode untuk cek kuota dan periode
         $stmtUpp = $pdo->prepare("
-            SELECT upp.id, upp.tipe_kuota, upp.kuota_tersisa, upp.kuota_total, upp.periode_id, pr.nama AS nama_periode, pr.status AS status_periode, pr.angkatan_eligible, pr.tanggal_selesai, pr.jam_selesai
+            SELECT upp.id, upp.tipe_kuota, upp.kuota_tersisa, upp.kuota_total, upp.aktif AS upp_aktif, upp.periode_id, pr.nama AS nama_periode, pr.status AS status_periode, pr.angkatan_eligible, pr.tanggal_selesai, pr.jam_selesai
             FROM unit_pelaksana_periode upp 
             JOIN periode pr ON upp.periode_id = pr.id
             WHERE upp.id = :upp_id FOR UPDATE
@@ -140,28 +141,52 @@ try {
         $stmtUpj->execute([$uppId, $mhsJurusanId]);
         $upjRow = $stmtUpj->fetch(PDO::FETCH_ASSOC);
 
-        if (!$upjRow) {
-            throw new UserException('Unit magang ini tidak membuka kuota untuk Program Studi Anda.');
-        }
-
-        // Validasi kuota prodi jika mode breakdown
-        if (($upp['tipe_kuota'] ?? '') === 'breakdown') {
-            if ((int)($upjRow['kuota_tersisa'] ?? 0) <= 0) {
-                throw new UserException('Maaf, kuota untuk Program Studi Anda di unit ini sudah habis atau sedang direservasi orang lain.');
+        if ($isPengajuan) {
+            if ((int)$upp['upp_aktif'] !== 1 || (int)$upp['kuota_total'] <= 0) {
+                throw new UserException('Unit ini tidak menerima magang pada periode ini sehingga tidak dapat diajukan.');
             }
-        }
 
-        // Validasi kuota total unit
-        if ((int)$upp['kuota_tersisa'] <= 0) {
-            throw new UserException('Maaf, kuota untuk unit pelaksana ini sudah habis atau sedang direservasi orang lain.');
-        }
+            $regSisa = 0;
+            if ($upjRow) {
+                $regSisa = (($upp['tipe_kuota'] ?? '') === 'breakdown')
+                    ? min((int)($upjRow['kuota_tersisa'] ?? 0), (int)$upp['kuota_tersisa'])
+                    : (int)$upp['kuota_tersisa'];
+            }
+            if ($upjRow && $regSisa > 0) {
+                throw new UserException('Kuota reguler untuk Program Studi Anda masih tersedia. Silakan daftar langsung melalui tombol Pilih.');
+            }
 
-        // 3. Kurangi kuota unit
-        $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1), updated_at = NOW() WHERE id = :upp_id")->execute([':upp_id' => $uppId]);
+            $pengInfo = \App\PengajuanHelper::getUnitPengajuanQuota($pdo, $uppId, $mhsJurusanId, true);
+            if (!$pengInfo['aktif']) {
+                throw new UserException('Fitur pengajuan tambahan kuota sedang dinonaktifkan oleh admin BLKA.');
+            }
+            if ($pengInfo['sisa_pengajuan'] <= 0) {
+                throw new UserException('Maaf, kuota pengajuan untuk unit ini sudah penuh.');
+            }
+        } else {
+            if (!$upjRow) {
+                throw new UserException('Unit magang ini tidak membuka kuota untuk Program Studi Anda.');
+            }
 
-        // Kurangi kuota prodi jika mode breakdown
-        if (($upp['tipe_kuota'] ?? '') === 'breakdown') {
-            $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?")->execute([$uppId, $mhsJurusanId]);
+            // Validasi kuota prodi jika mode breakdown
+            if (($upp['tipe_kuota'] ?? '') === 'breakdown') {
+                if ((int)($upjRow['kuota_tersisa'] ?? 0) <= 0) {
+                    throw new UserException('Maaf, kuota untuk Program Studi Anda di unit ini sudah habis atau sedang direservasi orang lain.');
+                }
+            }
+
+            // Validasi kuota total unit
+            if ((int)$upp['kuota_tersisa'] <= 0) {
+                throw new UserException('Maaf, kuota untuk unit pelaksana ini sudah habis atau sedang direservasi orang lain.');
+            }
+
+            // 3. Kurangi kuota reguler unit (khusus jalur reguler)
+            $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1), updated_at = NOW() WHERE id = :upp_id")->execute([':upp_id' => $uppId]);
+
+            // Kurangi kuota prodi jika mode breakdown
+            if (($upp['tipe_kuota'] ?? '') === 'breakdown') {
+                $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?")->execute([$uppId, $mhsJurusanId]);
+            }
         }
 
         // 4. Buat reservasi baru (baca durasi dari .env via ReservasiHelper)
@@ -170,15 +195,16 @@ try {
         $expiredAt = date('Y-m-d H:i:s', $expiredTimestamp);
 
         $stmtInsert = $pdo->prepare("
-            INSERT INTO reservasi (mahasiswa_id, unit_pelaksana_periode_id, jurusan_id, status, expired_at, draft_data, created_at) 
-            VALUES (:mid, :upp_id, :jid, 'ditahan', :expired_at, :draft_data, NOW())
+            INSERT INTO reservasi (mahasiswa_id, unit_pelaksana_periode_id, jurusan_id, is_pengajuan, status, expired_at, draft_data, created_at) 
+            VALUES (:mid, :upp_id, :jid, :is_pengajuan, 'ditahan', :expired_at, :draft_data, NOW())
         ");
         $stmtInsert->execute([
-            ':mid'        => $mahasiswaId,
-            ':upp_id'     => $uppId,
-            ':jid'        => $mhsJurusanId,
-            ':expired_at' => $expiredAt,
-            ':draft_data' => $draftJson
+            ':mid'          => $mahasiswaId,
+            ':upp_id'       => $uppId,
+            ':jid'          => $mhsJurusanId,
+            ':is_pengajuan' => $isPengajuan ? 1 : 0,
+            ':expired_at'   => $expiredAt,
+            ':draft_data'   => $draftJson
         ]);
         $reservasiId = (int)$pdo->lastInsertId();
 
@@ -192,6 +218,7 @@ try {
 
         return [
             'reservasi_id'        => $reservasiId,
+            'is_pengajuan'        => $isPengajuan,
             'expired_at'          => date('c', $expiredTimestamp), // Format ISO 8601 (e.g. 2026-09-01T23:25:00+07:00)
             'expired_at_ms'       => $expiredTimestamp * 1000,
             'expired_at_raw'      => $expiredAt,

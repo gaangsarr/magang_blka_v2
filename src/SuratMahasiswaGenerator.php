@@ -586,7 +586,7 @@ class SuratMahasiswaGenerator
     </table>
 
     <div class="footer-note">
-        INTERN ITPLN &bull; Dicetak secara otomatis melalui portal resmi https://magang.itpln.ac.id &bull; Lembar 1 / 1
+        INTERN ITPLN &bull; Dicetak secara otomatis melalui portal resmi https://intern.itpln.ac.id &bull; Lembar 1 / 1
     </div>
 
 </body>

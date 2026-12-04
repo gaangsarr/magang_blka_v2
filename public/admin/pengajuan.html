@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tinjauan Pengajuan Kuota | INTERN ITPLN Admin</title>
+    <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
+    <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/admin.css?v=3.5">
+</head>
+<body class="admin-body">
+    <div class="admin-layout">
+        <aside id="admin-sidebar" class="admin-sidebar"></aside>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div class="topbar-title-group">
+                    <h1>Tinjauan Pengajuan Kuota</h1>
+                    <p>Verifikasi kontak PIC unit dan putuskan pengajuan tambahan kuota mahasiswa</p>
+                </div>
+
+                <div class="admin-profile-badge">
+                    <div class="admin-avatar" id="admin-avatar">A</div>
+                    <div class="admin-user-info">
+                        <span class="admin-user-name" id="admin-name">Administrator</span>
+                        <span class="admin-user-role" id="admin-role">Admin BLKA</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <!-- KPI Summary Row (Seragam dengan halaman Admin lainnya) -->
+                <div class="admin-stat-row" aria-label="Ringkasan Status Pengajuan">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-amber" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tone-amber tabular-nums" id="kpi-menunggu">0</div>
+                            <div class="admin-stat-label">Menunggu Verifikasi</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-green" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tone-green tabular-nums" id="kpi-disetujui">0</div>
+                            <div class="admin-stat-label">Disetujui (ACC)</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-red" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tone-red tabular-nums" id="kpi-ditolak">0</div>
+                            <div class="admin-stat-label">Ditolak</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Table Card -->
+                <div class="admin-card">
+                    <div class="admin-card-header pengajuan-card-header">
+                        <div>
+                            <h3 class="admin-card-title">Daftar Pengajuan Tambahan Kuota</h3>
+                            <p class="pengajuan-meta-note" id="info-pengajuan-meta">Memuat konfigurasi pengajuan...</p>
+                        </div>
+
+                        <div class="pengajuan-header-controls">
+                            <select id="filter-periode" class="admin-select" aria-label="Pilih Periode Magang">
+                                <option value="">Memuat periode...</option>
+                            </select>
+                            <a href="/admin/pengaturan.html" class="btn-pengajuan-outline">Atur Persentase Kuota</a>
+                        </div>
+                    </div>
+
+                    <!-- Status Filter Tabs + Search -->
+                    <div class="pengajuan-toolbar">
+                        <div class="pengajuan-tabs" role="tablist" aria-label="Filter Status Pengajuan">
+                            <button type="button" class="pengajuan-tab active" data-status="pengajuan" role="tab" aria-selected="true">
+                                Menunggu <span class="pengajuan-tab-count tabular-nums" id="tab-count-menunggu">0</span>
+                            </button>
+                            <button type="button" class="pengajuan-tab" data-status="disetujui" role="tab" aria-selected="false">
+                                Disetujui <span class="pengajuan-tab-count tabular-nums" id="tab-count-disetujui">0</span>
+                            </button>
+                            <button type="button" class="pengajuan-tab" data-status="ditolak" role="tab" aria-selected="false">
+                                Ditolak <span class="pengajuan-tab-count tabular-nums" id="tab-count-ditolak">0</span>
+                            </button>
+                            <button type="button" class="pengajuan-tab" data-status="all" role="tab" aria-selected="false">
+                                Semua <span class="pengajuan-tab-count tabular-nums" id="tab-count-total">0</span>
+                            </button>
+                        </div>
+
+                        <div class="pengajuan-search-wrap">
+                            <input type="search" id="search-pengajuan" class="admin-input-field" style="padding-left: 14px;" placeholder="Cari NIM, nama mahasiswa, unit, atau PIC..." aria-label="Cari data pengajuan">
+                        </div>
+                    </div>
+
+                    <div class="admin-table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Mahasiswa</th>
+                                    <th>Unit Tujuan &amp; Kuota</th>
+                                    <th>Informasi PIC Unit</th>
+                                    <th>Berkas</th>
+                                    <th>Status</th>
+                                    <th style="text-align: center; width: 130px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-pengajuan">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #64748b; padding: 28px;">Memuat data pengajuan...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pengajuan-pagination-bar">
+                        <div id="pengajuan-page-info" class="pengajuan-page-info tabular-nums">Menampilkan 0 data</div>
+                        <div class="pengajuan-page-actions">
+                            <button type="button" id="btn-prev-page" class="btn-pengajuan-outline" disabled>Sebelumnya</button>
+                            <span id="pengajuan-page-num" class="pengajuan-page-num tabular-nums">Halaman 1 / 1</span>
+                            <button type="button" id="btn-next-page" class="btn-pengajuan-outline" disabled>Berikutnya</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Tinjauan & Keputusan Pengajuan -->
+    <div id="modal-tinjau-pengajuan" class="auth-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-tinjau-title">
+        <div class="auth-modal-card modal-card-structured" style="max-width: 640px;">
+            <div class="modal-card-header">
+                <button type="button" class="auth-modal-close" id="btn-close-tinjau-x" aria-label="Tutup">&times;</button>
+                <h3 id="modal-tinjau-title" class="auth-modal-title" style="margin-bottom: 4px; color: #0B192C;">Tinjauan Pengajuan Tambahan Kuota</h3>
+                <p class="auth-modal-desc" id="modal-tinjau-subtitle" style="margin-bottom: 0;">Verifikasi data mahasiswa dan hubungi PIC unit sebelum memutuskan.</p>
+            </div>
+
+            <div class="modal-card-body">
+                <input type="hidden" id="tinjau-pendaftaran-id">
+
+                <!-- Info Mahasiswa & Unit -->
+                <div class="pengajuan-modal-grid">
+                    <div class="pengajuan-detail-box">
+                        <div class="pengajuan-detail-title">Profil Mahasiswa</div>
+                        <div class="pengajuan-detail-primary" id="detail-mhs-nama">-</div>
+                        <div class="pengajuan-detail-sub tabular-nums" id="detail-mhs-nim-prodi">-</div>
+                        <div class="pengajuan-detail-sub tabular-nums" id="detail-mhs-akademik">-</div>
+                        <div class="pengajuan-detail-sub" id="detail-mhs-kontak">-</div>
+                    </div>
+
+                    <div class="pengajuan-detail-box">
+                        <div class="pengajuan-detail-title">Unit Tujuan</div>
+                        <div class="pengajuan-detail-primary" id="detail-unit-nama">-</div>
+                        <div class="pengajuan-detail-sub" id="detail-unit-parent">-</div>
+                        <div class="pengajuan-detail-sub tabular-nums" id="detail-unit-kuota">-</div>
+                        <div id="detail-prodi-luar-badge" class="hidden" style="margin-top: 6px;">
+                            <span class="pengajuan-badge-prodi-luar">Prodi Luar Alokasi Awal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box PIC Unit -->
+                <div class="pengajuan-pic-box">
+                    <div class="pengajuan-pic-box-head">
+                        <div>
+                            <div class="pengajuan-detail-title" style="color: #92400E;">Kontak PIC Unit yang Dicantumkan Mahasiswa</div>
+                            <div class="pengajuan-detail-primary" id="detail-pic-nama">-</div>
+                            <div class="pengajuan-detail-sub" id="detail-pic-jabatan">-</div>
+                            <div class="pengajuan-detail-sub tabular-nums" id="detail-pic-kontak" style="font-weight: 700; color: #0B192C;">-</div>
+                        </div>
+                        <a id="btn-chat-wa-pic" href="#" target="_blank" rel="noopener noreferrer" class="btn-pengajuan-wa">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>Hubungi PIC via WhatsApp</span>
+                        </a>
+                    </div>
+
+                    <div class="pengajuan-pic-extra">
+                        <div><strong>Tautan Bukti:</strong> <span id="detail-pic-bukti">-</span></div>
+                        <div><strong>Catatan Mahasiswa:</strong> <span id="detail-pic-catatan">-</span></div>
+                    </div>
+                </div>
+
+                <!-- Berkas Mahasiswa -->
+                <div class="pengajuan-detail-box" style="margin-top: 12px;">
+                    <div class="pengajuan-detail-title">Berkas Pendaftaran</div>
+                    <div id="detail-berkas-links" class="pengajuan-berkas-row">-</div>
+                </div>
+
+                <!-- Riwayat Keputusan (jika sudah diproses) -->
+                <div id="detail-keputusan-box" class="pengajuan-detail-box hidden" style="margin-top: 12px; background: #f8fafc;">
+                    <div class="pengajuan-detail-title">Keputusan Admin BLKA</div>
+                    <div id="detail-keputusan-status" style="font-weight: 700; margin-bottom: 4px;">-</div>
+                    <div id="detail-keputusan-meta" class="pengajuan-detail-sub">-</div>
+                    <div id="detail-keputusan-catatan" style="margin-top: 6px; font-size: 0.85rem; color: #1e293b;">-</div>
+                </div>
+
+                <!-- Area Aksi Keputusan (hanya tampil jika status === 'pengajuan') -->
+                <div id="detail-aksi-box" style="margin-top: 14px;">
+                    <div class="admin-input-group" style="margin-bottom: 0;">
+                        <label class="admin-input-label" for="tinjau-catatan-admin">Catatan Keputusan / Alasan Penolakan</label>
+                        <textarea id="tinjau-catatan-admin" class="admin-input-field" style="padding: 10px 14px; min-height: 82px;" rows="3" placeholder="Opsional untuk ACC. Wajib diisi jika menolak pengajuan (akan dikirim ke email mahasiswa)."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-card-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn-modal-cancel" style="width: auto; padding: 10px 18px;" id="btn-close-tinjau-footer">Tutup</button>
+                <div id="detail-aksi-buttons" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" id="btn-tolak-pengajuan" class="btn-pengajuan-danger">Tolak Pengajuan</button>
+                    <button type="button" id="btn-acc-pengajuan" class="btn-pengajuan-primary">ACC Pengajuan (+1 Kuota)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/admin/common.js?v=20261204_pengajuan"></script>
+    <script type="module" src="/js/admin/pengajuan.js?v=20261204_pengajuan"></script>
+</body>
+</html>

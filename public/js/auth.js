@@ -261,6 +261,11 @@ function updateLandingPageForLoggedInUser(data) {
       });
     }
   }
+
+  // Aktifkan ikon lonceng notifikasi & banner penting untuk mahasiswa yang sudah login
+  if (typeof window.initNotifNav === 'function') {
+    window.initNotifNav();
+  }
 }
 
 function showNoPeriodeModal() {

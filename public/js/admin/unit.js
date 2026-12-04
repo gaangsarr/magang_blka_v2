@@ -4,6 +4,7 @@
  */
 
 import { showAdminAlert } from './common.js';
+import { initUnitImport } from './unit_import.js';
 
 let csrfToken = null;
 let allUnitKuota = [];
@@ -159,7 +160,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         formKuota.addEventListener('submit', handleFormKuotaSubmit);
     }
 
-    // 9. Initial Load
+    // 9. Init Fitur Download Template & Import Kuota Excel
+    initUnitImport({
+        getPeriode: () => currentPeriodData,
+        getCsrfToken: () => csrfToken,
+        onImportSuccess: async (periodeId) => {
+            await loadUnit(periodeId, false);
+        },
+    });
+
+    // 10. Initial Load
     await loadUnit();
 });
 

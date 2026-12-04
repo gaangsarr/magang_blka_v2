@@ -52,6 +52,8 @@ foreach ($emailKeys as $ekey) {
 $allowedKeys = [
     'min_ipk_5bulan'              => ['type' => 'decimal', 'min' => 0, 'max' => 4.00],
     'min_sks_5bulan'              => ['type' => 'integer', 'min' => 0, 'max' => 200],
+    'pengajuan_kuota_aktif'       => ['type' => 'boolean'],
+    'pengajuan_kuota_persen'      => ['type' => 'integer', 'min' => 0, 'max' => 100],
     'email_notifikasi_penolakan'  => ['type' => 'boolean'],
     'email_notifikasi_pengumuman' => ['type' => 'boolean'],
     'email_notifikasi_submit'     => ['type' => 'boolean'],

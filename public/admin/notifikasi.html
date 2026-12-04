@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifikasi Mahasiswa | INTERN ITPLN Admin</title>
+    <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
+    <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/admin.css?v=3.5">
+</head>
+<body class="admin-body">
+    <div class="admin-layout">
+        <aside id="admin-sidebar" class="admin-sidebar"></aside>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div class="topbar-title-group">
+                    <h1>Notifikasi &amp; Pengumuman Mahasiswa</h1>
+                    <p>Kelola pengumuman resmi BLKA untuk mahasiswa berdasarkan kategori, target penerima, dan masa tayang</p>
+                </div>
+
+                <div class="admin-profile-badge">
+                    <div class="admin-avatar" id="admin-avatar">A</div>
+                    <div class="admin-user-info">
+                        <span class="admin-user-name" id="admin-name">Administrator</span>
+                        <span class="admin-user-role" id="admin-role">Admin BLKA</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <!-- KPI Summary Row (Seragam dengan halaman Admin lainnya) -->
+                <div class="admin-stat-row" aria-label="Ringkasan Pengumuman">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-green" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tone-green tabular-nums" id="kpi-tayang">0</div>
+                            <div class="admin-stat-label">Sedang Tayang</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-amber" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tone-amber tabular-nums" id="kpi-draft">0</div>
+                            <div class="admin-stat-label">Draft</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-blue" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tabular-nums" id="kpi-pinned">0</div>
+                            <div class="admin-stat-label">Disematkan (Pin)</div>
+                        </div>
+                    </div>
+
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon tone-blue" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                        <div>
+                            <div class="admin-stat-val tabular-nums" id="kpi-dibaca">0</div>
+                            <div class="admin-stat-label">Total Pembacaan</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Table Card -->
+                <div class="admin-card">
+                    <div class="admin-card-header pengajuan-card-header">
+                        <div>
+                            <h3 class="admin-card-title">Daftar Pengumuman BLKA</h3>
+                            <p class="pengajuan-meta-note">Notifikasi otomatis sistem (pendaftaran, penolakan, penetapan) berjalan otomatis mengikuti alur pengumuman resmi.</p>
+                        </div>
+
+                        <div class="pengajuan-header-controls">
+                            <button type="button" id="btn-create-notif" class="btn-notif-primary">
+                                Buat Pengumuman
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Toolbar -->
+                    <div class="notif-admin-toolbar">
+                        <div class="pengajuan-tabs" role="tablist" aria-label="Filter Status Pengumuman" id="notif-status-tabs">
+                            <button type="button" class="pengajuan-tab active" data-status="all" role="tab" aria-selected="true">
+                                Semua <span class="pengajuan-tab-count tabular-nums" id="tab-all">0</span>
+                            </button>
+                            <button type="button" class="pengajuan-tab" data-status="tayang" role="tab" aria-selected="false">
+                                Tayang <span class="pengajuan-tab-count tabular-nums" id="tab-tayang">0</span>
+                            </button>
+                            <button type="button" class="pengajuan-tab" data-status="draft" role="tab" aria-selected="false">
+                                Draft <span class="pengajuan-tab-count tabular-nums" id="tab-draft">0</span>
+                            </button>
+                            <button type="button" class="pengajuan-tab" data-status="nonaktif" role="tab" aria-selected="false">
+                                Nonaktif <span class="pengajuan-tab-count tabular-nums" id="tab-nonaktif">0</span>
+                            </button>
+                        </div>
+
+                        <div class="notif-admin-filter-right">
+                            <select id="filter-kategori" class="admin-select" aria-label="Filter Kategori">
+                                <option value="all">Semua Kategori</option>
+                                <option value="penting">Penting</option>
+                                <option value="pendaftaran">Pendaftaran</option>
+                                <option value="pengumuman">Pengumuman</option>
+                                <option value="dokumen">Surat &amp; Dokumen</option>
+                                <option value="umum">Umum</option>
+                            </select>
+
+                            <input type="search" id="search-notif" class="admin-input-field" style="padding-left: 14px;" placeholder="Cari judul, isi, atau target..." aria-label="Cari pengumuman">
+                        </div>
+                    </div>
+
+                    <div class="admin-table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Judul &amp; Ringkasan</th>
+                                    <th style="width: 135px;">Kategori</th>
+                                    <th style="width: 210px;">Target Penerima</th>
+                                    <th style="width: 145px;">Status &amp; Masa Tayang</th>
+                                    <th style="width: 105px; text-align: right;">Dibaca</th>
+                                    <th style="width: 185px; text-align: center;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-notifikasi">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #64748B; padding: 28px;">Memuat daftar pengumuman...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pengajuan-pagination-bar">
+                        <div id="notif-admin-page-info" class="pengajuan-page-info tabular-nums">Menampilkan 0 pengumuman</div>
+                        <div class="pengajuan-page-actions">
+                            <button type="button" id="btn-prev-page" class="btn-pengajuan-outline" disabled>Sebelumnya</button>
+                            <span id="notif-admin-page-num" class="pengajuan-page-num tabular-nums">Halaman 1 / 1</span>
+                            <button type="button" id="btn-next-page" class="btn-pengajuan-outline" disabled>Berikutnya</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Buat / Edit Pengumuman -->
+    <div id="modal-notif-form" class="notif-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-notif-title">
+        <div class="notif-modal-card">
+            <div class="notif-modal-header">
+                <div>
+                    <h3 id="modal-notif-title">Buat Pengumuman Baru</h3>
+                    <p id="modal-notif-subtitle">Pengumuman yang berstatus Tayang langsung terlihat oleh mahasiswa sesuai target yang dipilih.</p>
+                </div>
+                <button type="button" id="btn-close-notif-modal" class="notif-modal-close" aria-label="Tutup jendela">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-notifikasi" class="notif-modal-body" novalidate>
+                <input type="hidden" id="nf-id" value="">
+
+                <div id="nf-error-box" class="notif-form-error hidden" role="alert"></div>
+
+                <div class="notif-form-group">
+                    <label for="nf-judul" class="notif-form-label">Judul Pengumuman <span class="req">*</span></label>
+                    <input type="text" id="nf-judul" class="admin-input-field" style="padding-left: 12px;" maxlength="180" required placeholder="Contoh: Sosialisasi Teknis Magang Periode Ganjil 2026">
+                </div>
+
+                <div class="notif-form-grid-3">
+                    <div class="notif-form-group">
+                        <label for="nf-kategori" class="notif-form-label">Kategori <span class="req">*</span></label>
+                        <select id="nf-kategori" class="admin-select" style="width: 100%;">
+                            <option value="penting">Penting</option>
+                            <option value="pendaftaran">Pendaftaran</option>
+                            <option value="pengumuman">Pengumuman</option>
+                            <option value="dokumen">Surat &amp; Dokumen</option>
+                            <option value="umum" selected>Umum</option>
+                        </select>
+                    </div>
+
+                    <div class="notif-form-group">
+                        <label for="nf-status" class="notif-form-label">Status Publikasi <span class="req">*</span></label>
+                        <select id="nf-status" class="admin-select" style="width: 100%;">
+                            <option value="tayang">Tayang Sekarang</option>
+                            <option value="draft">Simpan sebagai Draft</option>
+                            <option value="nonaktif">Nonaktif</option>
+                        </select>
+                    </div>
+
+                    <div class="notif-form-group">
+                        <label for="nf-expired-at" class="notif-form-label">Kadaluarsa (Opsional)</label>
+                        <input type="datetime-local" id="nf-expired-at" class="admin-input-field" style="padding-left: 12px;">
+                    </div>
+                </div>
+
+                <div class="notif-pin-check-row">
+                    <label class="notif-checkbox-label" for="nf-is-pinned">
+                        <input type="checkbox" id="nf-is-pinned">
+                        <span><strong>Sematkan di urutan teratas (Pin)</strong>. Jika kategori <strong>Penting</strong> juga dipilih, pengumuman ini otomatis tampil sebagai banner ringkas di atas halaman mahasiswa yang belum membacanya.</span>
+                    </label>
+                </div>
+
+                <!-- Target Penerima Section -->
+                <div class="notif-target-box">
+                    <div class="notif-form-group" style="margin-bottom: 10px;">
+                        <label for="nf-target-tipe" class="notif-form-label">Target Penerima <span class="req">*</span></label>
+                        <select id="nf-target-tipe" class="admin-select" style="width: 100%;">
+                            <option value="semua">Semua Mahasiswa ITPLN</option>
+                            <option value="angkatan">Berdasarkan Angkatan</option>
+                            <option value="jurusan">Berdasarkan Program Studi</option>
+                            <option value="periode">Peserta Periode Magang Tertentu</option>
+                            <option value="mahasiswa">Mahasiswa Tertentu (NIM)</option>
+                        </select>
+                    </div>
+
+                    <!-- Panel Angkatan -->
+                    <div id="target-panel-angkatan" class="notif-target-panel hidden">
+                        <span class="notif-panel-hint">Pilih satu atau lebih angkatan target:</span>
+                        <div id="nf-angkatan-list" class="notif-check-grid"></div>
+                    </div>
+
+                    <!-- Panel Jurusan -->
+                    <div id="target-panel-jurusan" class="notif-target-panel hidden">
+                        <span class="notif-panel-hint">Pilih satu atau lebih Program Studi target:</span>
+                        <div id="nf-jurusan-list" class="notif-check-grid"></div>
+                    </div>
+
+                    <!-- Panel Periode -->
+                    <div id="target-panel-periode" class="notif-target-panel hidden">
+                        <div class="notif-form-grid-2">
+                            <div class="notif-form-group" style="margin-bottom: 0;">
+                                <label for="nf-periode-id" class="notif-form-label">Pilih Periode</label>
+                                <select id="nf-periode-id" class="admin-select" style="width: 100%;"></select>
+                            </div>
+                            <div class="notif-form-group" style="margin-bottom: 0;">
+                                <label for="nf-periode-status" class="notif-form-label">Filter Status Pendaftaran</label>
+                                <select id="nf-periode-status" class="admin-select" style="width: 100%;"></select>
+                            </div>
+                        </div>
+                        <div id="nf-periode-leak-warning" class="notif-warning-inline hidden" role="note">
+                            Perhatian: Pengumuman hasil seleksi pada periode ini belum dipublikasikan. Pastikan isi pesan tidak membocorkan daftar peserta diterima sebelum waktunya.
+                        </div>
+                    </div>
+
+                    <!-- Panel NIM -->
+                    <div id="target-panel-mahasiswa" class="notif-target-panel hidden">
+                        <label for="nf-nim-input" class="notif-form-label">Nomor Induk Mahasiswa (NIM)</label>
+                        <div class="notif-nim-row">
+                            <input type="text" id="nf-nim-input" class="admin-input-field" style="padding-left: 12px;" placeholder="Masukkan NIM mahasiswa, contoh: 202431170">
+                            <button type="button" id="btn-cek-nim" class="btn-pengajuan-outline">Cek NIM</button>
+                        </div>
+                        <div id="nf-nim-result" class="notif-nim-result"></div>
+                    </div>
+                </div>
+
+                <div class="notif-form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <label for="nf-isi" class="notif-form-label">Isi Pemberitahuan <span class="req">*</span></label>
+                        <span id="nf-isi-counter" class="notif-char-counter tabular-nums">0 / 5000</span>
+                    </div>
+                    <textarea id="nf-isi" class="notif-textarea" rows="5" maxlength="5000" required placeholder="Tuliskan informasi lengkap, jadwal, atau instruksi yang perlu dilakukan mahasiswa..."></textarea>
+                </div>
+
+                <div class="notif-form-grid-2">
+                    <div class="notif-form-group">
+                        <label for="nf-tautan-label" class="notif-form-label">Label Tombol Tautan (Opsional)</label>
+                        <input type="text" id="nf-tautan-label" class="admin-input-field" style="padding-left: 12px;" maxlength="80" placeholder="Contoh: Gabung Zoom Sosialisasi">
+                    </div>
+                    <div class="notif-form-group">
+                        <label for="nf-tautan-url" class="notif-form-label">URL Tautan Aksi (Opsional)</label>
+                        <input type="text" id="nf-tautan-url" class="admin-input-field" style="padding-left: 12px;" maxlength="500" placeholder="/daftar.html atau https://intern.itpln.ac.id/...">
+                    </div>
+                </div>
+
+                <div class="notif-modal-footer">
+                    <button type="button" id="btn-cancel-notif-modal" class="btn-pengajuan-outline">Batal</button>
+                    <button type="submit" id="btn-submit-notif" class="btn-notif-primary">Simpan Pengumuman</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="/js/admin/common.js?v=3.4"></script>
+    <script type="module" src="/js/admin/notifikasi.js?v=20261204_notif"></script>
+</body>
+</html>

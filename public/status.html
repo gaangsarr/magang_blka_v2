@@ -41,7 +41,7 @@
     }
 
     .status-container {
-        max-width: 1140px;
+        max-width: 1312px;
         width: 100%;
         margin: 0 auto;
         padding: 0 16px 48px;
@@ -181,6 +181,12 @@
         background: #f0f9ff;
         color: #0369a1;
         border: 1px solid #bae6fd;
+    }
+
+    .badge-result.pengajuan {
+        background: #fffbeb;
+        color: #92400e;
+        border: 1px solid #fde68a;
     }
 
     .btn-view-detail {
@@ -559,6 +565,7 @@
       <!-- Desktop Navigation Menu -->
       <ul class="navbar-menu">
         <li><a href="/login.html">Beranda</a></li>
+        <li><a href="/unit.html">Unit PLN</a></li>
         <li><a href="/daftar.html">Pendaftaran</a></li>
         <li><a href="/status.html" class="active">Riwayat & Pengumuman</a></li>
       </ul>
@@ -640,6 +647,7 @@
       </div>
       <ul class="mobile-menu-links">
         <li><a href="/login.html">Beranda</a></li>
+        <li><a href="/unit.html">Unit PLN</a></li>
         <li><a href="/daftar.html">Pendaftaran</a></li>
         <li><a href="/status.html" class="active">Riwayat & Pengumuman</a></li>
       </ul>
@@ -756,6 +764,20 @@
                     </div>
                 </div>
 
+                <!-- Section: Informasi Pengajuan Tambahan Kuota (PIC yang dicantumkan mahasiswa) -->
+                <div id="modal-pengajuan-pic-section" class="modal-section-card hidden" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 15px 18px; margin-top: 14px;">
+                    <h4 class="modal-section-title" style="font-size: 0.8rem; color: #92400e; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 800;">Data PIC Pengajuan Tambahan Kuota</h4>
+                    <div class="modal-akademik-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; font-size: 0.85rem;">
+                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Nama PIC:</span> <strong id="modal-peng-pic-nama" style="color: #0f172a; display: block;">-</strong></div>
+                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Kontak / WA PIC:</span> <strong id="modal-peng-pic-kontak" style="color: #0f172a; font-family: monospace; display: block;">-</strong></div>
+                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Jabatan / Divisi:</span> <span id="modal-peng-pic-jabatan" style="color: #1e293b; font-weight: 600; display: block;">-</span></div>
+                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Bukti Konfirmasi:</span> <span id="modal-peng-pic-bukti" style="display: block;">-</span></div>
+                    </div>
+                    <div id="modal-peng-pic-catatan-wrap" class="hidden" style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #fde68a; font-size: 0.825rem; color: #78350f;">
+                        <span style="font-weight: 700;">Catatan Anda:</span> <span id="modal-peng-pic-catatan">-</span>
+                    </div>
+                </div>
+
                 <!-- Section: Informasi PIC Narahubung Penempatan Unit (Ditampilkan jika diterima / dipindahkan) -->
                 <div id="modal-pic-narahubung-section" class="modal-section-card hidden" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 15px 18px; margin-top: 14px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
@@ -817,6 +839,7 @@
             <h5 class="footer-col-title">Navigasi</h5>
             <ul class="footer-links">
               <li><a href="/login.html">Beranda</a></li>
+              <li><a href="/unit.html">Unit PLN</a></li>
               <li><a href="/daftar.html">Pendaftaran</a></li>
               <li><a href="/status.html">Riwayat & Pengumuman</a></li>
             </ul>
@@ -964,13 +987,25 @@
                     <div class="modal-alert-card" style="padding: 15px 18px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; color: #991b1b;">
                         <div class="modal-alert-title" style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-                            <span>Pengajuan Ditolak</span>
+                            <span>${item.is_pengajuan ? 'Pengajuan Tambahan Kuota Ditolak' : 'Pengajuan Ditolak'}</span>
                         </div>
                         <p class="modal-alert-desc" style="margin: 0; font-size: 0.85rem; line-height: 1.5; color: #991b1b;">
-                            Mohon maaf, pengajuan magang Anda pada unit <strong>${escapeHtml(item.nama_unit)}</strong> belum berhasil disetujui untuk periode ${escapeHtml(item.periode_nama)}.
+                            Mohon maaf, ${item.is_pengajuan ? 'pengajuan tambahan kuota' : 'pengajuan magang'} Anda pada unit <strong>${escapeHtml(item.nama_unit)}</strong> belum berhasil disetujui untuk periode ${escapeHtml(item.periode_nama)}.
                         </p>
                         ${alasanText}
                         ${reregisterBtn}
+                    </div>
+                `;
+            } else if (st === 'pengajuan') {
+                alertBox.innerHTML = `
+                    <div class="modal-alert-card" style="padding: 15px 18px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; color: #92400e;">
+                        <div class="modal-alert-title" style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span>Menunggu Verifikasi Pengajuan Tambahan Kuota</span>
+                        </div>
+                        <p class="modal-alert-desc" style="margin: 0; font-size: 0.85rem; line-height: 1.5; color: #78350f;">
+                            Pengajuan tambahan kuota Anda untuk unit <strong>${escapeHtml(item.nama_unit)}</strong> telah diterima sistem dan sedang diverifikasi oleh Admin BLKA kepada PIC unit yang Anda cantumkan. Jika disetujui, status Anda akan otomatis masuk ke penetapan pengumuman resmi. Jika ditolak, Anda akan menerima pemberitahuan email dan dapat memilih unit lain selama periode masih dibuka.
+                        </p>
                     </div>
                 `;
             } else if (!isPub || st === 'menunggu_pengumuman') {
@@ -1060,6 +1095,42 @@
                 }
             }
 
+            // Data PIC Pengajuan Tambahan Kuota (jika pendaftaran berasal dari jalur pengajuan)
+            const pengPicSection = document.getElementById('modal-pengajuan-pic-section');
+            if (pengPicSection) {
+                if (item.is_pengajuan && item.pengajuan_info) {
+                    const pInfo = item.pengajuan_info;
+                    const elNama = document.getElementById('modal-peng-pic-nama');
+                    const elKontak = document.getElementById('modal-peng-pic-kontak');
+                    const elJab = document.getElementById('modal-peng-pic-jabatan');
+                    const elBukti = document.getElementById('modal-peng-pic-bukti');
+                    const elCatWrap = document.getElementById('modal-peng-pic-catatan-wrap');
+                    const elCat = document.getElementById('modal-peng-pic-catatan');
+
+                    if (elNama) elNama.innerText = pInfo.pic_nama || '-';
+                    if (elKontak) elKontak.innerText = pInfo.pic_kontak || '-';
+                    if (elJab) elJab.innerText = pInfo.pic_jabatan || '-';
+                    if (elBukti) {
+                        if (pInfo.bukti_link && (pInfo.bukti_link.startsWith('http://') || pInfo.bukti_link.startsWith('https://'))) {
+                            elBukti.innerHTML = `<a href="${escapeHtml(pInfo.bukti_link)}" target="_blank" rel="noopener noreferrer" style="color: #0369a1; text-decoration: underline; font-weight: 600;">Buka Tautan Bukti &nearr;</a>`;
+                        } else {
+                            elBukti.innerText = '-';
+                        }
+                    }
+                    if (elCatWrap && elCat) {
+                        if (pInfo.catatan) {
+                            elCat.innerText = pInfo.catatan;
+                            elCatWrap.classList.remove('hidden');
+                        } else {
+                            elCatWrap.classList.add('hidden');
+                        }
+                    }
+                    pengPicSection.classList.remove('hidden');
+                } else {
+                    pengPicSection.classList.add('hidden');
+                }
+            }
+
             // PIC Narahubung Card (Tampil jika diterima / dipindahkan dan pengumuman dibuka)
             const picSection = document.getElementById('modal-pic-narahubung-section');
             const picAreaBadge = document.getElementById('modal-pic-area-badge');
@@ -1096,6 +1167,11 @@
                 if (e.target === modalDetail) closeModalDetail();
             });
         }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalDetail && modalDetail.classList.contains('active')) {
+                closeModalDetail();
+            }
+        });
 
         // Load Status & Profile
         async function fetchStatusAndProfile() {
@@ -1317,6 +1393,11 @@
                         </span>
                         ${reregPill}
                     </div>`;
+                } else if (item.status === 'pengajuan') {
+                    badgeHtml = `<span class="badge-result pengajuan">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>Menunggu Verifikasi Pengajuan</span>
+                    </span>`;
                 } else if (!isPub || item.status === 'menunggu_pengumuman') {
                     badgeHtml = `<span class="badge-result pending">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1365,6 +1446,7 @@
                         <td data-label="Unit Penempatan" style="min-width: 220px;">
                             <div class="history-cell-value">
                                 <span style="font-weight: 600; color: #0B192C;">${escapeHtml(item.nama_unit)}</span>
+                                ${item.is_pengajuan ? `<div style="font-size: 0.72rem; color: #92400e; font-weight: 700; margin-top: 2px;">Jalur Pengajuan Kuota</div>` : ''}
                                 ${item.is_dipindahkan && isPub ? `<div style="font-size: 0.75rem; color: #d97706; font-weight: 600; margin-top: 2px;">(Penetapan Baru)</div>` : ''}
                             </div>
                         </td>
@@ -1424,5 +1506,6 @@
 
         fetchStatusAndProfile();
     </script>
+    <script src="/js/notifikasi-nav.js?v=20261204_notif" data-auto-init="true" defer></script>
 </body>
 </html>

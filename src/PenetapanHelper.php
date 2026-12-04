@@ -22,7 +22,7 @@ class PenetapanHelper
         // Lock pendaftaran
         $stmt = $pdo->prepare("
             SELECT p.id, p.mahasiswa_id, p.periode_id, p.unit_pelaksana_periode_id, p.unit_pelaksana_periode_asal_id,
-                   p.status, p.is_dipindahkan, m.jurusan_id, upp.entitas_id, upp.tipe_kuota
+                   p.status, p.is_dipindahkan, p.is_pengajuan, m.jurusan_id, upp.entitas_id, upp.tipe_kuota
             FROM pendaftaran p
             JOIN mahasiswa m ON p.mahasiswa_id = m.id
             JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
@@ -36,21 +36,35 @@ class PenetapanHelper
             throw new RuntimeException("Data pendaftaran #{$pendaftaranId} tidak ditemukan.");
         }
 
+        if ($pdft['status'] === 'pengajuan') {
+            throw new RuntimeException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
+        }
+
         if ($companyEntitasId !== null && (int)$pdft['entitas_id'] !== $companyEntitasId) {
             throw new RuntimeException("Akses ditolak: mahasiswa bukan pendaftar di unit Anda.");
         }
 
         $currentUppId = (int)$pdft['unit_pelaksana_periode_id'];
         $jurusanId = (int)$pdft['jurusan_id'];
+        $isPengajuan = (int)($pdft['is_pengajuan'] ?? 0) === 1;
 
-        // Jika sebelumnya berstatus 'ditolak', kurangi kembali 1 kuota
+        // Jika sebelumnya berstatus 'ditolak', sesuaikan kuota kembali
         if ($pdft['status'] === 'ditolak') {
-            $stmtDeduct = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE id = :id");
-            $stmtDeduct->execute([':id' => $currentUppId]);
+            if ($isPengajuan) {
+                $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_total = kuota_total + 1 WHERE id = :id")
+                    ->execute([':id' => $currentUppId]);
+                if ($pdft['tipe_kuota'] === 'breakdown') {
+                    $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_total = COALESCE(kuota_total, 0) + 1 WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid")
+                        ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
+                }
+            } else {
+                $stmtDeduct = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE id = :id");
+                $stmtDeduct->execute([':id' => $currentUppId]);
 
-            if ($pdft['tipe_kuota'] === 'breakdown') {
-                $stmtDeductJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                $stmtDeductJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
+                if ($pdft['tipe_kuota'] === 'breakdown') {
+                    $stmtDeductJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
+                    $stmtDeductJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
+                }
             }
         }
 
@@ -66,6 +80,13 @@ class PenetapanHelper
             ':catatan' => $catatan ?: 'Ditetapkan diterima.',
             ':id'      => $pendaftaranId
         ]);
+
+        // Sinkronisasi notifikasi in-app apabila pengumuman periode sudah dibuka
+        try {
+            NotifikasiHelper::syncPenetapanJikaPengumumanDibuka($pdo, $pendaftaranId);
+        } catch (\Throwable $e) {
+            error_log('[terimaPeserta] Gagal sinkron notifikasi penetapan: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -104,14 +125,32 @@ class PenetapanHelper
         $currentUppId = (int)$pdft['unit_pelaksana_periode_id'];
         $jurusanId = (int)$pdft['jurusan_id'];
 
-        // Jika sebelumnya bukan 'ditolak', kembalikan 1 kuota
-        if ($pdft['status'] !== 'ditolak') {
-            $stmtFree = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = kuota_tersisa + 1 WHERE id = :id");
-            $stmtFree->execute([':id' => $currentUppId]);
+        // Jika sebelumnya bukan 'ditolak', kembalikan kuota sesuai sumbernya
+        $stmtPFlag = $pdo->prepare("SELECT is_pengajuan FROM pendaftaran WHERE id = ?");
+        $stmtPFlag->execute([$pendaftaranId]);
+        $isPengajuan = (int)$stmtPFlag->fetchColumn() === 1;
 
-            if ($pdft['tipe_kuota'] === 'breakdown') {
-                $stmtFreeJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = kuota_tersisa + 1 WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                $stmtFreeJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
+        if ($pdft['status'] === 'pengajuan') {
+            throw new RuntimeException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
+        }
+
+        if ($pdft['status'] !== 'ditolak') {
+            if ($isPengajuan) {
+                $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_total = GREATEST(kuota_tersisa, kuota_total - 1) WHERE id = :id")
+                    ->execute([':id' => $currentUppId]);
+
+                if ($pdft['tipe_kuota'] === 'breakdown') {
+                    $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_total = GREATEST(COALESCE(kuota_tersisa, 0), COALESCE(kuota_total, 1) - 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid")
+                        ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
+                }
+            } else {
+                $stmtFree = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = LEAST(kuota_total, kuota_tersisa + 1) WHERE id = :id");
+                $stmtFree->execute([':id' => $currentUppId]);
+
+                if ($pdft['tipe_kuota'] === 'breakdown') {
+                    $stmtFreeJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = LEAST(kuota_total, kuota_tersisa + 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
+                    $stmtFreeJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
+                }
             }
         }
 
@@ -134,6 +173,13 @@ class PenetapanHelper
             EmailQueue::pushPenolakan($pdo, $pendaftaranId, $catatan ?: 'Formasi Anda belum memenuhi kebutuhan kami');
         } catch (\Throwable $e) {
             error_log('[tolakPeserta] Gagal antrekan email penolakan: ' . $e->getMessage());
+        }
+
+        // Kirim notifikasi in-app penolakan realtime agar mahasiswa bisa segera daftar ulang
+        try {
+            NotifikasiHelper::pushPenolakan($pdo, $pendaftaranId, $catatan ?: 'Formasi Anda belum memenuhi kebutuhan kami', false);
+        } catch (\Throwable $e) {
+            error_log('[tolakPeserta] Gagal buat notifikasi penolakan: ' . $e->getMessage());
         }
     }
 
@@ -174,6 +220,10 @@ class PenetapanHelper
         $periodeId = (int)$pdft['periode_id'];
         $mhsId = (int)$pdft['mahasiswa_id'];
         $jurusanId = (int)$pdft['jurusan_id'];
+
+        if ($pdft['status'] === 'pengajuan') {
+            throw new RuntimeException('Pendaftaran berstatus pengajuan belum dapat dipindahkan sebelum diverifikasi di halaman Tinjauan Pengajuan.');
+        }
 
         if ($newUppId === $currentUppId) {
             throw new RuntimeException("Unit tujuan tidak boleh sama dengan unit saat ini.");
@@ -325,6 +375,15 @@ class PenetapanHelper
             ':catatan'  => $alasan ?: 'Pemindahan unit dalam proses verifikasi.',
             ':id'       => $pendaftaranId
         ]);
+
+        // Jika relokasi paksa BLKA terjadi saat pengumuman sudah dibuka, langsung kirim notifikasi pembaruan
+        if ($isForceBlka) {
+            try {
+                NotifikasiHelper::syncPenetapanJikaPengumumanDibuka($pdo, $pendaftaranId);
+            } catch (\Throwable $e) {
+                error_log('[ajukanPemindahan] Gagal sinkron notifikasi pemindahan: ' . $e->getMessage());
+            }
+        }
     }
 
     /**

@@ -56,8 +56,22 @@ try {
         exit;
     }
 
-    // Validasi nomor surat pengantar sebelum pengumuman dibuka
+    // Validasi sebelum pengumuman dibuka
     if ($pengumumanDibuka === 1) {
+        // 1. Pastikan seluruh pengajuan tambahan kuota sudah diputuskan (ACC/Tolak)
+        $stmtPendingPeng = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE periode_id = ? AND status = 'pengajuan'");
+        $stmtPendingPeng->execute([$periodeId]);
+        $pendingPengCount = (int)$stmtPendingPeng->fetchColumn();
+
+        if ($pendingPengCount > 0) {
+            http_response_code(400);
+            echo json_encode([
+                'error' => "Masih ada {$pendingPengCount} pengajuan tambahan kuota yang belum diputuskan pada periode ini. Selesaikan verifikasi (ACC/Tolak) di menu Tinjauan Pengajuan sebelum mempublikasikan pengumuman."
+            ]);
+            exit;
+        }
+
+        // 2. Pastikan nomor surat pengantar sudah diatur
         $stmtC = $pdo->prepare("SELECT nomor_pokok FROM konfigurasi_surat_pengantar WHERE periode_id = ?");
         $stmtC->execute([$periodeId]);
         $nomorPokok = trim((string)($stmtC->fetchColumn() ?: ''));
@@ -99,6 +113,7 @@ try {
     ]);
 
     $emailStats = ['new_count' => 0, 'update_count' => 0, 'skipped_count' => 0, 'total_queued' => 0];
+    $notifStats = ['new_count' => 0, 'update_count' => 0, 'skipped_count' => 0, 'total_sent' => 0];
     $cancelledCount = 0;
 
     if ($pengumumanDibuka === 1) {
@@ -107,6 +122,16 @@ try {
         } catch (\Throwable $e) {
             error_log('[Toggle Pengumuman] Gagal antrekan email pengumuman: ' . $e->getMessage());
         }
+
+        try {
+            $notifStats = \App\NotifikasiHelper::pushPengumumanPeriode($pdo, $periodeId);
+        } catch (\Throwable $e) {
+            error_log('[Toggle Pengumuman] Gagal buat notifikasi in-app pengumuman: ' . $e->getMessage());
+        }
+
+        $notifSuffix = $notifStats['total_sent'] > 0
+            ? " Notifikasi in-app dikirim ke {$notifStats['total_sent']} mahasiswa."
+            : '';
 
         if ($emailStats['total_queued'] > 0) {
             $details = [];
@@ -120,9 +145,9 @@ try {
                 $details[] = "{$emailStats['skipped_count']} data tidak berubah (di-skip)";
             }
             $detailStr = implode(', ', $details);
-            $message = "Pengumuman periode '{$periode['nama']}' berhasil dipublikasikan. Antrean email: {$detailStr}.";
+            $message = "Pengumuman periode '{$periode['nama']}' berhasil dipublikasikan. Antrean email: {$detailStr}.{$notifSuffix}";
         } else {
-            $message = "Pengumuman hasil penetapan periode '{$periode['nama']}' berhasil dipublikasikan. Mahasiswa dapat melihat hasil seleksi secara langsung di portal magang.";
+            $message = "Pengumuman hasil penetapan periode '{$periode['nama']}' berhasil dipublikasikan. Mahasiswa dapat melihat hasil seleksi secara langsung di portal magang.{$notifSuffix}";
         }
     } else {
         try {
@@ -140,6 +165,7 @@ try {
         'periode_id'        => $periodeId,
         'pengumuman_dibuka' => (bool)$pengumumanDibuka,
         'email_stats'       => $emailStats,
+        'notif_stats'       => $notifStats,
         'emails_cancelled'  => $cancelledCount,
         'message'           => $message
     ]);

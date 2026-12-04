@@ -70,17 +70,26 @@ class EmailQueue
         return $stmt->rowCount();
     }
 
+    public const PUBLIC_PORTAL_URL = 'https://intern.itpln.ac.id';
+
     /**
-     * Mendapatkan URL basis aplikasi dari .env (in-memory lookup, 0% disk overhead)
+     * Mendapatkan URL basis aplikasi.
+     * Menjaga agar nilai APP_URL yang masih berupa template rusak (mis. mengandung []/())
+     * otomatis jatuh ke domain resmi statis https://intern.itpln.ac.id.
      */
     public static function getAppUrl(): string
     {
-        $url = $_ENV['APP_URL'] ?? getenv('APP_URL');
-        if (!$url && isset($_SERVER['HTTP_HOST'])) {
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $url = $scheme . '://' . $_SERVER['HTTP_HOST'];
+        $rawEnv = trim((string)($_ENV['APP_URL'] ?? getenv('APP_URL') ?: ''));
+        if (
+            $rawEnv !== ''
+            && !preg_match('/[\[\]\(\)\s]/', $rawEnv)
+            && preg_match('/^https?:\/\/.+/i', $rawEnv)
+            && filter_var($rawEnv, FILTER_VALIDATE_URL)
+        ) {
+            return rtrim($rawEnv, '/');
         }
-        return rtrim((string)($url ?: 'https://magang.itpln.ac.id'), '/');
+
+        return self::PUBLIC_PORTAL_URL;
     }
 
     /**

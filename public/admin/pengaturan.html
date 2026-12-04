@@ -69,6 +69,42 @@
                     </form>
                 </div>
 
+                <!-- Pengaturan Pengajuan Tambahan Kuota Card -->
+                <div class="admin-card" id="card-pengajuan-kuota">
+                    <div class="admin-card-header">
+                        <div>
+                            <h3 class="admin-card-title">Pengajuan Tambahan Kuota Mahasiswa</h3>
+                            <span style="font-size: 0.825rem; color: #64748b;">Atur apakah mahasiswa dapat mengajukan tambahan kuota pada unit yang kuotanya habis atau prodi belum tercantum (khusus unit yang membuka magang), serta persentase batas maksimal dari kuota asli unit.</span>
+                        </div>
+                    </div>
+
+                    <form id="form-pengajuan-kuota" style="padding: 0 24px 24px;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 8px; align-items: start;">
+                            <div class="admin-input-group" style="margin-bottom: 0;">
+                                <label class="admin-input-label" for="pengajuan_kuota_aktif">Status Fitur Pengajuan</label>
+                                <label style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer;">
+                                    <input type="checkbox" id="pengajuan_kuota_aktif" checked style="width: 18px; height: 18px; accent-color: #0B192C; cursor: pointer;">
+                                    <span id="label-pengajuan-aktif" style="font-weight: 700; color: #0B192C; font-size: 0.9rem;">Aktif (Tombol Ajukan tampil di mahasiswa)</span>
+                                </label>
+                                <span style="font-size: 0.775rem; color: #64748b; margin-top: 6px; display: block;">Jika dinonaktifkan, unit penuh hanya menampilkan status Penuh tanpa opsi pengajuan.</span>
+                            </div>
+
+                            <div class="admin-input-group" style="margin-bottom: 0;">
+                                <label class="admin-input-label" for="pengajuan_kuota_persen">Persentase Maksimal Pengajuan (%)</label>
+                                <input type="number" id="pengajuan_kuota_persen" class="admin-input-field tabular-nums" style="padding-left: 14px;" min="0" max="100" step="1" value="50" required>
+                                <span id="preview-pengajuan-rumus" class="tabular-nums" style="font-size: 0.775rem; color: #475569; margin-top: 6px; display: block;">Simulasi 50%: Kuota 1 -> 1 slot | Kuota 2 -> 1 slot | Kuota 5 -> 2 slot | Kuota 10 -> 5 slot</span>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; margin-top: 20px; gap: 12px; align-items: center;">
+                            <span id="save-status-pengajuan" style="font-size: 0.85rem; color: #047857; font-weight: 600; display: none;">Tersimpan</span>
+                            <button type="submit" class="btn-modal-login" style="width: auto; padding: 10px 28px;" id="btn-save-pengajuan">
+                                Simpan Pengaturan Pengajuan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
                 <!-- Dokumen Publik Beranda Mahasiswa Card -->
                 <div class="admin-card" id="card-dokumen-beranda">
                     <div class="admin-card-header">

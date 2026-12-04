@@ -44,7 +44,13 @@ const formData = {
     provinsi: '',
     alamat_lengkap: '',
     peminatan: [],
-    periode_nama: ''
+    periode_nama: '',
+    is_pengajuan: false,
+    pengajuan_pic_nama: '',
+    pengajuan_pic_kontak: '',
+    pengajuan_pic_jabatan: '',
+    pengajuan_bukti_link: '',
+    pengajuan_catatan: ''
 };
 
 // Elements
@@ -545,6 +551,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 formData.upp_id = activeRes.upp_id;
                 formData.reservasi_id = activeRes.reservasi_id;
                 formData.nama_unit_dipilih = activeRes.nama_unit;
+                formData.is_pengajuan = Boolean(activeRes.is_pengajuan);
                 if (!formData.nama) {
                     formData.nama = document.getElementById('nama')?.value || statusData.user?.nama || '';
                 }
@@ -947,6 +954,7 @@ function handlePrev() {
                 formData.reservasi_id = null;
                 formData.upp_id = null;
                 formData.nama_unit_dipilih = null;
+                formData.is_pengajuan = false;
                 try { sessionStorage.removeItem('magang_draft_form'); } catch(e){}
 
                 currentStep--;
@@ -1267,8 +1275,44 @@ let unitTotalPages = 1;
 let unitTotalItems = 0;
 let unitSearchTimeout = null;
 let unitSearchQuery = '';
+let unitWilayahId = '';
+let unitWilayahLoaded = false;
 let currentUnitRequestId = 0;
 let unitPollingInterval = null;
+let lastPengajuanConfig = { aktif: false, persen: 50 };
+let pendingPengajuanUnit = null;
+
+function formatEstimasiJarak(km) {
+    if (km === null || km === undefined || Number.isNaN(Number(km))) return '-';
+    const val = Number(km);
+    if (val < 2) return '< 2 km';
+    return `~${Math.round(val)} km`;
+}
+
+function populateStep4WilayahOptions(options) {
+    const sel = document.getElementById('filter-unit-wilayah');
+    if (!sel || !Array.isArray(options)) return;
+    const groups = [
+        { key: 'unit_induk', label: 'Unit Induk (UID / UIW / UIP)' },
+        { key: 'subholding', label: 'Subholding PLN' },
+        { key: 'anak_perusahaan', label: 'Anak Perusahaan' },
+        { key: 'holding', label: 'Holding / Pusat' }
+    ];
+    let html = '<option value="">Semua Wilayah Kerja / Unit Induk</option>';
+    groups.forEach(g => {
+        const items = options.filter(o => o.tipe === g.key);
+        if (!items.length) return;
+        html += `<optgroup label="${escapeHtml(g.label)}">`;
+        items.forEach(item => {
+            const lbl = item.singkatan ? `${item.nama} (${item.singkatan})` : item.nama;
+            html += `<option value="${item.id}">${escapeHtml(lbl)}</option>`;
+        });
+        html += '</optgroup>';
+    });
+    sel.innerHTML = html;
+    if (unitWilayahId) sel.value = unitWilayahId;
+    unitWilayahLoaded = true;
+}
 
 function startUnitPolling() {
     stopUnitPolling();
@@ -1276,7 +1320,9 @@ function startUnitPolling() {
     unitPollingInterval = setInterval(() => {
         if (currentStep === 4 && !document.hidden) {
             const confirmModal = document.getElementById('confirm-modal');
-            const isModalOpen = confirmModal && !confirmModal.classList.contains('hidden');
+            const picModal = document.getElementById('modal-pengajuan-pic');
+            const isModalOpen = (confirmModal && !confirmModal.classList.contains('hidden')) ||
+                (picModal && !picModal.classList.contains('hidden'));
             if (!isModalOpen) {
                 loadUnits(unitCurrentPage, unitSearchQuery, true /* isSilent */);
             }
@@ -1327,17 +1373,23 @@ function renderUnitsTable() {
     currentUnitsData.forEach((u, idx) => {
         const tr = document.createElement('tr');
         const isRejectedPrevUnit = Boolean(
-            window.statusAuthData &&
-            window.statusAuthData.unit_ditolak_sebelumnya_upp_id &&
-            parseInt(u.upp_id, 10) === parseInt(window.statusAuthData.unit_ditolak_sebelumnya_upp_id, 10)
+            u.is_rejected_before ||
+            (window.statusAuthData &&
+             window.statusAuthData.unit_ditolak_sebelumnya_upp_id &&
+             parseInt(u.upp_id, 10) === parseInt(window.statusAuthData.unit_ditolak_sebelumnya_upp_id, 10))
         );
 
         const canSelect = (u.can_select === 1 || u.can_select === '1' || u.can_select === true) && !isRejectedPrevUnit;
+        const canPengajuan = !canSelect && !isRejectedPrevUnit && (u.can_pengajuan === 1 || u.can_pengajuan === '1' || u.can_pengajuan === true);
         const sisaEfektif = (u.sisa_kuota_efektif !== undefined) ? parseInt(u.sisa_kuota_efektif, 10) : 0;
         const totalEfektif = (u.total_kuota_efektif !== undefined) ? parseInt(u.total_kuota_efektif, 10) : 0;
-        const statusKuota = u.status_kuota || (canSelect ? 'tersedia' : (sisaEfektif <= 0 && u.has_prodi !== false ? 'penuh' : 'prodi_tidak_sesuai'));
-        
-        if (!canSelect) {
+        const sisaPengajuan = (u.sisa_pengajuan !== undefined) ? parseInt(u.sisa_pengajuan, 10) : 0;
+        const maxPengajuan = (u.max_pengajuan !== undefined) ? parseInt(u.max_pengajuan, 10) : 0;
+        const unitMenerima = u.unit_menerima !== false;
+        const isProdiLuar = Boolean(u.is_prodi_luar);
+        const statusKuota = u.status_kuota || (canSelect ? 'tersedia' : (canPengajuan ? 'bisa_pengajuan' : (!unitMenerima ? 'tidak_menerima' : 'penuh')));
+
+        if (!canSelect && !canPengajuan) {
             tr.classList.add('row-disabled');
         }
 
@@ -1345,11 +1397,17 @@ function renderUnitsTable() {
         if (isRejectedPrevUnit) {
             actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.8rem; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; cursor: not-allowed;" title="Anda telah ditolak dari unit ini pada periode ini. Silakan pilih unit lain.">Ditolak</button>`;
         } else if (canSelect) {
-            actionHtml = `<button type="button" class="btn btn-primary" style="padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600;" onclick="window.pilihUnit(${u.upp_id}, '${escapeHtml(u.nama_unit).replace(/'/g, "\\'")}')">Pilih</button>`;
+            actionHtml = `<button type="button" class="btn btn-primary btn-pilih-unit" style="padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600;" onclick="window.pilihUnit(${u.upp_id}, '${escapeHtml(u.nama_unit).replace(/'/g, "\\'")}')">Pilih</button>`;
+        } else if (canPengajuan) {
+            actionHtml = `<button type="button" class="btn-ajukan-unit" onclick="window.openPengajuanModal(${u.upp_id})" title="Ajukan penambahan kuota dengan menyertakan kontak PIC unit">Ajukan</button>`;
+        } else if (statusKuota === 'tidak_menerima' || !unitMenerima) {
+            actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.75rem; font-size: 0.74rem; font-weight: 600; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; cursor: not-allowed;" title="Unit ini tidak membuka penerimaan magang pada periode ini">Tidak Menerima</button>`;
+        } else if (statusKuota === 'pengajuan_penuh') {
+            actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.75rem; font-size: 0.74rem; font-weight: 600; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; cursor: not-allowed;" title="Kuota reguler dan kuota pengajuan unit ini sudah habis">Pengajuan Penuh</button>`;
         } else if (statusKuota === 'penuh' || (sisaEfektif <= 0 && u.has_prodi !== false)) {
-            actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600; background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; cursor: not-allowed;" title="Kuota untuk unit / program studi ini sudah penuh">Penuh</button>`;
+            actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; cursor: not-allowed;" title="Kuota untuk unit / program studi ini sudah penuh">Penuh</button>`;
         } else {
-            actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.75rem; font-weight: 600; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; cursor: not-allowed;" title="Unit ini tidak membuka kuota untuk Program Studi Anda">Prodi Tidak Sesuai</button>`;
+            actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.75rem; font-weight: 600; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; cursor: not-allowed;" title="Unit ini tidak membuka kuota untuk Program Studi Anda">Prodi Tidak Sesuai</button>`;
         }
 
         const noUrut = offset + idx + 1;
@@ -1358,51 +1416,86 @@ function renderUnitsTable() {
         if (canSelect) {
             kuotaCellHtml = `
                 <div style="text-align: right;">
-                    <span style="font-weight: 700; color: #059669; font-family: monospace; font-size: 0.95rem;">
+                    <span style="font-weight: 700; color: #047857; font-family: monospace; font-size: 0.95rem; font-variant-numeric: tabular-nums;">
                         ${String(sisaEfektif).padStart(2, '0')} / ${String(totalEfektif).padStart(2, '0')}
                     </span>
+                </div>
+            `;
+        } else if (canPengajuan) {
+            kuotaCellHtml = `
+                <div style="text-align: right;">
+                    <div style="font-weight: 700; color: #991b1b; font-family: monospace; font-size: 0.85rem; font-variant-numeric: tabular-nums;">
+                        ${isProdiLuar ? 'Prodi Khusus' : `00 / ${String(totalEfektif).padStart(2, '0')}`}
+                    </div>
+                    <div style="display: inline-block; margin-top: 3px; font-size: 0.72rem; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 5px; font-variant-numeric: tabular-nums;">
+                        Pengajuan: ${sisaPengajuan}/${maxPengajuan}
+                    </div>
+                </div>
+            `;
+        } else if (statusKuota === 'tidak_menerima' || !unitMenerima) {
+            kuotaCellHtml = `
+                <div style="text-align: right;">
+                    <span style="font-weight: 700; color: #64748b; font-family: monospace; font-size: 0.9rem; font-variant-numeric: tabular-nums;">00 / 00</span>
+                    <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; margin-top: 1px;">Tidak Menerima Magang</div>
+                </div>
+            `;
+        } else if (statusKuota === 'pengajuan_penuh') {
+            kuotaCellHtml = `
+                <div style="text-align: right;">
+                    <span style="font-weight: 700; color: #991b1b; font-family: monospace; font-size: 0.9rem; font-variant-numeric: tabular-nums;">
+                        00 / ${String(totalEfektif).padStart(2, '0')}
+                    </span>
+                    <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Pengajuan: 0/${maxPengajuan}</div>
                 </div>
             `;
         } else if (statusKuota === 'penuh' || (sisaEfektif <= 0 && u.has_prodi !== false)) {
             kuotaCellHtml = `
                 <div style="text-align: right;">
-                    <span style="font-weight: 700; color: #dc2626; font-family: monospace; font-size: 0.95rem;">
+                    <span style="font-weight: 700; color: #991b1b; font-family: monospace; font-size: 0.95rem; font-variant-numeric: tabular-nums;">
                         00 / ${String(totalEfektif).padStart(2, '0')}
                     </span>
-                    <div style="font-size: 0.7rem; color: #dc2626; font-weight: 600; margin-top: 1px;">Kuota Penuh</div>
+                    <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Kuota Penuh</div>
                 </div>
             `;
         } else {
             kuotaCellHtml = `
                 <div style="text-align: right;">
-                    <span style="font-weight: 700; color: #94a3b8; font-family: monospace; font-size: 0.95rem;">
+                    <span style="font-weight: 700; color: #64748b; font-family: monospace; font-size: 0.95rem; font-variant-numeric: tabular-nums;">
                         00 / ${String(totalEfektif).padStart(2, '0')}
                     </span>
-                    <div style="font-size: 0.7rem; color: #94a3b8; font-weight: 500; margin-top: 1px;">Prodi Tidak Buka</div>
+                    <div style="font-size: 0.7rem; color: #64748b; font-weight: 500; margin-top: 1px;">Prodi Tidak Buka</div>
                 </div>
             `;
         }
 
-        const jarakText = (canSelect && u.jarak !== null) ? `${u.jarak} km` : '-';
-        const peminatanHtml = canSelect 
+        const isActiveRow = canSelect || canPengajuan;
+        const jarakText = (isActiveRow && u.jarak !== null)
+            ? `<span title="Estimasi jarak garis lurus dari titik domisili ke koordinat kantor" style="font-variant-numeric: tabular-nums; white-space: nowrap;">${formatEstimasiJarak(u.jarak)}</span>`
+            : '-';
+        const peminatanHtml = isActiveRow
             ? `<span class="badge badge-gold">${u.kecocokan} Sesuai</span>`
             : `<span class="text-abu">-</span>`;
 
-        const rejectedBadge = isRejectedPrevUnit 
-            ? `<div style="margin-top: 4px;"><span style="background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Ditolak Sebelumnya</span></div>` 
+        const rejectedBadge = isRejectedPrevUnit
+            ? `<div style="margin-top: 4px;"><span style="background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Ditolak Sebelumnya</span></div>`
+            : '';
+
+        const prodiLuarBadge = (canPengajuan && isProdiLuar)
+            ? `<div style="margin-top: 4px;"><span style="background: #fffbeb; color: #92400e; border: 1px solid #fde68a; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; display: inline-block;">Pengajuan Prodi Khusus</span></div>`
             : '';
 
         tr.innerHTML = `
             <td data-label="No" style="text-align: center; font-weight: 600; color: #64748b;">${noUrut}</td>
             <td data-label="Unit Magang">
                 <div>
-                    <strong style="color: ${canSelect ? '#0b3d6b' : '#64748b'};">${escapeHtml(u.nama_unit)}</strong>
+                    <strong style="color: ${isActiveRow ? '#0b3d6b' : '#64748b'};">${escapeHtml(u.nama_unit)}</strong>
                     ${u.nama_parent ? `<div style="font-size: 0.75rem; color: #64748b; font-weight: 600; margin-top: 1px;">Induk: ${escapeHtml(u.nama_parent)}</div>` : ''}
                     <span class="text-sm text-abu" style="display: block; margin-top: 2px;">${escapeHtml(u.alamat || '-')}</span>
                     ${rejectedBadge}
+                    ${prodiLuarBadge}
                 </div>
             </td>
-            <td data-label="Jarak">${jarakText}</td>
+            <td data-label="Estimasi Jarak">${jarakText}</td>
             <td data-label="Peminatan">${peminatanHtml}</td>
             <td data-label="Sisa Kuota" class="table-monospace">
                 ${kuotaCellHtml}
@@ -1456,7 +1549,9 @@ async function loadUnits(page = 1, search = unitSearchQuery, isSilent = false) {
                 periode_id: formData.periode_id,
                 peminatan_ids: formData.peminatan,
                 page: unitCurrentPage,
-                search: unitSearchQuery
+                search: unitSearchQuery,
+                wilayah_id: unitWilayahId || '',
+                include_wilayah: !unitWilayahLoaded
             })
         });
         
@@ -1478,6 +1573,15 @@ async function loadUnits(page = 1, search = unitSearchQuery, isSilent = false) {
         }
         
         currentUnitsData = data.data || [];
+        if (!unitWilayahLoaded && Array.isArray(data.wilayah_options)) {
+            populateStep4WilayahOptions(data.wilayah_options);
+        }
+        lastPengajuanConfig = data.pengajuan_config || { aktif: false };
+        const pengInfoBanner = document.getElementById('pengajuan-info-banner');
+        if (pengInfoBanner) {
+            pengInfoBanner.classList.toggle('hidden', !lastPengajuanConfig.aktif);
+        }
+
         if (data.pagination) {
             unitCurrentPage = data.pagination.current_page || page;
             unitTotalPages = data.pagination.total_pages || 1;
@@ -1510,6 +1614,13 @@ document.addEventListener('input', (e) => {
     }
 });
 
+document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'filter-unit-wilayah') {
+        unitWilayahId = e.target.value || '';
+        loadUnits(1, unitSearchQuery);
+    }
+});
+
 document.addEventListener('click', (e) => {
     if (e.target && (e.target.id === 'btn-unit-prev' || e.target.closest('#btn-unit-prev'))) {
         if (unitCurrentPage > 1) {
@@ -1529,6 +1640,12 @@ window.pilihUnit = function(upp_id, nama_unit) {
     showModal('Konfirmasi Pilihan', `Anda akan memilih unit ${nama_unit}. Kuota akan ditahan sementara selama ${reservationMinutes} menit untuk melengkapi data resume dan konfirmasi. Lanjutkan?`, async () => {
         showError(null);
         try {
+            formData.is_pengajuan = false;
+            formData.pengajuan_pic_nama = '';
+            formData.pengajuan_pic_kontak = '';
+            formData.pengajuan_pic_jabatan = '';
+            formData.pengajuan_bukti_link = '';
+            formData.pengajuan_catatan = '';
             saveFormData(true);
             formData.upp_id = upp_id;
             formData.nama_unit_dipilih = nama_unit;
@@ -1538,6 +1655,7 @@ window.pilihUnit = function(upp_id, nama_unit) {
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
                 body: JSON.stringify({ 
                     upp_id: upp_id,
+                    is_pengajuan: false,
                     draft: formData
                 })
             });
@@ -1557,6 +1675,7 @@ window.pilihUnit = function(upp_id, nama_unit) {
             formData.upp_id = upp_id;
             formData.reservasi_id = data.data.reservasi_id;
             formData.nama_unit_dipilih = nama_unit;
+            formData.is_pengajuan = false;
             
             try {
                 const jsonStr = JSON.stringify(formData);
@@ -1576,6 +1695,180 @@ window.pilihUnit = function(upp_id, nama_unit) {
         }
     });
 };
+
+function closePengajuanModal() {
+    const modal = document.getElementById('modal-pengajuan-pic');
+    if (modal) modal.classList.add('hidden');
+    pendingPengajuanUnit = null;
+}
+
+window.openPengajuanModal = function(upp_id) {
+    const unit = currentUnitsData.find(u => parseInt(u.upp_id, 10) === parseInt(upp_id, 10));
+    if (!unit) return;
+    pendingPengajuanUnit = unit;
+
+    const modal = document.getElementById('modal-pengajuan-pic');
+    const errBox = document.getElementById('pic-modal-error');
+    const unitNameEl = document.getElementById('pic-modal-unit-name');
+    const slotInfoEl = document.getElementById('pic-modal-slot-info');
+    const prodiNoteEl = document.getElementById('pic-modal-prodi-luar-note');
+
+    if (errBox) {
+        errBox.classList.add('hidden');
+        errBox.innerText = '';
+    }
+    if (unitNameEl) unitNameEl.innerText = unit.nama_unit || '-';
+    if (slotInfoEl) {
+        slotInfoEl.innerText = `Sisa slot pengajuan tersedia: ${unit.sisa_pengajuan ?? 0} dari ${unit.max_pengajuan ?? 0} slot`;
+    }
+    if (prodiNoteEl) {
+        prodiNoteEl.classList.toggle('hidden', !unit.is_prodi_luar);
+    }
+
+    const namaEl = document.getElementById('pengajuan_pic_nama');
+    const kontakEl = document.getElementById('pengajuan_pic_kontak');
+    const jabatanEl = document.getElementById('pengajuan_pic_jabatan');
+    const buktiEl = document.getElementById('pengajuan_bukti_link');
+    const catatanEl = document.getElementById('pengajuan_catatan');
+
+    if (namaEl) namaEl.value = formData.pengajuan_pic_nama || '';
+    if (kontakEl) kontakEl.value = formData.pengajuan_pic_kontak || '';
+    if (jabatanEl) jabatanEl.value = formData.pengajuan_pic_jabatan || '';
+    if (buktiEl) buktiEl.value = formData.pengajuan_bukti_link || '';
+    if (catatanEl) catatanEl.value = formData.pengajuan_catatan || '';
+
+    if (modal) {
+        modal.classList.remove('hidden');
+        if (namaEl) setTimeout(() => namaEl.focus(), 40);
+    }
+};
+
+function showPicModalError(msg) {
+    const errBox = document.getElementById('pic-modal-error');
+    if (!errBox) return;
+    errBox.innerText = msg;
+    errBox.classList.remove('hidden');
+}
+
+(function bindPengajuanModalEvents() {
+    const modal = document.getElementById('modal-pengajuan-pic');
+    const btnCancel = document.getElementById('btn-pic-cancel');
+    const btnCloseX = document.getElementById('btn-pic-close-x');
+    const btnSubmitPic = document.getElementById('btn-pic-submit');
+    const kontakEl = document.getElementById('pengajuan_pic_kontak');
+
+    if (kontakEl) {
+        kontakEl.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '');
+        });
+    }
+    if (btnCancel) btnCancel.addEventListener('click', closePengajuanModal);
+    if (btnCloseX) btnCloseX.addEventListener('click', closePengajuanModal);
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closePengajuanModal();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            closePengajuanModal();
+        }
+    });
+
+    if (btnSubmitPic) {
+        btnSubmitPic.addEventListener('click', async () => {
+            if (!pendingPengajuanUnit) return;
+            const errBox = document.getElementById('pic-modal-error');
+            if (errBox) errBox.classList.add('hidden');
+
+            const picNama = (document.getElementById('pengajuan_pic_nama')?.value || '').trim();
+            const picKontak = (document.getElementById('pengajuan_pic_kontak')?.value || '').trim();
+            const picJabatan = (document.getElementById('pengajuan_pic_jabatan')?.value || '').trim();
+            const buktiLink = (document.getElementById('pengajuan_bukti_link')?.value || '').trim();
+            const catatan = (document.getElementById('pengajuan_catatan')?.value || '').trim();
+
+            if (picNama.length < 3) {
+                showPicModalError('Nama PIC unit wajib diisi minimal 3 karakter.');
+                document.getElementById('pengajuan_pic_nama')?.focus();
+                return;
+            }
+            if (!/^(08|628)[0-9]{8,13}$/.test(picKontak)) {
+                showPicModalError('Nomor HP/WhatsApp PIC tidak valid. Gunakan angka diawali 08 atau 628 (10-15 digit).');
+                document.getElementById('pengajuan_pic_kontak')?.focus();
+                return;
+            }
+            if (buktiLink !== '') {
+                try {
+                    const u = new URL(buktiLink);
+                    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('invalid');
+                } catch (_) {
+                    showPicModalError('Tautan bukti konfirmasi tidak valid. Awali dengan https:// atau http://.');
+                    document.getElementById('pengajuan_bukti_link')?.focus();
+                    return;
+                }
+            }
+
+            btnSubmitPic.disabled = true;
+            const oldLabel = btnSubmitPic.innerText;
+            btnSubmitPic.innerText = 'Menahan Slot...';
+
+            try {
+                formData.is_pengajuan = true;
+                formData.pengajuan_pic_nama = picNama;
+                formData.pengajuan_pic_kontak = picKontak;
+                formData.pengajuan_pic_jabatan = picJabatan;
+                formData.pengajuan_bukti_link = buktiLink;
+                formData.pengajuan_catatan = catatan;
+                formData.upp_id = pendingPengajuanUnit.upp_id;
+                formData.nama_unit_dipilih = pendingPengajuanUnit.nama_unit;
+                saveFormData(true);
+
+                const res = await fetch('/api/mahasiswa/reservasi.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                    body: JSON.stringify({
+                        upp_id: pendingPengajuanUnit.upp_id,
+                        is_pengajuan: true,
+                        draft: formData
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    formData.is_pengajuan = false;
+                    showPicModalError(data.error || 'Gagal menahan slot pengajuan.');
+                    await loadUnits(unitCurrentPage, unitSearchQuery, true);
+                    return;
+                }
+
+                if (data.data && data.data.reservation_minutes) {
+                    reservationMinutes = parseInt(data.data.reservation_minutes, 10) || reservationMinutes;
+                }
+
+                formData.reservasi_id = data.data.reservasi_id;
+                formData.upp_id = pendingPengajuanUnit.upp_id;
+                formData.nama_unit_dipilih = pendingPengajuanUnit.nama_unit;
+                formData.is_pengajuan = true;
+
+                try {
+                    const jsonStr = JSON.stringify(formData);
+                    localStorage.setItem(getDraftKey(), jsonStr);
+                    sessionStorage.setItem('magang_draft_form', jsonStr);
+                } catch (e) {}
+
+                closePengajuanModal();
+                const expireMs = data.data.expired_at_ms || new Date(data.data.expired_at).getTime();
+                startTimer(expireMs);
+                currentStep = 5;
+                updateUI();
+            } catch (err) {
+                showPicModalError('Terjadi kesalahan jaringan saat menahan slot pengajuan.');
+            } finally {
+                btnSubmitPic.disabled = false;
+                btnSubmitPic.innerText = oldLabel;
+            }
+        });
+    }
+})();
 
 // ----------------------------------------------------
 // Timer & Resume (Step 5)
@@ -1635,6 +1928,29 @@ function populateResume() {
     if (resumeLinkedinEl) {
         resumeLinkedinEl.innerHTML = formatLinkResume(formData.linkedin_link);
     }
+
+    const isPeng = Boolean(formData.is_pengajuan);
+    const pengBanner = document.getElementById('resume-pengajuan-banner');
+    const picSection = document.getElementById('resume-pic-section');
+    if (pengBanner) pengBanner.classList.toggle('hidden', !isPeng);
+    if (picSection) picSection.classList.toggle('hidden', !isPeng);
+
+    if (isPeng) {
+        const setTxt = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = val || '-';
+        };
+        setTxt('resume-pic-nama', formData.pengajuan_pic_nama);
+        setTxt('resume-pic-kontak', formData.pengajuan_pic_kontak);
+        setTxt('resume-pic-jabatan', formData.pengajuan_pic_jabatan || '-');
+        setTxt('resume-pic-catatan', formData.pengajuan_catatan || '-');
+        const buktiEl = document.getElementById('resume-pic-bukti');
+        if (buktiEl) buktiEl.innerHTML = formatLinkResume(formData.pengajuan_bukti_link);
+    }
+
+    if (btnSubmit) {
+        btnSubmit.innerText = isPeng ? 'Kirim Pengajuan Magang' : 'Kirim Pendaftaran';
+    }
 }
 
 function startTimer(expireTimeMs) {
@@ -1665,6 +1981,7 @@ async function handleExpiredReservation() {
     formData.reservasi_id = null;
     formData.upp_id = null;
     formData.nama_unit_dipilih = null;
+    formData.is_pengajuan = false;
     try { sessionStorage.removeItem('magang_draft_form'); } catch(e){}
 
     if (expiredResId) {
@@ -1739,6 +2056,7 @@ async function handleSubmit() {
             body: JSON.stringify(payload)
         });
         
+        const defaultSubmitText = formData.is_pengajuan ? 'Kirim Pengajuan Magang' : 'Kirim Pendaftaran';
         let data;
         const resText = await res.text();
         try {
@@ -1747,14 +2065,14 @@ async function handleSubmit() {
             console.error('[submit.php] Non-JSON response:', resText);
             showError('Terjadi kesalahan pada respons server. Silakan coba beberapa saat lagi.', null, 'Kesalahan Server');
             btnSubmit.disabled = false;
-            btnSubmit.innerText = 'Kirim Pendaftaran';
+            btnSubmit.innerText = defaultSubmitText;
             return;
         }
         
         if (!res.ok) {
             showError(data.error || 'Gagal mengirim pendaftaran.', null, 'Pengiriman Gagal');
             btnSubmit.disabled = false;
-            btnSubmit.innerText = 'Kirim Pendaftaran';
+            btnSubmit.innerText = defaultSubmitText;
             return;
         }
 
@@ -1770,7 +2088,7 @@ async function handleSubmit() {
         console.error(err);
         showError('Gagal mengirim pendaftaran. Periksa koneksi internet.', null, 'Kesalahan Jaringan');
         btnSubmit.disabled = false;
-        btnSubmit.innerText = 'Kirim Pendaftaran';
+        btnSubmit.innerText = formData.is_pengajuan ? 'Kirim Pengajuan Magang' : 'Kirim Pendaftaran';
     }
 }
 

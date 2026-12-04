@@ -40,6 +40,12 @@ try {
             m.jurusan_id,
             j.nama_jurusan AS jurusan_nama,
             p.is_dipindahkan,
+            p.is_pengajuan,
+            p.pengajuan_pic_nama,
+            p.pengajuan_pic_kontak,
+            p.pengajuan_pic_jabatan,
+            p.pengajuan_bukti_link,
+            p.pengajuan_catatan,
             p.catatan_admin,
             upp.kuota_tersisa,
             upp.entitas_id,
@@ -72,6 +78,7 @@ try {
         $isPengumumanBuka = (bool)($row['pengumuman_dibuka'] ?? false);
         $isThisPeriodActive = ($activePeriode && (int)$row['periode_id'] === (int)$activePeriode['id']);
         $isDitolak = ($row['status'] === 'ditolak');
+        $isPengajuanMenunggu = ($row['status'] === 'pengajuan');
 
         if ($isThisPeriodActive) {
             if ($isDitolak) {
@@ -84,8 +91,8 @@ try {
         }
 
         $displayStatus = $row['status'];
-        // Jika ditolak, mahasiswa langsung dapat melihat status ditolak agar bisa daftar ulang
-        if (!$isPengumumanBuka && !$isDitolak) {
+        // Jika ditolak atau masih menunggu verifikasi pengajuan, langsung tampilkan statusnya
+        if (!$isPengumumanBuka && !$isDitolak && !$isPengajuanMenunggu) {
             $displayStatus = 'menunggu_pengumuman';
         }
 
@@ -122,6 +129,14 @@ try {
             'nama_unit'         => ($isPengumumanBuka || $isDitolak) ? $row['nama_unit'] : ($row['nama_unit_asal'] ?: $row['nama_unit']),
             'nama_unit_asal'    => ($isPengumumanBuka || $isDitolak) ? $row['nama_unit_asal'] : null,
             'is_dipindahkan'    => $isPengumumanBuka ? (bool)$row['is_dipindahkan'] : false,
+            'is_pengajuan'      => (bool)($row['is_pengajuan'] ?? false),
+            'pengajuan_info'    => !empty($row['is_pengajuan']) ? [
+                'pic_nama'    => $row['pengajuan_pic_nama'] ?? null,
+                'pic_kontak'  => $row['pengajuan_pic_kontak'] ?? null,
+                'pic_jabatan' => $row['pengajuan_pic_jabatan'] ?? null,
+                'bukti_link'  => $row['pengajuan_bukti_link'] ?? null,
+                'catatan'     => $row['pengajuan_catatan'] ?? null,
+            ] : null,
             'catatan_admin'     => ($isDitolak || $isPengumumanBuka) ? $row['catatan_admin'] : null,
             'pic_narahubung'    => $picNarahubung,
             'submitted_at'      => $row['submitted_at'],

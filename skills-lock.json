@@ -1,41 +1,83 @@
 {
-  "version": 1,
   "skills": {
     "antislop": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "1b6e8a83b52afe12e957b8935098267aac9455eea4e7b6468609e43ea075901a",
       "skillPath": "skills/antislop/SKILL.md",
-      "computedHash": "419f8454b079c701ccf3744abd0d6497f66bd6dfbcad696e6c453d4ea3c1934d"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-code": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "648f9f24b44a610626dcd1dbe52a2147c3f5f994c3e641b83aeab58404a09fa9",
       "skillPath": "skills/antislop-code/SKILL.md",
-      "computedHash": "459c556cee628a295f1e4ab0f575a6ca9f63032bb87e52e8dfd7a50cbc9c88c9"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-copywriting": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "1d3210e90a7872f2f1d40806c1d5cd7ab6a66a4fb9de988d63c16ce990f0cb8e",
       "skillPath": "skills/antislop-copywriting/SKILL.md",
-      "computedHash": "cdee48612a644126d839586a518b5e53327c45499928335e2d02f9587b128773"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-human": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "f33670fb681df27d9682b849c4db2f202eb347bbf20c1d655aeb113c3ad1ab3d",
       "skillPath": "skills/antislop-human/SKILL.md",
-      "computedHash": "a081b63428b439e47005a8df174822c696e39062259291381ca686cc31ac492b"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-layoutmobile": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "90c893982c197eb438a7136aee48d084da7e9210127670e924431d45fecc225e",
       "skillPath": "skills/antislop-layoutmobile/SKILL.md",
-      "computedHash": "1def32958e5be3356d1dd27428d04df0bd69bb9df8df9117c11abacc464b4ef6"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-ui": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "42bf76813477f6b9d97acf6509b4a55935bd75a81312f9a516fd9bcdf9e00ed1",
       "skillPath": "skills/antislop-ui/SKILL.md",
-      "computedHash": "12c2cd7d1d5fbae9210410eb16230332747e9414fc06129200ac13ee174909b6"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-audit": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-debt": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "6bcafbbd5d7ab3c09fbe1b040c2c8f3d0aae3c7e6e24339be253af354ab5cacd",
+      "skillPath": "skills/ponytail-debt/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-gain": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "8dc7d5a5314e0720ff2e2b740486314b4607765181ede820f6b7e86a3d5fd814",
+      "skillPath": "skills/ponytail-gain/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-help": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "decfe28950443ddc04cf06badab1ebe325d149bc7dccdd3ce43ff8be27d92103",
+      "skillPath": "skills/ponytail-help/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-review": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

@@ -79,6 +79,61 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // Form submit: Pengajuan Tambahan Kuota
+    const formPengajuan = document.getElementById('form-pengajuan-kuota');
+    const cbPengajuanAktif = document.getElementById('pengajuan_kuota_aktif');
+    const inpPengajuanPersen = document.getElementById('pengajuan_kuota_persen');
+
+    if (cbPengajuanAktif) {
+        cbPengajuanAktif.addEventListener('change', updatePengajuanPreview);
+    }
+    if (inpPengajuanPersen) {
+        inpPengajuanPersen.addEventListener('input', updatePengajuanPreview);
+    }
+
+    if (formPengajuan) {
+        formPengajuan.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-save-pengajuan');
+            const statusEl = document.getElementById('save-status-pengajuan');
+            const persenVal = parseInt(inpPengajuanPersen?.value || '50', 10);
+            if (isNaN(persenVal) || persenVal < 0 || persenVal > 100) {
+                await showAdminAlert('Persentase pengajuan harus antara 0 hingga 100.', 'warning');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+            if (statusEl) statusEl.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/admin/pengaturan/update.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                    body: JSON.stringify({
+                        pengajuan_kuota_aktif: cbPengajuanAktif?.checked ? '1' : '0',
+                        pengajuan_kuota_persen: String(persenVal)
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    if (statusEl) {
+                        statusEl.innerText = 'Tersimpan';
+                        statusEl.style.display = 'inline';
+                        setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
+                    }
+                    await showAdminAlert('Pengaturan pengajuan tambahan kuota berhasil diperbarui!', 'success');
+                } else {
+                    await showAdminAlert(data.error || 'Gagal menyimpan pengaturan pengajuan.', 'error');
+                }
+            } catch (err) {
+                await showAdminAlert('Kesalahan jaringan saat menyimpan.', 'error');
+            }
+            btn.disabled = false;
+            btn.innerText = 'Simpan Pengaturan Pengajuan';
+        });
+    }
+
     // Form submit for email settings
     const formEmail = document.getElementById('form-notifikasi-email');
     if (formEmail) {
@@ -137,6 +192,15 @@ async function loadSettings() {
             if (d.min_sks_5bulan && document.getElementById('min_sks')) {
                 document.getElementById('min_sks').value = d.min_sks_5bulan.nilai;
             }
+
+            // Pengajuan Tambahan Kuota
+            if (d.pengajuan_kuota_aktif && document.getElementById('pengajuan_kuota_aktif')) {
+                document.getElementById('pengajuan_kuota_aktif').checked = d.pengajuan_kuota_aktif.nilai === '1';
+            }
+            if (d.pengajuan_kuota_persen && document.getElementById('pengajuan_kuota_persen')) {
+                document.getElementById('pengajuan_kuota_persen').value = d.pengajuan_kuota_persen.nilai;
+            }
+            updatePengajuanPreview();
 
             // Email
             if (d.email_notifikasi_penolakan && document.getElementById('email_notifikasi_penolakan')) {
@@ -197,6 +261,29 @@ async function loadSettings() {
         }
     } catch (err) {
         console.error('Gagal memuat pengaturan:', err);
+    }
+}
+
+function updatePengajuanPreview() {
+    const aktif = Boolean(document.getElementById('pengajuan_kuota_aktif')?.checked);
+    const persenRaw = parseInt(document.getElementById('pengajuan_kuota_persen')?.value || '0', 10);
+    const persen = isNaN(persenRaw) ? 0 : Math.max(0, Math.min(100, persenRaw));
+
+    const labelEl = document.getElementById('label-pengajuan-aktif');
+    if (labelEl) {
+        labelEl.innerText = aktif
+            ? 'Aktif (Tombol Ajukan tampil di mahasiswa)'
+            : 'Nonaktif (Pengajuan tambahan kuota ditutup)';
+    }
+
+    const previewEl = document.getElementById('preview-pengajuan-rumus');
+    if (previewEl) {
+        if (!aktif || persen === 0) {
+            previewEl.innerText = 'Pengajuan nonaktif: mahasiswa tidak dapat mengajukan tambahan kuota (0 slot).';
+        } else {
+            const calc = (q) => Math.max(1, Math.floor((q * persen) / 100));
+            previewEl.innerText = `Simulasi ${persen}%: Kuota 1 -> ${calc(1)} slot | Kuota 2 -> ${calc(2)} slot | Kuota 5 -> ${calc(5)} slot | Kuota 10 -> ${calc(10)} slot`;
+        }
     }
 }
 

@@ -134,6 +134,7 @@ try {
             j.nama_jurusan AS jurusan_nama,
             p.program,
             p.status,
+            p.is_pengajuan,
             p.is_dipindahkan,
             p.catatan_admin,
             p.submitted_at,

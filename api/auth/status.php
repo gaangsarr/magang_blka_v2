@@ -127,7 +127,7 @@ if (Auth::isLoggedInMahasiswa()) {
 
     // 3. Cek reservasi aktif yang masih ditahan
     $stmtActiveRes = $pdo->prepare(
-        "SELECT r.id AS reservasi_id, r.unit_pelaksana_periode_id AS upp_id, r.expired_at, r.draft_data, e.nama AS nama_unit
+        "SELECT r.id AS reservasi_id, r.unit_pelaksana_periode_id AS upp_id, r.is_pengajuan, r.expired_at, r.draft_data, e.nama AS nama_unit
          FROM reservasi r
          JOIN unit_pelaksana_periode upp ON r.unit_pelaksana_periode_id = upp.id
          JOIN entitas_perusahaan e ON upp.entitas_id = e.id
@@ -146,6 +146,7 @@ if (Auth::isLoggedInMahasiswa()) {
     }
 
     if ($activeReservasi) {
+        $activeReservasi['is_pengajuan'] = (bool)($activeReservasi['is_pengajuan'] ?? false);
         unset($activeReservasi['draft_data']);
     }
 

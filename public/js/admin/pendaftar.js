@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         const jarakEl = document.getElementById('detail-jarak');
         if (p.jarak_km !== null && p.jarak_km !== undefined && !isNaN(parseFloat(p.jarak_km))) {
-            jarakEl.innerText = `${parseFloat(p.jarak_km).toFixed(2)} km`;
+            jarakEl.innerText = `${parseFloat(p.jarak_km).toFixed(1)} km (estimasi)`;
         } else {
             jarakEl.innerText = '-';
         }

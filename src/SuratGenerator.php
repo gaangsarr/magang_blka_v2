@@ -80,13 +80,16 @@ class SuratGenerator
     public static function getBaseUrl(): string
     {
         $envUrl = trim((string)($_ENV['APP_URL'] ?? getenv('APP_URL') ?: ''));
-        if ($envUrl !== '') {
+        if (
+            $envUrl !== ''
+            && !preg_match('/[\[\]\(\)\s]/', $envUrl)
+            && preg_match('/^https?:\/\/.+/i', $envUrl)
+            && filter_var($envUrl, FILTER_VALIDATE_URL)
+        ) {
             return rtrim($envUrl, '/');
         }
 
-        $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || ($_SERVER['SERVER_PORT'] ?? 80) == 443 || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) ? "https://" : "http://";
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8001';
-        return rtrim($protocol . $host, '/');
+        return self::PUBLIC_PORTAL_URL;
     }
 
     /**

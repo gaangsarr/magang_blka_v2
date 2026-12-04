@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -9,6 +9,7 @@
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
     <link rel="stylesheet" href="/css/main.css">
     <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 </head>
 <body class="admin-body">
     <div class="admin-layout">
@@ -33,12 +34,22 @@
             </header>
 
             <div class="admin-content">
-                <div class="admin-card">
+                <div id="card-kuota-main" class="admin-card">
                     <div class="admin-card-header" style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%;">
                             <div>
                                 <h3 class="admin-card-title">Alokasi Kuota Unit & Kantor PLN</h3>
                                 <p style="font-size: 0.85rem; font-weight: 600; margin: 4px 0 0 0;" id="info-periode">Memuat periode...</p>
+                            </div>
+                            <div class="import-header-actions">
+                                <button type="button" id="btn-download-template" class="btn-import-secondary">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Download Template Excel</span>
+                                </button>
+                                <button type="button" id="btn-open-import" class="btn-import-primary">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>Import Kuota Excel</span>
+                                </button>
                             </div>
                         </div>
 
@@ -104,6 +115,83 @@
                                 <span>Berikutnya</span>
                                 <svg class="icon-next" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                             </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Workspace Penuh Preview & Resolve Hasil Upload Excel (Non-Modal) -->
+                <div id="panel-import-preview" class="admin-card import-preview-workspace hidden" aria-live="polite">
+                    <div class="import-workspace-header">
+                        <div>
+                            <h3 class="admin-card-title" style="margin: 0; color: #0B192C;">Preview & Verifikasi Import Kuota Excel</h3>
+                            <p id="import-preview-meta" class="import-workspace-subtitle">Memuat ringkasan file...</p>
+                        </div>
+                        <div class="import-header-actions">
+                            <button type="button" class="btn-import-secondary" id="btn-import-back">Ganti File Excel</button>
+                            <button type="button" class="btn-import-secondary" id="btn-import-close-panel">Kembali ke Daftar Kuota</button>
+                        </div>
+                    </div>
+
+                    <div id="import-preview-periode-banner" class="import-context-banner hidden"></div>
+
+                    <div class="import-kpi-grid" id="import-kpi-grid">
+                        <div class="import-kpi-card kpi-matched">
+                            <span class="import-kpi-label">Cocok di Database</span>
+                            <strong class="import-kpi-value" id="kpi-import-matched">0</strong>
+                        </div>
+                        <div class="import-kpi-card kpi-confirm">
+                            <span class="import-kpi-label">Mirip / Ambigu</span>
+                            <strong class="import-kpi-value" id="kpi-import-confirm">0</strong>
+                        </div>
+                        <div class="import-kpi-card kpi-new">
+                            <span class="import-kpi-label">Entitas Baru</span>
+                            <strong class="import-kpi-value" id="kpi-import-new">0</strong>
+                        </div>
+                        <div class="import-kpi-card kpi-error">
+                            <span class="import-kpi-label">Bermasalah</span>
+                            <strong class="import-kpi-value" id="kpi-import-error">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="import-toolbar-row">
+                        <div class="import-tab-bar" role="tablist" aria-label="Filter hasil preview import">
+                            <button type="button" class="import-tab active" role="tab" aria-selected="true" data-tab="all">Semua (<span id="tab-count-all">0</span>)</button>
+                            <button type="button" class="import-tab" role="tab" aria-selected="false" data-tab="matched">Cocok (<span id="tab-count-matched">0</span>)</button>
+                            <button type="button" class="import-tab" role="tab" aria-selected="false" data-tab="confirm">Mirip / Ambigu (<span id="tab-count-confirm">0</span>)</button>
+                            <button type="button" class="import-tab" role="tab" aria-selected="false" data-tab="new">Entitas Baru (<span id="tab-count-new">0</span>)</button>
+                            <button type="button" class="import-tab" role="tab" aria-selected="false" data-tab="error">Bermasalah (<span id="tab-count-error">0</span>)</button>
+                        </div>
+                        <div class="import-skipped-note" id="import-skipped-note"></div>
+                    </div>
+
+                    <div class="import-preview-table-wrap">
+                        <table class="admin-table import-preview-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 44px; text-align: center;">
+                                        <input type="checkbox" id="chk-import-select-all" aria-label="Pilih semua baris pada tampilan">
+                                    </th>
+                                    <th style="width: 64px;">Baris</th>
+                                    <th style="min-width: 220px;">Nama di Excel</th>
+                                    <th style="min-width: 280px;">Pemetaan Entitas</th>
+                                    <th style="width: 140px;">Kuota & Mode</th>
+                                    <th style="min-width: 210px;">Prodi & Peminatan</th>
+                                    <th style="min-width: 180px;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="import-preview-tbody">
+                                <tr><td colspan="7" class="import-empty-cell">Belum ada data preview.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="import-commit-error" class="import-alert-error hidden" role="alert"></div>
+
+                    <div class="import-workspace-footer">
+                        <div class="import-footer-status" id="import-preview-status">Siap menerapkan alokasi.</div>
+                        <div class="import-footer-actions">
+                            <button type="button" class="btn-modal-cancel" id="btn-import-cancel-preview" style="width: auto; padding: 10px 18px;">Batal</button>
+                            <button type="button" class="btn-import-primary" id="btn-import-commit" disabled>Terapkan Alokasi</button>
                         </div>
                     </div>
                 </div>
@@ -208,7 +296,153 @@
         </div>
     </div>
 
+    <!-- Modal Upload File Excel (Ringkas: Tahap Pilih File) -->
+    <div id="modal-import-kuota" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+        <div class="modal-card modal-card-structured import-modal-card">
+            <div class="modal-card-header">
+                <button type="button" class="auth-modal-close" id="btn-close-import-modal" aria-label="Tutup modal upload">&times;</button>
+                <div>
+                    <h3 id="import-modal-title" class="auth-modal-title" style="margin: 0; font-size: 1.125rem; font-weight: 800; color: #0B192C;">Import Kuota Magang dari Excel</h3>
+                    <p id="import-modal-subtitle" style="margin: 3px 0 0 0; font-size: 0.8125rem; color: #475569;">Unggah file Excel kuota PLN untuk diperiksa pada layar preview penuh.</p>
+                </div>
+            </div>
+
+            <div class="modal-card-body import-modal-body">
+                <div id="import-periode-banner" class="import-context-banner"></div>
+
+                <div id="import-dropzone" class="import-dropzone" tabindex="0" role="button" aria-label="Pilih atau jatuhkan file Excel kuota">
+                    <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="import-file-hidden">
+                    <div class="import-dropzone-icon" aria-hidden="true">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+                    </div>
+                    <div class="import-dropzone-title" id="import-file-label">Klik untuk memilih file atau seret file ke sini</div>
+                    <div class="import-dropzone-hint" id="import-file-meta">Format yang didukung: .xlsx, .xls, atau .csv (maksimal 10 MB)</div>
+                </div>
+
+                <div id="import-upload-error" class="import-alert-error hidden" role="alert"></div>
+
+                <div class="import-guide-box">
+                    <div class="import-guide-title">Aturan pembacaan otomatis</div>
+                    <ul class="import-guide-list">
+                        <li>Baris dengan kolom <strong>Jumlah Kuota</strong> kosong otomatis dilewati (aman untuk template lengkap maupun kiriman susulan).</li>
+                        <li>Jika kolom <strong>Prodi</strong> dan <strong>Peminatan</strong> kosong, unit otomatis dibuka untuk semua Prodi dan Peminatan aktif.</li>
+                        <li>Format Prodi: pisah koma untuk mode gabungan (contoh: <code>Teknik Informatika, Sistem Informasi</code>), atau sertakan angka untuk mode breakdown (contoh: <code>Teknik Informatika: 3, Sistem Informasi: 2</code>).</li>
+                        <li>Perusahaan baru yang belum ada di database akan terdeteksi di halaman Preview agar bisa dilengkapi data hierarki, alamat, dan koordinatnya sebelum disimpan.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="modal-card-footer import-modal-footer">
+                <div class="import-footer-status" id="import-footer-status">Pilih file Excel terlebih dahulu.</div>
+                <div class="import-footer-actions">
+                    <button type="button" class="btn-modal-cancel" id="btn-import-cancel" style="width: auto; padding: 10px 18px;">Batal</button>
+                    <button type="button" class="btn-import-primary" id="btn-import-analyze" disabled>Analisis File Excel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sub-Modal Lengkapi Data Entitas Baru (Hierarki, Parent, Alamat & Peta Leaflet) -->
+    <div id="modal-resolve-entity" class="modal-overlay hidden import-submodal-overlay" role="dialog" aria-modal="true" aria-labelledby="resolve-entity-title">
+        <div class="modal-card modal-card-structured import-submodal-card">
+            <div class="modal-card-header">
+                <button type="button" class="auth-modal-close" id="btn-close-resolve-entity" aria-label="Tutup form entitas baru">&times;</button>
+                <div>
+                    <h3 id="resolve-entity-title" class="auth-modal-title" style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #0B192C;">Lengkapi Data Entitas Baru</h3>
+                    <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: #475569;">Semua kolom bertanda bintang wajib diisi agar entitas tersimpan valid di hierarki PLN dan muncul pada pencarian jarak mahasiswa.</p>
+                </div>
+            </div>
+
+            <form id="form-resolve-entity" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0;">
+                <input type="hidden" id="re-row-index">
+                <div class="modal-card-body import-resolve-body">
+                    <div class="import-form-grid-2">
+                        <div>
+                            <label class="import-field-label" for="re-nama">Nama Entitas <span class="req">*</span></label>
+                            <input type="text" id="re-nama" class="import-field-input" required placeholder="Contoh: PT PLN (Persero) UP3 Cikokol">
+                        </div>
+                        <div>
+                            <label class="import-field-label" for="re-singkatan">Singkatan (Opsional)</label>
+                            <input type="text" id="re-singkatan" class="import-field-input" placeholder="Contoh: UP3 CIKOKOL">
+                        </div>
+                    </div>
+
+                    <div class="import-form-grid-2">
+                        <div>
+                            <label class="import-field-label" for="re-tipe">Tingkat Hierarki <span class="req">*</span></label>
+                            <select id="re-tipe" class="import-field-input" required>
+                                <option value="">Pilih tingkat hierarki</option>
+                                <option value="holding">Holding</option>
+                                <option value="subholding">Subholding</option>
+                                <option value="anak_perusahaan">Anak Perusahaan</option>
+                                <option value="unit_induk">Unit Induk</option>
+                                <option value="unit_pelaksana">Unit Pelaksana (UP3 / UP2D / UP2B)</option>
+                                <option value="unit_layanan">Unit Layanan (ULP)</option>
+                            </select>
+                        </div>
+                        <div id="re-parent-group">
+                            <label class="import-field-label" for="re-parent-id">Parent Entitas <span class="req">*</span></label>
+                            <input type="text" id="re-parent-search" class="import-field-input import-parent-search" placeholder="Filter nama parent...">
+                            <select id="re-parent-id" class="import-field-input" required>
+                                <option value="">Pilih tingkat hierarki terlebih dahulu</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="import-field-label" for="re-alamat">Alamat Lengkap <span class="req">*</span></label>
+                        <textarea id="re-alamat" class="import-field-input" rows="2" required placeholder="Masukkan alamat lengkap kantor / unit PLN"></textarea>
+                    </div>
+
+                    <div class="import-geo-section">
+                        <label class="import-field-label" for="re-geo-query">Lokasi & Koordinat Peta <span class="req">*</span></label>
+                        <div class="import-geo-bar">
+                            <input type="text" id="re-geo-query" class="import-field-input" placeholder="Cari nama kantor atau alamat di OpenStreetMap...">
+                            <button type="button" id="btn-re-geocode" class="btn-import-secondary">Cari di Peta</button>
+                        </div>
+                        <div id="re-geo-status" class="import-geo-status" aria-live="polite">Klik peta atau geser pin untuk menentukan koordinat akurat.</div>
+                        <div id="re-map" class="resolve-entity-map" aria-label="Peta pemilih koordinat entitas baru"></div>
+
+                        <div class="import-form-grid-2" style="margin-top: 10px;">
+                            <div>
+                                <label class="import-field-label" for="re-lat">Latitude <span class="req">*</span></label>
+                                <input type="number" step="any" id="re-lat" class="import-field-input tabular-input" required placeholder="-6.1751000">
+                            </div>
+                            <div>
+                                <label class="import-field-label" for="re-lng">Longitude <span class="req">*</span></label>
+                                <input type="number" step="any" id="re-lng" class="import-field-input tabular-input" required placeholder="106.8272000">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="re-form-error" class="import-alert-error hidden" role="alert"></div>
+                </div>
+
+                <div class="modal-card-footer">
+                    <button type="button" class="btn-modal-cancel" id="btn-cancel-resolve-entity" style="width: auto; padding: 10px 18px;">Batal</button>
+                    <button type="submit" class="btn-import-primary" id="btn-save-resolve-entity">Simpan Data Entitas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay Saat Commit Import ke Database -->
+    <div id="import-commit-overlay" class="modal-overlay hidden import-loading-overlay" role="status" aria-live="assertive" aria-busy="true">
+        <div class="import-loading-card">
+            <div class="import-spinner" aria-hidden="true"></div>
+            <h3 class="import-loading-title" id="import-loading-title">Menyimpan Alokasi Kuota...</h3>
+            <p class="import-loading-desc" id="import-loading-desc">Memproses data entitas, kuota, prodi, dan peminatan dalam satu transaksi database.</p>
+            <div class="import-loading-meta">
+                <span id="import-loading-count" class="tabular-cell">0 unit</span>
+                <span aria-hidden="true">·</span>
+                <span id="import-loading-timer" class="tabular-cell">0 dtk</span>
+            </div>
+            <p class="import-loading-warn">Mohon jangan menutup atau memuat ulang halaman sampai proses selesai.</p>
+        </div>
+    </div>
+
     <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script type="module" src="/js/admin/common.js"></script>
     <script type="module" src="/js/admin/unit.js"></script>
 </body>

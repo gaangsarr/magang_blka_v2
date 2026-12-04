@@ -268,13 +268,16 @@ try {
             throw new UserException("Anda telah ditolak dari unit ini. Silakan pilih unit pelaksana lain yang tersedia.");
         }
 
-        // 2. Validasi reservasi
-        $stmtRes = $pdo->prepare("SELECT status, expired_at FROM reservasi WHERE id = :id AND mahasiswa_id = :mid FOR UPDATE");
+        // 2. Validasi reservasi (termasuk kecocokan unit & jalur pengajuan)
+        $stmtRes = $pdo->prepare("SELECT status, expired_at, unit_pelaksana_periode_id, is_pengajuan FROM reservasi WHERE id = :id AND mahasiswa_id = :mid FOR UPDATE");
         $stmtRes->execute([':id' => $reservasiId, ':mid' => $mahasiswaId]);
         $res = $stmtRes->fetch(PDO::FETCH_ASSOC);
 
         if (!$res) {
             throw new UserException("Data reservasi tidak ditemukan.");
+        }
+        if ((int)$res['unit_pelaksana_periode_id'] !== $uppId) {
+            throw new UserException("Unit pelaksana tidak sesuai dengan reservasi aktif Anda.");
         }
         if ($res['status'] !== 'ditahan') {
             throw new UserException("Status reservasi tidak valid (sudah {$res['status']}).");
@@ -282,6 +285,38 @@ try {
         if (strtotime($res['expired_at']) < time()) {
             throw new UserException("Waktu reservasi Anda telah habis. Silakan pilih unit pelaksana kembali.");
         }
+
+        $isPengajuan = (int)($res['is_pengajuan'] ?? 0) === 1;
+        $pengPicNama = null;
+        $pengPicKontak = null;
+        $pengPicJabatan = null;
+        $pengBuktiLink = null;
+        $pengCatatan = null;
+
+        if ($isPengajuan) {
+            $pengPicNama = trim((string)($body['pengajuan_pic_nama'] ?? ''));
+            $pengPicKontak = \App\PengajuanHelper::normalizeKontak((string)($body['pengajuan_pic_kontak'] ?? ''));
+            $pengPicJabatan = trim((string)($body['pengajuan_pic_jabatan'] ?? '')) ?: null;
+            $pengBuktiLink = trim((string)($body['pengajuan_bukti_link'] ?? '')) ?: null;
+            $pengCatatan = trim((string)($body['pengajuan_catatan'] ?? '')) ?: null;
+
+            if (mb_strlen($pengPicNama) < 3) {
+                throw new UserException("Nama PIC unit tujuan wajib diisi minimal 3 karakter untuk pengajuan tambahan kuota.");
+            }
+            if (!preg_match('/^08[0-9]{8,13}$/', $pengPicKontak)) {
+                throw new UserException("Nomor HP/WhatsApp PIC tidak valid (gunakan format 08... atau 628..., 10-15 digit).");
+            }
+            if ($pengBuktiLink !== null) {
+                if (!preg_match('#^https?://#i', $pengBuktiLink)) {
+                    $pengBuktiLink = 'https://' . $pengBuktiLink;
+                }
+                if (!filter_var($pengBuktiLink, FILTER_VALIDATE_URL)) {
+                    throw new UserException("Tautan bukti konfirmasi PIC tidak valid.");
+                }
+            }
+        }
+
+        $targetStatus = $isPengajuan ? 'pengajuan' : 'diajukan';
 
         if ($isReRegistration) {
             $pendaftaranId = (int)$existingPendaftaran['id'];
@@ -330,10 +365,18 @@ try {
                     porto_path = :porto_path,
                     porto_uploaded_at = :porto_uploaded_at,
                     linkedin_link = :linkedin_link,
-                    status = 'diajukan',
+                    status = :status,
                     catatan_admin = NULL,
                     is_dipindahkan = 0,
                     unit_pelaksana_periode_asal_id = NULL,
+                    is_pengajuan = :is_pengajuan,
+                    pengajuan_pic_nama = :peng_pic_nama,
+                    pengajuan_pic_kontak = :peng_pic_kontak,
+                    pengajuan_pic_jabatan = :peng_pic_jabatan,
+                    pengajuan_bukti_link = :peng_bukti_link,
+                    pengajuan_catatan = :peng_catatan,
+                    pengajuan_diproses_oleh = NULL,
+                    pengajuan_diproses_at = NULL,
                     submitted_at = NOW()
                 WHERE id = :id
             ");
@@ -364,6 +407,13 @@ try {
                 ':porto_path'            => $portoPath,
                 ':porto_uploaded_at'     => $portoPath ? date('Y-m-d H:i:s') : null,
                 ':linkedin_link'         => $linkedinLink,
+                ':status'                => $targetStatus,
+                ':is_pengajuan'          => $isPengajuan ? 1 : 0,
+                ':peng_pic_nama'         => $pengPicNama,
+                ':peng_pic_kontak'       => $pengPicKontak,
+                ':peng_pic_jabatan'      => $pengPicJabatan,
+                ':peng_bukti_link'       => $pengBuktiLink,
+                ':peng_catatan'          => $pengCatatan,
             ]);
 
             // Bersihkan peminatan lama
@@ -378,7 +428,10 @@ try {
                     transkrip_path, transkrip_uploaded_at,
                     cv_path, cv_uploaded_at,
                     porto_path, porto_uploaded_at,
-                    linkedin_link
+                    linkedin_link,
+                    status, is_pengajuan,
+                    pengajuan_pic_nama, pengajuan_pic_kontak, pengajuan_pic_jabatan,
+                    pengajuan_bukti_link, pengajuan_catatan
                 ) VALUES (
                     :mid, :pid, :rid, :upp_id,
                     :prog, :nama, :jk, :ipk, :sks, :hp,
@@ -386,7 +439,10 @@ try {
                     :transkrip_path, :transkrip_uploaded_at,
                     :cv_path, :cv_uploaded_at,
                     :porto_path, :porto_uploaded_at,
-                    :linkedin_link
+                    :linkedin_link,
+                    :status, :is_pengajuan,
+                    :peng_pic_nama, :peng_pic_kontak, :peng_pic_jabatan,
+                    :peng_bukti_link, :peng_catatan
                 )
             ");
             
@@ -417,6 +473,13 @@ try {
                 ':porto_path'            => $portoPath,
                 ':porto_uploaded_at'     => $portoPath ? date('Y-m-d H:i:s') : null,
                 ':linkedin_link'         => $linkedinLink,
+                ':status'                => $targetStatus,
+                ':is_pengajuan'          => $isPengajuan ? 1 : 0,
+                ':peng_pic_nama'         => $pengPicNama,
+                ':peng_pic_kontak'       => $pengPicKontak,
+                ':peng_pic_jabatan'      => $pengPicJabatan,
+                ':peng_bukti_link'       => $pengBuktiLink,
+                ':peng_catatan'          => $pengCatatan,
             ]);
             
             $pendaftaranId = (int)$pdo->lastInsertId();
@@ -448,13 +511,19 @@ try {
         $_SESSION['porto_temp_path'], $_SESSION['porto_periode_id']
     );
 
-    // Masukkan bukti pendaftaran ke antrean email (asynchronous queue)
+    // Masukkan bukti pendaftaran ke antrean email & notifikasi in-app
     if ($pendaftaranId > 0) {
         try {
             $pdo = Database::getInstance();
             \App\EmailQueue::pushBuktiPendaftaran($pdo, $pendaftaranId);
         } catch (\Throwable $e) {
             error_log('[Submit Mahasiswa] Gagal antrekan email bukti: ' . $e->getMessage());
+        }
+        try {
+            $pdo = Database::getInstance();
+            \App\NotifikasiHelper::pushBuktiPendaftaran($pdo, $pendaftaranId);
+        } catch (\Throwable $e) {
+            error_log('[Submit Mahasiswa] Gagal buat notifikasi bukti: ' . $e->getMessage());
         }
     }
 

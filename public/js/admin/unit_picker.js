@@ -762,7 +762,7 @@ export function setupUnitPicker({
                 distanceBadgeHtml = `
                     <span class="badge-card badge-distance" title="Perkiraan jarak garis lurus dari lokasi pin mahasiswa">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
-                        ${escapeHtml(u.distanceFormatted)}
+                        ${escapeHtml(u.distanceFormatted)} (estimasi)
                     </span>
                 `;
             }

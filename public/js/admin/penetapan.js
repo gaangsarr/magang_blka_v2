@@ -615,6 +615,9 @@ function renderTable(dataArray) {
         if (p.status === 'ditolak') {
             badgeClass = 'badge-ditutup';
             statusLabel = 'Ditolak';
+        } else if (p.status === 'pengajuan') {
+            badgeClass = 'badge-pengajuan';
+            statusLabel = 'Menunggu Tinjauan Pengajuan';
         } else if (p.status === 'diterima') {
             badgeClass = 'badge-dibuka';
             statusLabel = 'Diterima';
@@ -638,12 +641,14 @@ function renderTable(dataArray) {
         const unitAwal = p.unit_asal_nama ? p.unit_asal_nama : p.unit_nama;
         const unitHasil = p.unit_nama;
         const isMoved = (p.is_dipindahkan == 1 || p.status === 'dipindahkan') && p.status !== 'ditolak';
-        const isChecked = selectedIds.has(p.pendaftaran_id);
+        const isPengajuanPending = p.status === 'pengajuan';
+        const isPengajuanRow = Number(p.is_pengajuan) === 1;
+        const isChecked = !isPengajuanPending && selectedIds.has(p.pendaftaran_id);
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td style="text-align: center;">
-                <input type="checkbox" class="chk-mhs" value="${p.pendaftaran_id}" ${isChecked ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: #0b3d6b; cursor: pointer;" />
+                <input type="checkbox" class="chk-mhs" value="${p.pendaftaran_id}" ${isChecked ? 'checked' : ''} ${isPengajuanPending ? 'disabled title="Putuskan terlebih dahulu di menu Tinjauan Pengajuan"' : ''} style="width: 18px; height: 18px; accent-color: #0b3d6b; cursor: ${isPengajuanPending ? 'not-allowed' : 'pointer'};" />
             </td>
             <td>
                 <div style="font-weight: 700; color: #0f172a;">${escapeHtml(p.nama)}</div>
@@ -655,6 +660,7 @@ function renderTable(dataArray) {
             <td>
                 <div style="font-weight: 700; color: ${isMoved ? '#d97706' : '#0b3d6b'};">${escapeHtml(unitHasil)}</div>
                 ${isMoved ? '<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.725rem; background: #fef3c7; color: #b45309; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-top: 2px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Dipindahkan</span>' : ''}
+                ${isPengajuanRow ? '<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-top: 2px;">Jalur Pengajuan</span>' : ''}
             </td>
             <td><span class="badge-status ${badgeClass}">${statusLabel}</span></td>
             <td style="white-space: nowrap;">
@@ -702,18 +708,24 @@ function renderTable(dataArray) {
                         ${(!p.transkrip_path && !p.cv_path && !p.porto_path && !p.linkedin_link) ? '<span class="doc-empty-text">Tidak ada dokumen</span>' : ''}
                     </div>
                     <div class="action-row-decision">
-                        <button type="button" class="btn-action-pill pill-approve" onclick="openApproveModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}', '${escapeHtml(p.unit_nama).replace(/'/g, "\\'")}')" title="Setujui dan Tetapkan Unit">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>Setujui</span>
-                        </button>
-                        <button type="button" class="btn-action-pill pill-relocate" onclick="openRelocateModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}', '${escapeHtml(unitAwal).replace(/'/g, "\\'")}')" title="Pindahkan Paksa ke Unit Lain">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                            <span>Pindahkan</span>
-                        </button>
-                        <button type="button" class="btn-action-pill pill-reject" onclick="openRejectModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}')" title="Tolak Penetapan">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-                            <span>Tolak</span>
-                        </button>
+                        ${isPengajuanPending ? `
+                            <a href="/admin/pengajuan.html?periode_id=${encodeURIComponent(selectedPeriodeId || '')}&search=${encodeURIComponent(p.nim || '')}" class="btn-action-pill pill-relocate" title="Buka halaman Tinjauan Pengajuan untuk memverifikasi PIC dan memutuskan ACC atau Tolak">
+                                <span>Tinjau di Pengajuan</span>
+                            </a>
+                        ` : `
+                            <button type="button" class="btn-action-pill pill-approve" onclick="openApproveModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}', '${escapeHtml(p.unit_nama).replace(/'/g, "\\'")}')" title="Setujui dan Tetapkan Unit">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Setujui</span>
+                            </button>
+                            <button type="button" class="btn-action-pill pill-relocate" onclick="openRelocateModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}', '${escapeHtml(unitAwal).replace(/'/g, "\\'")}')" title="Pindahkan Paksa ke Unit Lain">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                                <span>Pindahkan</span>
+                            </button>
+                            <button type="button" class="btn-action-pill pill-reject" onclick="openRejectModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}')" title="Tolak Penetapan">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                <span>Tolak</span>
+                            </button>
+                        `}
                     </div>
                 </div>
             </td>

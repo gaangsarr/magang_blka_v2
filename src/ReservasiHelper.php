@@ -28,7 +28,7 @@ class ReservasiHelper
     {
         // Kunci baris reservasi yang kadaluarsa
         $stmt = $pdo->prepare("
-            SELECT r.id, r.unit_pelaksana_periode_id, IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, upp.tipe_kuota
+            SELECT r.id, r.unit_pelaksana_periode_id, IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, r.is_pengajuan, upp.tipe_kuota
             FROM reservasi r
             JOIN unit_pelaksana_periode upp ON r.unit_pelaksana_periode_id = upp.id
             LEFT JOIN mahasiswa m ON r.mahasiswa_id = m.id
@@ -55,6 +55,10 @@ class ReservasiHelper
         $upjCounts = [];
 
         foreach ($expiredList as $exp) {
+            // Reservasi pengajuan tidak memotong kuota reguler, jadi jangan tambah kuota_tersisa
+            if ((int)($exp['is_pengajuan'] ?? 0) === 1) {
+                continue;
+            }
             $uppId = (int)$exp['unit_pelaksana_periode_id'];
             $uppCounts[$uppId] = ($uppCounts[$uppId] ?? 0) + 1;
 
@@ -126,7 +130,7 @@ class ReservasiHelper
         $sql = "
             SELECT r.id, r.mahasiswa_id, r.unit_pelaksana_periode_id, 
                    IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, 
-                   r.status, r.expired_at, upp.tipe_kuota
+                   r.is_pengajuan, r.status, r.expired_at, upp.tipe_kuota
             FROM reservasi r
             JOIN unit_pelaksana_periode upp ON r.unit_pelaksana_periode_id = upp.id
             LEFT JOIN mahasiswa m ON r.mahasiswa_id = m.id
@@ -176,7 +180,7 @@ class ReservasiHelper
         ");
         $stmtUpd->execute([':id' => $reservasiId]);
 
-        if ($stmtUpd->rowCount() > 0) {
+        if ($stmtUpd->rowCount() > 0 && (int)($res['is_pengajuan'] ?? 0) !== 1) {
             $uppId = (int)$res['unit_pelaksana_periode_id'];
             $jurusanId = !empty($res['jurusan_id']) ? (int)$res['jurusan_id'] : null;
             $tipeKuota = $res['tipe_kuota'] ?? 'keseluruhan';
