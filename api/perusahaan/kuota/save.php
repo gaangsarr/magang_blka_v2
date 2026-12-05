@@ -118,7 +118,16 @@ try {
     }
 
     // Cek entitas eksisting UPP
-    $stmtUppCheck = $pdo->prepare("SELECT id, tipe_kuota, kuota_total, kuota_tersisa, aktif FROM unit_pelaksana_periode WHERE entitas_id = :eid AND periode_id = :pid LIMIT 1");
+    // Mulai transaksi + kunci baris kuota unit SEBELUM membaca kuota_tersisa, agar reservasi mahasiswa
+    // yang masuk bersamaan tidak tertimpa (lost update) oleh perhitungan kuota_tersisa basi.
+    $pdo->beginTransaction();
+    register_shutdown_function(static function () use ($pdo): void {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    });
+
+    $stmtUppCheck = $pdo->prepare("SELECT id, tipe_kuota, kuota_total, kuota_tersisa, aktif FROM unit_pelaksana_periode WHERE entitas_id = :eid AND periode_id = :pid LIMIT 1 FOR UPDATE");
     $stmtUppCheck->execute([':eid' => $entitasId, ':pid' => $periodeId]);
     $existingUpp = $stmtUppCheck->fetch(PDO::FETCH_ASSOC);
     $uppId = $existingUpp ? (int)$existingUpp['id'] : 0;
@@ -283,7 +292,7 @@ try {
         }
     }
 
-    $pdo->beginTransaction();
+    // (transaksi sudah dimulai di atas bersamaan dengan penguncian baris unit)
 
     // 2. Update master entitas_perusahaan
     $stmtUpdE = $pdo->prepare("UPDATE entitas_perusahaan SET menerima_magang = :m, updated_at = NOW() WHERE id = :eid");

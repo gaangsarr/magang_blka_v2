@@ -13,7 +13,7 @@ Dotenv::createImmutable($root)->safeLoad();
 header('Content-Type: application/json; charset=utf-8');
 Auth::requireMahasiswaApi();
 Auth::requireCsrfApi();
-Auth::rateLimit('reservasi', 5, 60); // Max 5 request per menit
+Auth::rateLimit('reservasi', 15, 60); // Max 15 request per menit (war kuota: unit cepat penuh, user sering coba unit lain)
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -38,9 +38,13 @@ if (isset($body['draft']) && (is_array($body['draft']) || is_object($body['draft
 }
 
 try {
+    // 0. Throttled cleanup di luar transaksi agar tidak mengunci semua unit pada tiap klik Pilih
+    \App\ReservasiHelper::cleanupExpiredIfDue(Database::getInstance(), 15);
+
     $result = Database::transaction(function (PDO $pdo) use ($mahasiswaId, $uppId, $isPengajuan, $draftJson) {
-        // 0. Auto-cleanup reservasi kadaluarsa di sistem agar kuota yang tertahan lama otomatis kembali
-        \App\ReservasiHelper::cleanupExpired($pdo);
+        // 0b. Kunci baris mahasiswa untuk mencegah 2 tab paralel dari user sama menahan 2 slot sekaligus
+        $stmtLockMhs = $pdo->prepare("SELECT id FROM mahasiswa WHERE id = :mid FOR UPDATE");
+        $stmtLockMhs->execute([':mid' => $mahasiswaId]);
 
         // 1. Batalkan reservasi sebelumnya milik mahasiswa ini yang masih 'ditahan'
         $stmtCekRes = $pdo->prepare("
@@ -180,12 +184,20 @@ try {
                 throw new UserException('Maaf, kuota untuk unit pelaksana ini sudah habis atau sedang direservasi orang lain.');
             }
 
-            // 3. Kurangi kuota reguler unit (khusus jalur reguler)
-            $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1), updated_at = NOW() WHERE id = :upp_id")->execute([':upp_id' => $uppId]);
+            // 3. Kurangi kuota reguler unit secara atomik (defense-in-depth kuota_tersisa > 0)
+            $stmtDecUpp = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = kuota_tersisa - 1, updated_at = NOW() WHERE id = :upp_id AND kuota_tersisa > 0");
+            $stmtDecUpp->execute([':upp_id' => $uppId]);
+            if ($stmtDecUpp->rowCount() !== 1) {
+                throw new UserException('Maaf, kuota untuk unit pelaksana ini sudah habis atau sedang direservasi orang lain.');
+            }
 
-            // Kurangi kuota prodi jika mode breakdown
+            // Kurangi kuota prodi jika mode breakdown secara atomik
             if (($upp['tipe_kuota'] ?? '') === 'breakdown') {
-                $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?")->execute([$uppId, $mhsJurusanId]);
+                $stmtDecUpj = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = kuota_tersisa - 1 WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ? AND kuota_tersisa > 0");
+                $stmtDecUpj->execute([$uppId, $mhsJurusanId]);
+                if ($stmtDecUpj->rowCount() !== 1) {
+                    throw new UserException('Maaf, kuota untuk Program Studi Anda di unit ini sudah habis atau sedang direservasi orang lain.');
+                }
             }
         }
 

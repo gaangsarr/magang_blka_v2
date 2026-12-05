@@ -57,23 +57,42 @@ class Database
     }
 
     /**
-     * Helper: jalankan query dalam transaksi.
+     * Helper: jalankan query dalam transaksi dengan auto-retry hanya saat InnoDB deadlock (1213 / SQLSTATE 40001).
      * Otomatis rollback jika ada exception.
      *
      * @param callable $callback function(PDO $pdo): mixed
+     * @param int $maxAttempts Maksimal percobaan saat deadlock (default 3)
      * @return mixed hasil return dari callback
      */
-    public static function transaction(callable $callback): mixed
+    public static function transaction(callable $callback, int $maxAttempts = 3): mixed
     {
         $pdo = self::getInstance();
-        $pdo->beginTransaction();
-        try {
-            $result = $callback($pdo);
-            $pdo->commit();
-            return $result;
-        } catch (\Throwable $e) {
-            $pdo->rollBack();
-            throw $e;
+        $attempt = 0;
+
+        while (true) {
+            $attempt++;
+            $pdo->beginTransaction();
+            try {
+                $result = $callback($pdo);
+                $pdo->commit();
+                return $result;
+            } catch (\Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                $isDeadlock = $e instanceof PDOException && (
+                    (string)$e->getCode() === '40001' ||
+                    (int)($e->errorInfo[1] ?? 0) === 1213
+                );
+
+                if ($isDeadlock && $attempt < $maxAttempts) {
+                    usleep(random_int(40000, 100000) * $attempt);
+                    continue;
+                }
+
+                throw $e;
+            }
         }
     }
 }
