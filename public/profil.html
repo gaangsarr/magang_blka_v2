@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
     <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
-    <link rel="stylesheet" href="/css/student-portal.css?v=20261204_sb3">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261206_ui">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 </head>
 <body class="sp-body" data-page-title="Profil &amp; Berkas" data-page-subtitle="Simpan data diri, tautan berkas, dan lokasi domisili sekali untuk pengisian otomatis di formulir Pendaftaran">
@@ -28,12 +28,12 @@
                 <!-- Feedback sukses / error simpan -->
                 <div id="profil-feedback" class="sp-feedback-banner hidden" role="alert"></div>
 
-                <!-- Ringkasan Progres Profil -->
-                <section class="sp-card" style="margin-bottom: 16px;" aria-label="Progres Kelengkapan Profil">
+                <!-- Ringkasan Progres Profil (Sticky & Live Update) -->
+                <section class="sp-card sp-sticky-progress-card" aria-label="Progres Kelengkapan Profil">
                     <div class="sp-card-header" style="margin-bottom: 8px;">
                         <div>
                             <h2 class="sp-card-title">Kelengkapan Profil</h2>
-                            <p class="sp-card-sub" id="profil-progress-desc">Otomatis mengisi Step 2 &amp; Step 3 Pendaftaran.</p>
+                            <p class="sp-card-sub sp-hide-mobile" id="profil-progress-desc">Otomatis mengisi Step 2 &amp; Step 3 Pendaftaran.</p>
                         </div>
                         <span id="profil-pct-pill" class="sp-status-pill neutral tabular-nums">Memuat...</span>
                     </div>
@@ -151,7 +151,7 @@
                                 <span class="sp-label-meta sp-hide-mobile">Drive / GitHub / Web</span>
                             </label>
                             <div class="sp-input-row sp-input-row-inline">
-                                <input type="url" id="p-porto" class="form-input" maxlength="500" placeholder="https://github.com/...">
+                                <input type="url" id="p-porto" class="form-input" maxlength="500" placeholder="https://drive.google.com/... atau https://github.com/...">
                                 <a id="btn-test-porto" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-test-link disabled" title="Uji Tautan Portofolio">Uji</a>
                             </div>
                         </div>
@@ -238,8 +238,8 @@
                         </div>
                     </section>
 
-                    <div class="sp-card-action-row" style="justify-content: space-between;">
-                        <a href="/daftar.html" class="sp-btn-secondary">Ke Pendaftaran</a>
+                    <div class="sp-sticky-save-bar">
+                        <span class="sp-sticky-save-hint">Data profil tersimpan otomatis mengisi formulir pendaftaran.</span>
                         <button type="submit" id="btn-save-profil" class="sp-btn-primary">Simpan Profil</button>
                     </div>
                 </form>
@@ -254,6 +254,6 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="/js/student-shell.js?v=20261205_clean1"></script>
-    <script type="module" src="/js/profil.js?v=20261204_sync1"></script>
+    <script type="module" src="/js/profil.js?v=20261206_ui"></script>
 </body>
 </html>

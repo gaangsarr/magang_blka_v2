@@ -808,7 +808,10 @@
                         <td data-label="Nama Mahasiswa"><strong style="color: #0F172A;">${escapeHtml(row.nama || '-')}</strong></td>
                         <td data-label="Program Studi" style="color: #475569;">${escapeHtml(row.prodi || '-')}</td>
                         <td data-label="Program" style="text-align: center;">${progBadge}</td>
-                        <td data-label="Unit Penempatan"><span class="unit-name-text">${escapeHtml(row.unit_penempatan || '-')}</span></td>
+                        <td data-label="Unit Penempatan">
+                            <span class="unit-name-text">${escapeHtml(row.unit_penempatan || '-')}</span>
+                            ${row.alamat_unit ? `<div style="font-size: 0.76rem; color: #64748B; line-height: 1.4; margin-top: 2px;">${escapeHtml(row.alamat_unit)}</div>` : ''}
+                        </td>
                         <td data-label="Peminatan" style="color: #475569; font-size: 0.825rem;">${escapeHtml(row.peminatan || '-')}</td>
                     </tr>
                 `;

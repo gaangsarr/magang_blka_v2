@@ -9,6 +9,11 @@ let csrfToken = '';
 let mapReady = false;
 let wilayahReady = false;
 let wilayahApi = null;
+let syaratPeriode = {
+    syarat_transkrip: true,
+    syarat_cv: true,
+    syarat_linkedin: true,
+};
 
 const LINK_FIELDS = [
     { inputId: 'p-transkrip', btnId: 'btn-test-transkrip' },
@@ -76,6 +81,7 @@ function updateCoordinateInputs(lat, lng) {
     const lngEl = document.getElementById('p-lng');
     if (latEl) latEl.value = Number(lat).toFixed(7);
     if (lngEl) lngEl.value = Number(lng).toFixed(7);
+    refreshLiveProgress();
 }
 
 function setupProfileMap() {
@@ -217,9 +223,10 @@ function initWilayahController() {
         }
     }
 
-    provSelect.addEventListener('change', () => loadRegencies());
-    kotaSelect.addEventListener('change', () => loadDistricts());
-    kecSelect.addEventListener('change', () => loadVillages());
+    provSelect.addEventListener('change', () => { loadRegencies(); refreshLiveProgress(); });
+    kotaSelect.addEventListener('change', () => { loadDistricts(); refreshLiveProgress(); });
+    kecSelect.addEventListener('change', () => { loadVillages(); refreshLiveProgress(); });
+    kelSelect.addEventListener('change', () => refreshLiveProgress());
 
     return {
         async prefill(data) {
@@ -230,6 +237,44 @@ function initWilayahController() {
             }
         },
     };
+}
+
+function computeLiveReadiness() {
+    const val = (id) => (document.getElementById(id)?.value || '').trim();
+    const hasNama = val('p-nama') !== '';
+    const jk = val('p-jk');
+    const hasJk = jk === 'L' || jk === 'P';
+    const hasHp = val('p-hp') !== '';
+    const hasIpk = val('p-ipk') !== '';
+    const hasSks = val('p-sks') !== '';
+    const hasDomisili = val('p-lat') !== ''
+        && val('p-lng') !== ''
+        && val('p-alamat') !== ''
+        && val('p-rt') !== ''
+        && val('p-rw') !== ''
+        && val('p-provinsi') !== ''
+        && val('p-kota') !== ''
+        && val('p-kecamatan') !== ''
+        && val('p-kelurahan') !== '';
+
+    const checks = [hasNama, hasJk, hasHp, hasIpk, hasSks, hasDomisili];
+    if (syaratPeriode.syarat_transkrip !== false) checks.push(val('p-transkrip') !== '');
+    if (syaratPeriode.syarat_cv !== false) checks.push(val('p-cv') !== '');
+    if (syaratPeriode.syarat_linkedin !== false) checks.push(val('p-linkedin') !== '');
+
+    const total = checks.length;
+    const filled = checks.filter(Boolean).length;
+    const percent = total > 0 ? Math.round((filled / total) * 100) : 100;
+    return {
+        percent,
+        filled_count: filled,
+        total_required: total,
+        is_complete: filled >= total,
+    };
+}
+
+function refreshLiveProgress() {
+    updateProgressUI(computeLiveReadiness());
 }
 
 function updateProgressUI(kel) {
@@ -323,6 +368,13 @@ async function loadProfile() {
         }
 
         if (json.csrf_token) csrfToken = json.csrf_token;
+        if (json.syarat_periode_aktif && typeof json.syarat_periode_aktif === 'object') {
+            syaratPeriode = {
+                syarat_transkrip: json.syarat_periode_aktif.syarat_transkrip !== false,
+                syarat_cv: json.syarat_periode_aktif.syarat_cv !== false,
+                syarat_linkedin: json.syarat_periode_aktif.syarat_linkedin !== false,
+            };
+        }
         await fillForm(json.data);
         updateProgressUI(json.kelengkapan);
         if (window.StudentShell) {
@@ -475,7 +527,10 @@ async function handleSave(e) {
 }
 
 function bindEvents() {
-    document.getElementById('form-profil-mahasiswa')?.addEventListener('submit', handleSave);
+    const formEl = document.getElementById('form-profil-mahasiswa');
+    formEl?.addEventListener('submit', handleSave);
+    formEl?.addEventListener('input', refreshLiveProgress);
+    formEl?.addEventListener('change', refreshLiveProgress);
 
     // Filter input nomor HP hanya angka
     const hpEl = document.getElementById('p-hp');

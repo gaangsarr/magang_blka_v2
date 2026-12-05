@@ -534,15 +534,62 @@ body.sp-drawer-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 16px;
   flex-wrap: wrap;
   font-size: 0.8rem;
+  line-height: 1.5;
   color: #475569;
+}
+
+.sp-footer > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .sp-footer a {
   color: #005082;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Sticky Progress Bar (Profil) */
+.sp-sticky-progress-card {
+  position: sticky;
+  top: 76px;
+  z-index: 50;
+  margin-bottom: 16px;
+  padding: 14px 20px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* Sticky Save Action Bar (Profil & Form Panjang) */
+.sp-sticky-save-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 40;
+  margin-top: 20px;
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid #CBD5E1;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-sticky-save-hint {
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
 }
 
 /* Drawer Backdrop */
@@ -1224,8 +1271,13 @@ body.sp-drawer-open {
 
   .sp-card,
   .sp-hero-status {
-    padding: 15px 16px;
+    padding: 20px 18px;
     border-radius: 14px;
+    gap: 16px;
+  }
+
+  .sp-hero-status .sp-status-pill {
+    margin-bottom: 10px;
   }
 
   .sp-card-header {
@@ -1233,13 +1285,14 @@ body.sp-drawer-open {
   }
 
   .sp-hero-heading {
-    font-size: 1.08rem;
-    margin-bottom: 4px;
+    font-size: 1.02rem;
+    line-height: 1.4;
+    margin-bottom: 8px;
   }
 
   .sp-hero-desc {
-    font-size: 0.83rem;
-    line-height: 1.48;
+    font-size: 0.82rem;
+    line-height: 1.55;
   }
 
   /* Dashboard mobile priority: Hero CTA first, compact 1-row Stepper below */
@@ -1424,10 +1477,44 @@ body.sp-drawer-open {
     padding: 0 12px;
   }
 
+  .sp-sticky-progress-card {
+    top: 66px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  .sp-sticky-progress-card .sp-card-header {
+    margin-bottom: 6px !important;
+  }
+
+  .sp-sticky-save-bar {
+    bottom: 12px;
+    padding: 10px 12px;
+    justify-content: stretch;
+  }
+
+  .sp-sticky-save-bar .sp-sticky-save-hint {
+    display: none;
+  }
+
+  .sp-sticky-save-bar .sp-btn-primary {
+    width: 100%;
+    min-height: 44px;
+  }
+
   .sp-footer {
-    padding: 14px;
+    padding: 16px;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .sp-footer > span {
+    display: block;
+    width: 100%;
   }
 }
 
@@ -1468,6 +1555,7 @@ body.sp-drawer-open {
   margin-bottom: 14px;
   position: relative;
   z-index: 1;
+  isolation: isolate;
   overflow: hidden;
 }
 

@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
     <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
     <link rel="stylesheet" href="/css/admin.css">
-    <link rel="stylesheet" href="/css/student-portal.css?v=20261204_sb3">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261206_ui">
 </head>
 <style>
     /* Full Screen Viewport Layout */
@@ -566,7 +566,6 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     <span>Kembali ke Daftar Riwayat</span>
                 </button>
-                <div id="detail-top-action-container"></div>
             </div>
 
             <div class="detail-hasil-shell">
@@ -590,6 +589,11 @@
                                 <div>
                                     <span class="modal-field-label" style="color: #475569; font-size: 0.8rem;">Unit Pelaksana:</span>
                                     <div id="modal-unit-nama" class="modal-field-value-primary" style="font-weight: 700; color: #0B192C; font-size: 1.02rem; margin-top: 2px;">-</div>
+                                </div>
+
+                                <div id="modal-unit-alamat-row" class="hidden">
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.8rem;">Alamat Unit Penempatan:</span>
+                                    <div id="modal-unit-alamat" class="modal-field-value" style="color: #334155; font-size: 0.86rem; line-height: 1.5; margin-top: 2px;">-</div>
                                 </div>
 
                                 <div id="modal-unit-asal-row" class="hidden">
@@ -669,14 +673,6 @@
                             Silakan hubungi PIC narahubung di atas untuk informasi lebih lanjut terkait pelaporan magang.
                         </p>
                     </div>
-                </div>
-
-                <div class="detail-hasil-footer">
-                    <button type="button" id="btn-close-modal-footer" class="btn-back-history">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                        <span>Kembali ke Daftar Riwayat</span>
-                    </button>
-                    <div id="modal-footer-action-container"></div>
                 </div>
             </div>
         </section>
@@ -795,6 +791,20 @@
             document.getElementById('modal-mhs-jurusan').innerText = item.jurusan || '-';
             document.getElementById('modal-submit-date').innerText = item.submitted_at;
 
+            // Alamat Unit Penempatan
+            const unitAlamatRow = document.getElementById('modal-unit-alamat-row');
+            const unitAlamatEl = document.getElementById('modal-unit-alamat');
+            const cleanAlamatUnit = (item.alamat_unit || '').trim();
+            if (unitAlamatRow && unitAlamatEl) {
+                if (cleanAlamatUnit) {
+                    unitAlamatEl.innerText = cleanAlamatUnit;
+                    unitAlamatRow.classList.remove('hidden');
+                } else {
+                    unitAlamatEl.innerText = '-';
+                    unitAlamatRow.classList.add('hidden');
+                }
+            }
+
             // Unit Asal
             const unitAsalRow = document.getElementById('modal-unit-asal-row');
             const unitAsalEl = document.getElementById('modal-unit-asal');
@@ -881,6 +891,7 @@
                         <p class="modal-alert-desc" style="margin: 0; font-size: 0.85rem; line-height: 1.5; color: #78350f;">
                             Berdasarkan hasil verifikasi dan penataan kuota operasional, penempatan Anda dialokasikan ke <strong>${escapeHtml(item.nama_unit)}</strong>.
                         </p>
+                        ${cleanAlamatUnit ? `<p style="margin: 6px 0 0; font-size: 0.82rem; line-height: 1.45; color: #78350f;"><strong>Alamat Unit:</strong> ${escapeHtml(cleanAlamatUnit)}</p>` : ''}
                         ${downloadBtn}
                     </div>
                 `;
@@ -904,6 +915,7 @@
                         <p class="modal-alert-desc" style="margin: 0; font-size: 0.85rem; line-height: 1.5; color: #065f46;">
                             Anda telah resmi diterima dan ditetapkan pada <strong>${escapeHtml(item.nama_unit)}</strong> untuk periode ${escapeHtml(item.periode_nama)}.
                         </p>
+                        ${cleanAlamatUnit ? `<p style="margin: 6px 0 0; font-size: 0.82rem; line-height: 1.45; color: #065f46;"><strong>Alamat Unit:</strong> ${escapeHtml(cleanAlamatUnit)}</p>` : ''}
                         ${downloadBtn}
                     </div>
                 `;
@@ -921,17 +933,8 @@
                 `;
             }
 
-            // Action Button di Topbar & Footer Detail (Tampil jika diterima / dipindahkan dan pengumuman dibuka)
-            const topAction = document.getElementById('detail-top-action-container');
-            const footerAction = document.getElementById('modal-footer-action-container');
-            const pdfButtonHtml = (isPub && (st === 'diterima' || st === 'dipindahkan' || isMoved))
-                ? `<a href="/api/mahasiswa/surat_pengantar/download.php?pendaftaran_id=${item.pendaftaran_id}" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; padding: 9px 18px; min-height: 42px; background: #0B192C; border: 1px solid #0B192C; color: #ffffff; text-decoration: none; border-radius: 10px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Unduh Surat Pengantar (PDF)</span>
-                </a>`
-                : '';
-            if (topAction) topAction.innerHTML = pdfButtonHtml;
-            if (footerAction) footerAction.innerHTML = pdfButtonHtml;
+            // Tombol Unduh Surat Pengantar (PDF) sudah tampil tunggal di dalam banner status (Diterima / Dipindahkan)
+            // agar tidak menumpuk 3 tombol identik di satu layar.
 
             // Data PIC Pengajuan Tambahan Kuota (jika pendaftaran berasal dari jalur pengajuan)
             const pengPicSection = document.getElementById('modal-pengajuan-pic-section');
@@ -1322,6 +1325,7 @@
                         <td data-label="Unit Penempatan" style="min-width: 220px;">
                             <div class="history-cell-value">
                                 <span style="font-weight: 600; color: #0B192C;">${escapeHtml(item.nama_unit)}</span>
+                                ${item.alamat_unit ? `<div style="font-size: 0.76rem; color: #64748B; line-height: 1.4; margin-top: 3px;">${escapeHtml(item.alamat_unit)}</div>` : ''}
                                 ${item.is_pengajuan ? `<div style="font-size: 0.72rem; color: #92400e; font-weight: 700; margin-top: 2px;">Jalur Pengajuan Kuota</div>` : ''}
                                 ${item.is_dipindahkan && isPub ? `<div style="font-size: 0.75rem; color: #d97706; font-weight: 600; margin-top: 2px;">(Penetapan Baru)</div>` : ''}
                             </div>

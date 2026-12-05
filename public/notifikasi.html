@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
     <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
-    <link rel="stylesheet" href="/css/student-portal.css?v=20261204_sb3">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261206_ui">
     <style>
         html {
             height: 100%;
@@ -134,10 +134,8 @@
         .notif-category-tabs {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
-            overflow-x: auto;
-            padding-bottom: 2px;
-            -webkit-overflow-scrolling: touch;
         }
 
         .notif-cat-tab {
@@ -595,7 +593,23 @@
                 min-height: 44px;
             }
 
-            .notif-cat-tab,
+            .notif-category-tabs {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+            }
+
+            .notif-cat-tab {
+                width: 100%;
+                justify-content: space-between;
+                min-height: 40px;
+                padding: 6px 10px;
+                font-size: 0.78rem;
+                white-space: normal;
+                text-align: left;
+                line-height: 1.25;
+            }
+
             .btn-mark-all,
             .btn-page,
             .notif-action-link,

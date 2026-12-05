@@ -141,6 +141,7 @@ try {
             j.nama_jurusan AS prodi,
             p.program,
             e.nama AS unit_penempatan,
+            e.alamat AS alamat_unit,
             COALESCE(GROUP_CONCAT(DISTINCT pem.nama SEPARATOR ', '), '-') AS peminatan
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
@@ -150,7 +151,7 @@ try {
         LEFT JOIN pendaftaran_peminatan pp ON p.id = pp.pendaftaran_id
         LEFT JOIN peminatan pem ON pp.peminatan_id = pem.id
         WHERE {$whereSql}
-        GROUP BY p.id, m.nim, p.nama_snapshot, j.nama_jurusan, p.program, e.nama
+        GROUP BY p.id, m.nim, p.nama_snapshot, j.nama_jurusan, p.program, e.nama, e.alamat
         ORDER BY e.nama ASC, j.nama_jurusan ASC, p.nama_snapshot ASC
         LIMIT :limit OFFSET :offset
     ";

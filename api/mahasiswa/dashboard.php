@@ -90,7 +90,9 @@ try {
                p.catatan_admin, p.submitted_at,
                pr.nama AS periode_nama, pr.status AS periode_status, pr.pengumuman_dibuka,
                e.nama AS unit_nama,
-               e_asal.nama AS unit_asal_nama
+               e.alamat AS unit_alamat,
+               e_asal.nama AS unit_asal_nama,
+               e_asal.alamat AS unit_asal_alamat
         FROM pendaftaran p
         JOIN periode pr ON p.periode_id = pr.id
         JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
@@ -129,6 +131,9 @@ try {
             'unit_nama'              => ($isPengumumanBukaReg || $isDitolak)
                 ? $latestReg['unit_nama']
                 : ($latestReg['unit_asal_nama'] ?: $latestReg['unit_nama']),
+            'unit_alamat'            => ($isPengumumanBukaReg || $isDitolak)
+                ? ($latestReg['unit_alamat'] ?? null)
+                : (($latestReg['unit_asal_alamat'] ?? null) ?: ($latestReg['unit_alamat'] ?? null)),
             'catatan_admin'          => ($isDitolak || $isPengumumanBukaReg) ? $latestReg['catatan_admin'] : null,
             'bisa_daftar_ulang'      => ($isInActivePeriode && $isDitolak && $activePeriode !== null),
             'can_download_surat'     => $canDownloadSurat,
