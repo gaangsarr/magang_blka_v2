@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan Mahasiswa | INTERN ITPLN</title>
+    <meta name="description" content="Dokumentasi panduan resmi pendaftaran magang mahasiswa Institut Teknologi PLN (ITPLN) ke unit kerja PT PLN (Persero).">
+    <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
+    <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
+    <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
+    <link rel="stylesheet" href="/css/panduan-docs.css?v=20261204_doc2">
+</head>
+<body class="docs-body">
+    <!-- Sticky Docs Topbar -->
+    <header class="docs-header">
+        <div class="docs-header-inner">
+            <div class="docs-header-left">
+                <button type="button" class="docs-menu-btn" id="docsMenuBtn" aria-label="Buka Navigasi Panduan" aria-expanded="false" aria-controls="docsSidebar">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+                    </svg>
+                    <span>Topik</span>
+                </button>
+
+                <a href="/panduanmahasiswa" class="docs-brand">
+                    <img src="/assets/img/logo_itpln.png" alt="Logo ITPLN">
+                    <span class="docs-brand-title">INTERN ITPLN</span>
+                    <span class="docs-brand-pill">Panduan Mahasiswa</span>
+                </a>
+            </div>
+
+            <div class="docs-header-right">
+                <button type="button" class="docs-search-trigger" id="docsSearchTrigger" aria-label="Cari di Panduan (Ctrl+K)">
+                    <span class="docs-search-trigger-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <span class="docs-search-trigger-label">Cari panduan...</span>
+                    </span>
+                    <kbd class="docs-kbd">Ctrl K</kbd>
+                </button>
+
+                <a href="/login.html" class="docs-portal-btn" id="docsPortalBtn">
+                    <span id="docsPortalBtnLabel">Masuk Portal</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3-Column Documentation Shell -->
+    <div class="docs-shell">
+        <!-- Left Navigation Rail -->
+        <aside class="docs-sidebar" id="docsSidebar" aria-label="Navigasi Topik Panduan">
+            <div class="docs-sidebar-mobile-head">
+                <span style="font-weight: 800; color: #0B192C; font-size: 0.94rem;">Daftar Topik Panduan</span>
+                <button type="button" class="docs-drawer-close" id="docsDrawerClose" aria-label="Tutup Menu Topik">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <nav>
+                <div class="docs-nav-group">
+                    <div class="docs-nav-group-title">Mulai Cepat</div>
+                    <ul class="docs-nav-list">
+                        <li><a href="#pengenalan" class="docs-nav-link active">Pengenalan Portal</a></li>
+                        <li><a href="#login-sso" class="docs-nav-link">Login Akun ITPLN (SSO)</a></li>
+                        <li><a href="#dashboard" class="docs-nav-link">Mengenal Dashboard</a></li>
+                    </ul>
+                </div>
+
+                <div class="docs-nav-group">
+                    <div class="docs-nav-group-title">Persiapan Profil &amp; Berkas</div>
+                    <ul class="docs-nav-list">
+                        <li><a href="#profil-akademik" class="docs-nav-link">Data Diri &amp; Akademik</a></li>
+                        <li><a href="#tautan-berkas" class="docs-nav-link">Tautan Berkas Publik</a></li>
+                        <li><a href="#domisili-peta" class="docs-nav-link">Lokasi &amp; Peta Domisili</a></li>
+                    </ul>
+                </div>
+
+                <div class="docs-nav-group">
+                    <div class="docs-nav-group-title">Pendaftaran Magang</div>
+                    <ul class="docs-nav-list">
+                        <li><a href="#pilih-program" class="docs-nav-link">Memilih Program Magang</a></li>
+                        <li><a href="#pilih-unit" class="docs-nav-link">Memilih Unit PLN &amp; Slot</a></li>
+                        <li><a href="#resume-kirim" class="docs-nav-link">Resume &amp; Kirim Formulir</a></li>
+                    </ul>
+                </div>
+
+                <div class="docs-nav-group">
+                    <div class="docs-nav-group-title">Seleksi &amp; Pengumuman</div>
+                    <ul class="docs-nav-list">
+                        <li><a href="#status-pengumuman" class="docs-nav-link">Riwayat &amp; Status Seleksi</a></li>
+                        <li><a href="#surat-pic" class="docs-nav-link">Surat Pengantar &amp; PIC</a></li>
+                        <li><a href="#notifikasi-daftar-ulang" class="docs-nav-link">Notifikasi &amp; Daftar Ulang</a></li>
+                    </ul>
+                </div>
+
+                <div class="docs-nav-group">
+                    <div class="docs-nav-group-title">Dokumen &amp; Bantuan</div>
+                    <ul class="docs-nav-list">
+                        <li><a href="#dokumen-resmi" class="docs-nav-link">Buku Pedoman &amp; Log Book</a></li>
+                        <li><a href="#faq" class="docs-nav-link">Pertanyaan Umum (FAQ)</a></li>
+                        <li><a href="#kontak-bantuan" class="docs-nav-link">Kontak Bantuan BLKA</a></li>
+                    </ul>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Center Reading Canvas -->
+        <main class="docs-main">
+            <article class="docs-article">
+                <!-- Hero -->
+                <div class="docs-hero">
+                    <div class="docs-eyebrow">Dokumentasi Resmi Mahasiswa</div>
+                    <h1 class="docs-h1">Panduan Portal Magang INTERN ITPLN</h1>
+                    <p class="docs-lead">
+                        Panduan lengkap penggunaan portal <code class="docs-inline-code">intern.itpln.ac.id</code> mulai dari login SSO Microsoft ITPLN, persiapan profil dan tautan berkas otomatis, penentuan lokasi domisili, pemilihan unit PT PLN (Persero), hingga pengunduhan Surat Pengantar Magang.
+                    </p>
+
+                    <div class="docs-quick-cards">
+                        <a href="#tautan-berkas" class="docs-quick-card">
+                            <span class="docs-quick-card-title">Siapkan Tautan Berkas</span>
+                            <span class="docs-quick-card-sub">Atur akses publik Google Drive, OneDrive ITPLN &amp; LinkedIn.</span>
+                        </a>
+                        <a href="#pilih-unit" class="docs-quick-card">
+                            <span class="docs-quick-card-title">Pilih Unit &amp; Reservasi</span>
+                            <span class="docs-quick-card-sub">Pahami estimasi jarak, kuota tersedia, dan timer reservasi.</span>
+                        </a>
+                        <a href="#surat-pic" class="docs-quick-card">
+                            <span class="docs-quick-card-title">Surat Pengantar &amp; PIC</span>
+                            <span class="docs-quick-card-sub">Unduh PDF resmi dan cek kontak narahubung penempatan.</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 1. PENGENALAN -->
+                <section id="pengenalan" class="docs-section" data-category="Mulai Cepat" data-title="Pengenalan Portal INTERN ITPLN" data-keywords="mulai portal fitur menu dashboard profil unit pendaftaran riwayat notifikasi">
+                    <div class="docs-section-tag">Mulai Cepat</div>
+                    <h2 class="docs-h2">Pengenalan Portal INTERN ITPLN <a href="#pengenalan" class="docs-anchor" aria-label="Tautan ke Pengenalan">#</a></h2>
+                    <p class="docs-p">
+                        <strong>INTERN ITPLN</strong> adalah portal resmi Badan Layanan Karir &amp; Alumni (BLKA) Institut Teknologi PLN untuk mengelola pendaftaran, seleksi, dan penempatan magang mahasiswa di seluruh unit PT PLN (Persero), Subholding, dan Anak Perusahaan.
+                    </p>
+                    <p class="docs-p">Setelah masuk ke portal, Anda akan melihat 6 menu utama di bilah navigasi (Sidebar di desktop atau tombol <strong>Menu</strong> di ponsel):</p>
+                    <ul class="docs-ul">
+                        <li><strong>Dashboard</strong>: ringkasan status pendaftaran saat ini, progres kelengkapan profil, 3 notifikasi terbaru, dan tautan Pedoman serta Log Book.</li>
+                        <li><strong>Profil &amp; Berkas</strong>: tempat menyimpan data diri, tautan berkas (Transkrip, CV, LinkedIn, Portofolio), serta titik peta domisili agar otomatis terisi di formulir Pendaftaran.</li>
+                        <li><strong>Unit PLN</strong>: direktori seluruh kantor dan unit pelaksana PLN se-Indonesia lengkap dengan filter wilayah kerja, hierarki, dan status penerimaan periode aktif.</li>
+                        <li><strong>Pendaftaran</strong>: formulir 5 langkah untuk memilih program, memverifikasi data diri &amp; domisili, memilih unit magang, dan mengirim pendaftaran.</li>
+                        <li><strong>Riwayat &amp; Pengumuman</strong>: arsip seluruh pendaftaran Anda lintas periode, hasil penetapan resmi, kontak PIC Narahubung, dan tombol unduh Surat Pengantar (PDF).</li>
+                        <li><strong>Notifikasi</strong>: kotak masuk pengumuman resmi BLKA dan pembaruan status pendaftaran secara otomatis.</li>
+                    </ul>
+                </section>
+
+                <!-- 2. LOGIN SSO -->
+                <section id="login-sso" class="docs-section" data-category="Mulai Cepat" data-title="Login Akun ITPLN (SSO Microsoft)" data-keywords="login masuk microsoft sso email itpln nim akun gagal">
+                    <div class="docs-section-tag">Mulai Cepat</div>
+                    <h2 class="docs-h2">Login Akun ITPLN (SSO Microsoft) <a href="#login-sso" class="docs-anchor" aria-label="Tautan ke Login SSO">#</a></h2>
+                    <p class="docs-p">
+                        Portal INTERN ITPLN tidak menggunakan password terpisah. Seluruh mahasiswa masuk langsung menggunakan akun kampus <strong>Microsoft 365 ITPLN</strong> (<code class="docs-inline-code">@itpln.ac.id</code>).
+                    </p>
+
+                    <ol class="docs-steps">
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">1</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Buka Halaman Utama Portal</div>
+                                <p class="docs-step-desc">Akses <code class="docs-inline-code">https://intern.itpln.ac.id</code> lalu klik tombol <strong>Masuk dengan Microsoft (SSO)</strong>.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">2</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Pilih Akun Kampus @itpln.ac.id</div>
+                                <p class="docs-step-desc">Masuk menggunakan email mahasiswa ITPLN Anda yang memuat NIM (contoh: <code class="docs-inline-code">nama202431001@itpln.ac.id</code>). Sistem otomatis mengenali NIM, Angkatan, dan Program Studi Anda.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">3</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Masuk ke Dashboard Mahasiswa</div>
+                                <p class="docs-step-desc">Setelah login berhasil, Anda langsung diarahkan ke halaman <strong>Dashboard</strong>. Jika nama akun Microsoft belum terbaca otomatis, sistem mengarahkan Anda ke halaman <strong>Profil</strong> untuk melengkapi Nama Lengkap terlebih dahulu.</p>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <div class="docs-callout warn">
+                        <div class="docs-callout-title">Perhatian Akun Email</div>
+                        Pastikan Anda tidak sedang login menggunakan akun Gmail pribadi atau akun Microsoft non-ITPLN. Gunakan mode <em>Incognito / Private Window</em> bila browser otomatis memilih akun lain.
+                    </div>
+                </section>
+
+                <!-- 3. DASHBOARD -->
+                <section id="dashboard" class="docs-section" data-category="Mulai Cepat" data-title="Mengenal Dashboard Mahasiswa" data-keywords="dashboard stepper status utama periode dibuka menunggu pengumuman checklist">
+                    <div class="docs-section-tag">Mulai Cepat</div>
+                    <h2 class="docs-h2">Mengenal Dashboard Mahasiswa <a href="#dashboard" class="docs-anchor" aria-label="Tautan ke Dashboard">#</a></h2>
+                    <p class="docs-p">
+                        Halaman <strong>Dashboard</strong> dirancang agar Anda langsung mengetahui langkah berikutnya tanpa perlu menebak status periode:
+                    </p>
+                    <ul class="docs-ul">
+                        <li><strong>Kartu Status Utama (Hero)</strong>: menampilkan status pendaftaran aktif Anda (misalnya <em>Pendaftaran Dibuka</em>, <em>Tahap Pengumuman</em>, <em>Diterima Magang</em>, atau <em>Belum Ada Periode Aktif</em>) beserta tombol aksi tercepat.</li>
+                        <li><strong>Alur 4 Tahap (Stepper)</strong>: otomatis tampil ketika periode pendaftaran sedang dibuka dan angkatan Anda memenuhi syarat, mulai dari <strong>Profil &amp; Berkas</strong>, <strong>Pendaftaran Unit</strong>, <strong>Verifikasi &amp; Seleksi</strong>, hingga <strong>Penetapan &amp; Surat</strong>.</li>
+                        <li><strong>Kesiapan Profil &amp; Berkas</strong>: menampilkan persentase data wajib yang sudah tersimpan di halaman Profil.</li>
+                        <li><strong>Notifikasi Terbaru</strong>: ringkasan 3 pemberitahuan paling baru dari BLKA maupun pembaruan status pendaftaran.</li>
+                    </ul>
+                </section>
+
+                <!-- 4. PROFIL & AKADEMIK -->
+                <section id="profil-akademik" class="docs-section" data-category="Persiapan Profil & Berkas" data-title="Data Diri & Akademik (Auto-Fill)" data-keywords="profil biodata ipk sks nomor hp whatsapp auto fill sinkron">
+                    <div class="docs-section-tag">Persiapan Profil &amp; Berkas</div>
+                    <h2 class="docs-h2">Data Diri &amp; Akademik (Auto-Fill) <a href="#profil-akademik" class="docs-anchor" aria-label="Tautan ke Data Diri">#</a></h2>
+                    <p class="docs-p">
+                        Sebelum periode pendaftaran dibuka, sangat disarankan melengkapi halaman <strong>Profil &amp; Berkas</strong> terlebih dahulu. Seluruh isian yang disimpan di sini akan <strong>terisi otomatis (auto-fill)</strong> ke Step 2 dan Step 3 formulir Pendaftaran.
+                    </p>
+
+                    <div class="docs-table-wrap">
+                        <table class="docs-table">
+                            <thead>
+                                <tr>
+                                    <th>Field</th>
+                                    <th>Sumber / Aturan Pengisian</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>NIM, Prodi, Angkatan, Email</strong></td>
+                                    <td>Tersinkron otomatis dari Microsoft SSO ITPLN (tidak perlu diubah manual).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Nama Lengkap</strong></td>
+                                    <td>Isi sesuai KTM / KRS resmi (minimal 3 karakter).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>No. HP / WhatsApp</strong></td>
+                                    <td>Hanya angka tanpa spasi atau tanda baca, diawali <code class="docs-inline-code">08</code> atau <code class="docs-inline-code">628</code> (10 sampai 14 digit). Pastikan nomor aktif di WhatsApp.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>IPK Terakhir</strong></td>
+                                    <td>Rentang valid <code class="docs-inline-code">0.00</code> hingga <code class="docs-inline-code">4.00</code> (gunakan titik, contoh <code class="docs-inline-code">3.65</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Jumlah SKS</strong></td>
+                                    <td>Total SKS yang sudah ditempuh, rentang <code class="docs-inline-code">0</code> hingga <code class="docs-inline-code">150</code> SKS.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="docs-callout tip">
+                        <div class="docs-callout-title">Sinkronisasi 2 Arah &amp; Aman bagi Riwayat Lama</div>
+                        Mengubah data di halaman Profil <strong>tidak akan mengubah</strong> berkas atau data pada pendaftaran periode sebelumnya yang sudah pernah Anda kirim. Sebaliknya, bila Anda memperbarui data saat mengisi formulir Pendaftaran, data terbaru otomatis ikut tersimpan ke Profil setelah pendaftaran berhasil dikirim.
+                    </div>
+                </section>
+
+                <!-- 5. TAUTAN BERKAS PUBLIK -->
+                <section id="tautan-berkas" class="docs-section" data-category="Persiapan Profil & Berkas" data-title="Cara Menyiapkan Tautan Berkas Publik" data-keywords="berkas dokumen link tautan google drive onedrive linkedin portofolio anyone with the link cv transkrip">
+                    <div class="docs-section-tag">Persiapan Profil &amp; Berkas</div>
+                    <h2 class="docs-h2">Cara Menyiapkan Tautan Berkas Publik <a href="#tautan-berkas" class="docs-anchor" aria-label="Tautan ke Tautan Berkas">#</a></h2>
+                    <p class="docs-p">
+                        Seluruh dokumen persyaratan (<strong>Transkrip Nilai</strong>, <strong>Curriculum Vitae / CV</strong>, dan <strong>Portofolio</strong> bila diperlukan) dikirim dalam bentuk <strong>tautan publik (URL)</strong> melalui Google Drive atau Microsoft OneDrive ITPLN, ditambah tautan profil <strong>LinkedIn</strong> Anda.
+                    </p>
+
+                    <h3 class="docs-h3">Opsi A: Menggunakan Google Drive</h3>
+                    <ol class="docs-steps">
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">1</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Unggah File PDF ke Google Drive</div>
+                                <p class="docs-step-desc">Pastikan Transkrip Nilai dan CV disimpan dalam format <strong>PDF</strong> yang jelas dan mudah dibaca (dianjurkan penamaan rapi seperti <code class="docs-inline-code">CV_202431170_NamaAnda.pdf</code>).</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">2</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Ubah Akses ke Publik (Anyone with the link)</div>
+                                <p class="docs-step-desc">Klik kanan file &rarr; pilih <strong>Bagikan (Share)</strong> &rarr; pada bagian <em>Akses Umum</em> ubah dari <em>Dibatasi</em> menjadi <strong>Siapa saja yang memiliki link (Anyone with the link)</strong> dengan peran <strong>Pelihat (Viewer)</strong>.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">3</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Salin Tautan &amp; Klik Tombol Uji</div>
+                                <p class="docs-step-desc">Tempel tautan ke kolom yang sesuai di halaman <strong>Profil &amp; Berkas</strong>, lalu klik tombol <strong>Uji</strong> di sebelah kanan kolom untuk memastikan file dapat dibuka tanpa permintaan izin akses.</p>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <h3 class="docs-h3">Opsi B: Menggunakan OneDrive Kampus ITPLN</h3>
+                    <p class="docs-p">
+                        Anda juga dapat mengunggah file ke OneDrive akun Microsoft <code class="docs-inline-code">@itpln.ac.id</code>: klik <strong>Share</strong> &rarr; pilih <strong>Anyone with the link can view</strong> (atau <strong>People in Institut Teknologi PLN with the link</strong> bila akses publik dibatasi kebijakan tenant) &rarr; klik <strong>Copy link</strong>.
+                    </p>
+
+                    <div class="docs-code-card">
+                        <div class="docs-code-head">
+                            <span>Contoh Format Tautan yang Valid</span>
+                            <button type="button" class="docs-copy-btn" data-copy="https://www.linkedin.com/in/username-anda">Salin Contoh LinkedIn</button>
+                        </div>
+                        <div class="docs-code-body">
+Transkrip / CV : https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing<br>
+LinkedIn       : https://www.linkedin.com/in/username-anda<br>
+Portofolio     : https://github.com/username-anda  (opsional di Profil)
+                        </div>
+                    </div>
+
+                    <div class="docs-callout warn">
+                        <div class="docs-callout-title">Kesalahan Paling Sering Terjadi</div>
+                        Jangan lupa mengubah izin file Google Drive dari <strong>Dibatasi (Restricted)</strong>! Berkas yang terkunci tidak dapat ditinjau oleh verifikator unit PLN. Pastikan pula tautan LinkedIn mengarah langsung ke profil Anda (<code class="docs-inline-code">linkedin.com/in/...</code>), bukan ke halaman beranda feed.
+                    </div>
+                </section>
+
+                <!-- 6. DOMISILI & PETA -->
+                <section id="domisili-peta" class="docs-section" data-category="Persiapan Profil & Berkas" data-title="Menentukan Lokasi & Peta Domisili" data-keywords="domisili peta map leaflet pin koordinat latitude longitude alamat rt rw provinsi kota kecamatan kelurahan">
+                    <div class="docs-section-tag">Persiapan Profil &amp; Berkas</div>
+                    <h2 class="docs-h2">Menentukan Lokasi &amp; Peta Domisili <a href="#domisili-peta" class="docs-anchor" aria-label="Tautan ke Domisili">#</a></h2>
+                    <p class="docs-p">
+                        Titik koordinat domisili digunakan sistem untuk menghitung <strong>estimasi jarak garis lurus</strong> dari tempat tinggal Anda menuju kantor-kantor unit PT PLN (Persero) saat Anda memilih penempatan.
+                    </p>
+                    <ol class="docs-steps">
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">1</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Cari Nama Jalan atau Klik Langsung di Peta</div>
+                                <p class="docs-step-desc">Ketik nama jalan beserta kelurahan/kecamatan pada kolom <strong>Cari Lokasi</strong> (contoh: <code class="docs-inline-code">Jalan Haji Selong, Duri Kosambi</code>) lalu tekan <strong>Enter</strong>. Anda juga dapat langsung mengeklik peta atau menggeser pin biru ke titik rumah/kos saat ini.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">2</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Pastikan Latitude &amp; Longitude Terisi</div>
+                                <p class="docs-step-desc">Setelah pin dipasang, kolom <strong>Latitude</strong> dan <strong>Longitude</strong> akan terisi otomatis.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">3</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Lengkapi Alamat, RT/RW, dan Wilayah Berjenjang</div>
+                                <p class="docs-step-desc">Isi Alamat Lengkap, nomor RT dan RW (angka saja, mis. <code class="docs-inline-code">001</code>), lalu pilih berurutan <strong>Provinsi &rarr; Kota/Kabupaten &rarr; Kecamatan &rarr; Kelurahan</strong>.</p>
+                            </div>
+                        </li>
+                    </ol>
+                </section>
+
+                <!-- 7. PILIH PROGRAM -->
+                <section id="pilih-program" class="docs-section" data-category="Pendaftaran Magang" data-title="Memilih Program Magang" data-keywords="program magang 1 bulan 3 bulan 4 bulan 5 bulan krs syarat ipk sks angkatan eligible">
+                    <div class="docs-section-tag">Pendaftaran Magang</div>
+                    <h2 class="docs-h2">Memilih Program Magang <a href="#pilih-program" class="docs-anchor" aria-label="Tautan ke Program">#</a></h2>
+                    <p class="docs-p">
+                        Pada Step 1 halaman <strong>Pendaftaran</strong>, pilih durasi program yang dibuka pada periode aktif. Ketersediaan jenis program serta angkatan yang dapat mendaftar ditentukan oleh pengumuman resmi BLKA pada masing-masing gelombang.
+                    </p>
+
+                    <div class="docs-table-wrap">
+                        <table class="docs-table">
+                            <thead>
+                                <tr>
+                                    <th>Program Magang</th>
+                                    <th>Keterangan Singkat</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Magang 1 Bulan</strong></td>
+                                    <td>Program kerja praktik / pengenalan operasional lapangan berdurasi 1 bulan.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Magang 3 Bulan</strong></td>
+                                    <td>Program magang reguler industri untuk pendalaman divisi unit PLN.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Magang 4 Bulan</strong></td>
+                                    <td>Program magang lanjutan dengan proyek penugasan terstruktur.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Magang 5 Bulan (KRS)</strong></td>
+                                    <td>Program magang konversi SKS semester. Mensyaratkan batas minimum <strong>IPK</strong> dan <strong>jumlah SKS</strong> sesuai ketentuan periode aktif.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="docs-callout">
+                        <div class="docs-callout-title">Peminatan Magang (Step 2)</div>
+                        Anda dapat memilih hingga <strong>3 bidang peminatan</strong> yang relevan dengan kompetensi Anda. Peminatan membantu mengurutkan rekomendasi unit PLN yang sesuai di Step 4.
+                    </div>
+                </section>
+
+                <!-- 8. PILIH UNIT & RESERVASI -->
+                <section id="pilih-unit" class="docs-section" data-category="Pendaftaran Magang" data-title="Memilih Unit PLN & Reservasi Slot" data-keywords="unit pln direktori kuota reservasi timer habis penuh ajukan pic estimasi jarak">
+                    <div class="docs-section-tag">Pendaftaran Magang</div>
+                    <h2 class="docs-h2">Memilih Unit PLN &amp; Reservasi Slot <a href="#pilih-unit" class="docs-anchor" aria-label="Tautan ke Pilih Unit">#</a></h2>
+                    <p class="docs-p">
+                        Anda dapat menelusuri seluruh kantor PLN kapan saja melalui menu <strong>Unit PLN</strong>. Ketika pendaftaran dibuka, pemilihan unit dilakukan pada <strong>Step 4</strong> formulir Pendaftaran.
+                    </p>
+
+                    <ol class="docs-steps">
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">1</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Gunakan Pencarian &amp; Filter Wilayah Kerja</div>
+                                <p class="docs-step-desc">Saring daftar unit berdasarkan nama kantor, alamat, atau <strong>Wilayah Kerja / Unit Induk</strong> (UID, UIW, UIP, Subholding, Anak Perusahaan). Sistem juga menampilkan estimasi jarak dari titik domisili Anda.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">2</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Klik Pilih untuk Menahan Slot Sementara</div>
+                                <p class="docs-step-desc">Saat Anda mengklik <strong>Pilih</strong> pada unit yang masih memiliki kuota tersisa, sistem menahan 1 slot atas nama Anda untuk sementara waktu (timer hitung mundur akan aktif) agar kuota tidak terambil pendaftar lain selagi Anda meninjau halaman Resume.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">3</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Jika Unit Sudah Penuh &amp; Sudah Ada Konfirmasi PIC</div>
+                                <p class="docs-step-desc">Apabila unit tujuan sudah penuh namun Anda telah memperoleh konfirmasi penerimaan langsung dari PIC unit terkait, gunakan tombol <strong>Ajukan</strong> (bila tersedia pada unit tersebut) dan lengkapi data PIC untuk diverifikasi.</p>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <div class="docs-callout warn">
+                        <div class="docs-callout-title">Batas Waktu Reservasi</div>
+                        Jika Anda menekan tombol <strong>Sebelumnya</strong> dari Step 5 (Resume) atau membiarkan timer reservasi habis sebelum mengklik <strong>Kirim Pendaftaran</strong>, slot yang ditahan otomatis dilepas kembali agar dapat dipilih mahasiswa lain.
+                    </div>
+                </section>
+
+                <!-- 9. RESUME & KIRIM -->
+                <section id="resume-kirim" class="docs-section" data-category="Pendaftaran Magang" data-title="Resume & Kirim Pendaftaran" data-keywords="resume finalisasi kirim submit draft bukti pendaftaran email">
+                    <div class="docs-section-tag">Pendaftaran Magang</div>
+                    <h2 class="docs-h2">Resume &amp; Kirim Pendaftaran <a href="#resume-kirim" class="docs-anchor" aria-label="Tautan ke Resume">#</a></h2>
+                    <p class="docs-p">
+                        Pada <strong>Step 5 (Resume)</strong>, periksa kembali seluruh ringkasan data: unit pelaksana yang dipilih, durasi program, biodata, tautan berkas, serta alamat domisili.
+                    </p>
+                    <ul class="docs-ul">
+                        <li>Pastikan seluruh tautan berkas sudah benar dan berstatus publik sebelum menekan <strong>Kirim Pendaftaran</strong>.</li>
+                        <li>Data formulir tersimpan otomatis sebagai <strong>draft</strong> lintas perangkat selama belum dikirim, sehingga aman bila koneksi sempat terputus.</li>
+                        <li>Setelah berhasil dikirim, Anda akan menerima <strong>bukti pendaftaran</strong> melalui email kampus serta notifikasi di dalam portal.</li>
+                    </ul>
+                </section>
+
+                <!-- 10. STATUS & PENGUMUMAN -->
+                <section id="status-pengumuman" class="docs-section" data-category="Seleksi & Pengumuman" data-title="Riwayat & Status Seleksi" data-keywords="riwayat status pengumuman menunggu diterima dipindahkan ditolak lihat hasil">
+                    <div class="docs-section-tag">Seleksi &amp; Pengumuman</div>
+                    <h2 class="docs-h2">Riwayat &amp; Status Seleksi <a href="#status-pengumuman" class="docs-anchor" aria-label="Tautan ke Status">#</a></h2>
+                    <p class="docs-p">
+                        Buka menu <strong>Riwayat &amp; Pengumuman</strong> lalu klik <strong>Lihat Hasil</strong> pada baris periode untuk membuka halaman rincian hasil secara penuh. Berikut arti setiap status:
+                    </p>
+
+                    <div class="docs-table-wrap">
+                        <table class="docs-table">
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>Arti &amp; Tindakan Mahasiswa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="docs-pill blue">Menunggu Pengumuman</span></td>
+                                    <td>Pendaftaran telah tercatat dan sedang dalam tahap seleksi serta penataan kuota. Hasil resmi tampil setelah publikasi pengumuman dibuka.</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="docs-pill amber">Menunggu Verifikasi Pengajuan</span></td>
+                                    <td>Pengajuan tambahan kuota sedang diverifikasi kepada PIC unit tujuan.</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="docs-pill green">Diterima</span></td>
+                                    <td>Anda resmi ditetapkan pada unit pilihan Anda. Surat Pengantar PDF dan kontak PIC Narahubung sudah tersedia di halaman Lihat Hasil.</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="docs-pill amber">Dipindahkan</span></td>
+                                    <td>Anda tetap <strong>diterima magang</strong> dan dialokasikan ke unit PLN penempatan baru berdasarkan penataan kuota. Unduh Surat Pengantar PDF untuk unit penempatan baru tersebut.</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="docs-pill red">Ditolak</span></td>
+                                    <td>Pendaftaran pada unit tersebut belum dapat disetujui. Cek alasan pada halaman Lihat Hasil; selama periode masih dibuka, Anda berhak melakukan <strong>Daftar Ulang</strong> ke unit lain.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 11. SURAT & PIC -->
+                <section id="surat-pic" class="docs-section" data-category="Seleksi & Pengumuman" data-title="Surat Pengantar & Kontak PIC Narahubung" data-keywords="surat pengantar pdf unduh download pic narahubung whatsapp lapor unit">
+                    <div class="docs-section-tag">Seleksi &amp; Pengumuman</div>
+                    <h2 class="docs-h2">Surat Pengantar &amp; Kontak PIC Narahubung <a href="#surat-pic" class="docs-anchor" aria-label="Tautan ke Surat & PIC">#</a></h2>
+                    <p class="docs-p">
+                        Ketika pengumuman resmi telah dibuka dan status Anda adalah <strong>Diterima</strong> atau <strong>Dipindahkan</strong>, lakukan langkah berikut:
+                    </p>
+                    <ol class="docs-steps">
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">1</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Buka Halaman Lihat Hasil di Riwayat &amp; Pengumuman</div>
+                                <p class="docs-step-desc">Klik tombol <strong>Lihat Hasil</strong> pada periode terkait (atau klik langsung tombol <strong>Lihat Hasil &amp; Unduh Surat</strong> dari Dashboard).</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">2</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Unduh Surat Pengantar Magang (PDF)</div>
+                                <p class="docs-step-desc">Klik tombol <strong>Unduh Surat Pengantar (PDF)</strong>. Simpan dokumen ini sebagai surat pengantar resmi saat melapor ke unit penempatan PLN.</p>
+                            </div>
+                        </li>
+                        <li class="docs-step-item">
+                            <span class="docs-step-num tabular-nums">3</span>
+                            <div class="docs-step-body">
+                                <div class="docs-step-title">Hubungi PIC Narahubung Penempatan</div>
+                                <p class="docs-step-desc">Pada bagian <strong>Narahubung Mahasiswa Penempatan Unit</strong>, catat nama dan nomor WhatsApp PIC HCBP / unit induk untuk koordinasi jadwal masuk, kelengkapan administrasi lokal, dan pembekalan hari pertama.</p>
+                            </div>
+                        </li>
+                    </ol>
+                </section>
+
+                <!-- 12. NOTIFIKASI & DAFTAR ULANG -->
+                <section id="notifikasi-daftar-ulang" class="docs-section" data-category="Seleksi & Pengumuman" data-title="Pusat Notifikasi & Pendaftaran Ulang" data-keywords="notifikasi lonceng pengumuman penting daftar ulang ditolak ganti unit">
+                    <div class="docs-section-tag">Seleksi &amp; Pengumuman</div>
+                    <h2 class="docs-h2">Pusat Notifikasi &amp; Pendaftaran Ulang <a href="#notifikasi-daftar-ulang" class="docs-anchor" aria-label="Tautan ke Notifikasi">#</a></h2>
+                    <p class="docs-p">
+                        Seluruh informasi penting dari BLKA, pembaruan status pengajuan, hingga dibukanya pengumuman resmi dikirim langsung ke menu <strong>Notifikasi</strong> (ikon lonceng pada topbar).
+                    </p>
+                    <ul class="docs-ul">
+                        <li>Gunakan tab kategori (<strong>Penting</strong>, <strong>Pendaftaran</strong>, <strong>Pengumuman</strong>, <strong>Surat &amp; Dokumen</strong>, <strong>Umum</strong>) atau centang <em>Hanya yang belum dibaca</em> untuk menyaring pemberitahuan.</li>
+                        <li>Jika pengajuan Anda <strong>Ditolak</strong> sementara periode pendaftaran masih berstatus <strong>Dibuka</strong>, Anda dapat langsung mengklik tombol <strong>Pilih Unit Lain &amp; Daftar Ulang</strong> di Dashboard atau Riwayat untuk memilih unit lain yang masih tersedia (unit yang pernah menolak pada periode yang sama tidak dapat dipilih ulang).</li>
+                    </ul>
+                </section>
+
+                <!-- 13. DOKUMEN RESMI -->
+                <section id="dokumen-resmi" class="docs-section" data-category="Dokumen & Bantuan" data-title="Buku Pedoman Magang & Format Log Book" data-keywords="dokumen pedoman buku panduan log book logbook template unduh pdf word">
+                    <div class="docs-section-tag">Dokumen &amp; Bantuan</div>
+                    <h2 class="docs-h2">Buku Pedoman Magang &amp; Format Log Book <a href="#dokumen-resmi" class="docs-anchor" aria-label="Tautan ke Dokumen Resmi">#</a></h2>
+                    <p class="docs-p">
+                        Unduh dokumen acuan resmi yang berlaku untuk seluruh peserta magang INTERN ITPLN berikut ini:
+                    </p>
+
+                    <div class="docs-downloads-grid">
+                        <div class="docs-download-card">
+                            <div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+                                    <strong id="doc-pedoman-title" style="color: #0B192C; font-size: 0.96rem;">Buku Pedoman Magang</strong>
+                                    <span id="doc-pedoman-badge" class="docs-pill blue">PDF</span>
+                                </div>
+                                <p id="doc-pedoman-desc" style="margin: 0; font-size: 0.84rem; color: #475569; line-height: 1.55;">
+                                    Panduan alur pendaftaran, hak dan kewajiban peserta, tata tertib, serta kriteria evaluasi magang di PT PLN (Persero).
+                                </p>
+                            </div>
+                            <a id="doc-pedoman-link" href="/assets/docs/pedoman-magang.pdf" target="_blank" rel="noopener noreferrer" class="docs-download-btn">Buka Pedoman</a>
+                        </div>
+
+                        <div class="docs-download-card">
+                            <div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+                                    <strong id="doc-logbook-title" style="color: #0B192C; font-size: 0.96rem;">Format Log Book Magang</strong>
+                                    <span id="doc-logbook-badge" class="docs-pill green">Dokumen</span>
+                                </div>
+                                <p id="doc-logbook-desc" style="margin: 0; font-size: 0.84rem; color: #475569; line-height: 1.55;">
+                                    Format resmi pencatatan aktivitas harian, lembar bimbingan mentor lapangan, dan rekap kehadiran selama pelaksanaan magang.
+                                </p>
+                            </div>
+                            <a id="doc-logbook-link" href="/assets/docs/logbook.docx" target="_blank" rel="noopener noreferrer" class="docs-download-btn">Buka Log Book</a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 14. FAQ -->
+                <section id="faq" class="docs-section" data-category="Dokumen & Bantuan" data-title="Pertanyaan Umum (FAQ)" data-keywords="faq tanya jawab kendala error ganti unit portofolio wajib lupa password">
+                    <div class="docs-section-tag">Dokumen &amp; Bantuan</div>
+                    <h2 class="docs-h2">Pertanyaan Umum (FAQ) <a href="#faq" class="docs-anchor" aria-label="Tautan ke FAQ">#</a></h2>
+
+                    <div class="docs-faq-list">
+                        <div class="docs-faq-item">
+                            <button type="button" class="docs-faq-btn" aria-expanded="false">
+                                <span>Apakah wajib melengkapi Profil dulu sebelum mendaftar?</span>
+                                <svg class="docs-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="docs-faq-panel">
+                                Tidak wajib, namun sangat disarankan. Jika Anda sudah mengisi Profil &amp; Berkas sebelumnya, seluruh data diri, tautan berkas, dan titik peta domisili langsung terisi otomatis saat membuka formulir Pendaftaran sehingga proses memilih unit jauh lebih cepat.
+                            </div>
+                        </div>
+
+                        <div class="docs-faq-item">
+                            <button type="button" class="docs-faq-btn" aria-expanded="false">
+                                <span>Apakah Portofolio wajib diisi di halaman Profil?</span>
+                                <svg class="docs-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="docs-faq-panel">
+                                Portofolio bersifat <strong>opsional</strong> pada halaman Profil dan tidak menghambat kesiapan profil Anda mencapai 100%. Apabila suatu periode magang mengaktifkan persyaratan Portofolio, Anda tetap dapat melengkapinya langsung pada Step 2 halaman Pendaftaran.
+                            </div>
+                        </div>
+
+                        <div class="docs-faq-item">
+                            <button type="button" class="docs-faq-btn" aria-expanded="false">
+                                <span>Mengapa muncul keterangan periode khusus angkatan tertentu?</span>
+                                <svg class="docs-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="docs-faq-panel">
+                                Setiap gelombang magang memiliki ketentuan angkatan eligible yang ditetapkan BLKA ITPLN. Jika angkatan Anda belum masuk daftar gelombang saat ini, Anda tetap dapat melengkapi Profil &amp; Berkas serta memantau Direktori Unit PLN sambil menunggu gelombang yang sesuai.
+                            </div>
+                        </div>
+
+                        <div class="docs-faq-item">
+                            <button type="button" class="docs-faq-btn" aria-expanded="false">
+                                <span>Bisakah saya mengganti unit setelah klik Kirim Pendaftaran?</span>
+                                <svg class="docs-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="docs-faq-panel">
+                                Setelah pendaftaran dikirim, pilihan unit terkunci selama proses seleksi berlangsung. Anda hanya dapat memilih unit lain apabila pengajuan dinyatakan <strong>Ditolak</strong> dan periode pendaftaran masih dibuka.
+                            </div>
+                        </div>
+
+                        <div class="docs-faq-item">
+                            <button type="button" class="docs-faq-btn" aria-expanded="false">
+                                <span>Mengapa hasil penetapan belum muncul padahal teman sudah daftar?</span>
+                                <svg class="docs-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="docs-faq-panel">
+                                Hasil penetapan resmi (Diterima / Dipindahkan) beserta Surat Pengantar PDF hanya ditampilkan serentak setelah BLKA ITPLN membuka pengumuman resmi untuk periode tersebut. Pantau menu <strong>Notifikasi</strong> atau email kampus Anda.
+                            </div>
+                        </div>
+
+                        <div class="docs-faq-item">
+                            <button type="button" class="docs-faq-btn" aria-expanded="false">
+                                <span>Apa yang harus dilakukan jika data formulir hilang saat koneksi terputus?</span>
+                                <svg class="docs-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="docs-faq-panel">
+                                Sistem menyimpan draft isian secara otomatis di browser dan akun Anda. Cukup muat ulang halaman atau login kembali, maka data isian dan reservasi aktif (jika waktunya belum habis) akan dipulihkan otomatis.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 15. KONTAK BANTUAN -->
+                <section id="kontak-bantuan" class="docs-section" data-category="Dokumen & Bantuan" data-title="Kontak Bantuan BLKA ITPLN" data-keywords="kontak email cdc bantuan blka alamat menara pln jam layanan">
+                    <div class="docs-section-tag">Dokumen &amp; Bantuan</div>
+                    <h2 class="docs-h2">Kontak Bantuan BLKA ITPLN <a href="#kontak-bantuan" class="docs-anchor" aria-label="Tautan ke Kontak Bantuan">#</a></h2>
+                    <p class="docs-p">
+                        Mengalami kendala teknis akun SSO, kesalahan data prodi/angkatan, atau pertanyaan terkait administrasi magang? Hubungi tim Badan Layanan Karir &amp; Alumni (BLKA) ITPLN:
+                    </p>
+
+                    <div class="docs-contact-grid">
+                        <div class="docs-contact-card">
+                            <div class="docs-contact-label">Email Resmi</div>
+                            <div class="docs-contact-val"><a href="mailto:cdc@itpln.ac.id">cdc@itpln.ac.id</a></div>
+                        </div>
+                        <div class="docs-contact-card">
+                            <div class="docs-contact-label">Jam Layanan</div>
+                            <div class="docs-contact-val">Senin - Jumat, 08:00 - 16:00 WIB</div>
+                        </div>
+                        <div class="docs-contact-card">
+                            <div class="docs-contact-label">Lokasi Kantor</div>
+                            <div class="docs-contact-val">Jl. Menara PLN, Duri Kosambi, Jakarta Barat</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="docs-footer">
+                    <span>&copy; <span id="docs-year">2026</span> INTERN ITPLN. Institut Teknologi PLN &times; PT PLN (Persero).</span>
+                    <span><a href="/dashboard.html">Dashboard Mahasiswa</a></span>
+                </footer>
+            </article>
+        </main>
+    </div>
+
+    <!-- Drawer Backdrop -->
+    <div class="docs-backdrop" id="docsBackdrop"></div>
+
+    <!-- Search Modal (Ctrl+K) -->
+    <div class="docs-search-backdrop" id="docsSearchBackdrop" role="dialog" aria-modal="true" aria-label="Pencarian Panduan Mahasiswa">
+        <div class="docs-search-dialog">
+            <div class="docs-search-input-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="search" id="docsSearchInput" class="docs-search-input" placeholder="Cari topik (contoh: Google Drive, domisili, surat, ditolak)..." autocomplete="off">
+                <kbd class="docs-kbd">ESC</kbd>
+            </div>
+            <div class="docs-search-results" id="docsSearchResults" role="listbox"></div>
+        </div>
+    </div>
+
+    <script src="/js/panduan-docs.js?v=20261204_doc2" defer></script>
+</body>
+</html>

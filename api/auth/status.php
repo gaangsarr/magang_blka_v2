@@ -103,10 +103,34 @@ if (Auth::isLoggedInMahasiswa()) {
     // Jika ditolak, mahasiswa TIDAK dianggap sudah terkunci mendaftar (bisa mendaftar ulang)
     $sudahMendaftar = ($pendaftaranAktif && $pendaftaranAktif['status'] !== 'ditolak');
 
-    // 1b. Cek apakah pernah mendaftar di periode manapun (riwayat)
+    // 1b. Cek apakah pernah mendaftar di periode manapun (riwayat) & apakah ada pengumuman hasil dibuka
     $stmtRiwayat = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE mahasiswa_id = :mid");
     $stmtRiwayat->execute([':mid' => $mid]);
     $hasRiwayat = (int) $stmtRiwayat->fetchColumn() > 0;
+
+    $stmtLatestPeng = $pdo->prepare("
+        SELECT p.id, p.status, p.unit_pelaksana_periode_id, pr.pengumuman_dibuka, pr.status AS periode_status
+        FROM pendaftaran p
+        JOIN periode pr ON p.periode_id = pr.id
+        WHERE p.mahasiswa_id = :mid
+        ORDER BY p.id DESC
+        LIMIT 1
+    ");
+    $stmtLatestPeng->execute([':mid' => $mid]);
+    $latestPeng = $stmtLatestPeng->fetch(PDO::FETCH_ASSOC) ?: null;
+    $adaPengumumanHasil = false;
+    $pengumumanHasilKey = null;
+    if ($latestPeng) {
+        $isPubLatest = (int)($latestPeng['pengumuman_dibuka'] ?? 0) === 1;
+        if ($isPubLatest && in_array($latestPeng['status'], ['diterima', 'dipindahkan'], true)) {
+            $adaPengumumanHasil = true;
+        } elseif ($latestPeng['status'] === 'ditolak' && ($latestPeng['periode_status'] ?? '') === 'dibuka') {
+            $adaPengumumanHasil = true;
+        }
+        if ($adaPengumumanHasil) {
+            $pengumumanHasilKey = $latestPeng['id'] . ':' . $latestPeng['status'] . ':' . $latestPeng['unit_pelaksana_periode_id'];
+        }
+    }
 
     // 2. Cek kelayakan angkatan (eligible cohorts) & status periode dibuka
     $stmtP = $pdo->query("SELECT id, nama, angkatan_eligible FROM periode WHERE status = 'dibuka' LIMIT 1");
@@ -172,6 +196,8 @@ if (Auth::isLoggedInMahasiswa()) {
         'alasan_penolakan'       => $isDitolakPeriodeAktif ? $pendaftaranAktif['catatan_admin'] : null,
         'periode_ditolak_nama'   => $isDitolakPeriodeAktif ? ($pendaftaranAktif['nama_periode'] ?? ($activePeriode['nama'] ?? null)) : null,
         'has_riwayat_pendaftaran'=> $hasRiwayat,
+        'ada_pengumuman_hasil'   => $adaPengumumanHasil,
+        'pengumuman_hasil_key'   => $pengumumanHasilKey,
         'is_eligible_pendaftaran_aktif' => $isEligibleAngkatan,
         'is_eligible_angkatan'   => $isEligibleAngkatan,
         'angkatan_eligible'      => $angkatanEligibleText,

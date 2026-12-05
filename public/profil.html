@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil &amp; Berkas Mahasiswa | INTERN ITPLN</title>
+    <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
+    <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
+    <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261204_sb3">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+</head>
+<body class="sp-body" data-page-title="Profil &amp; Berkas" data-page-subtitle="Simpan data diri, tautan berkas, dan lokasi domisili sekali untuk pengisian otomatis di formulir Pendaftaran">
+    <div class="sp-layout">
+        <aside id="student-sidebar" class="sp-sidebar"></aside>
+
+        <div class="sp-main">
+            <header id="student-topbar" class="sp-topbar"></header>
+
+            <main class="sp-content">
+                <!-- Prompt lembut jika nama belum terisi dari Microsoft SSO -->
+                <div id="profil-needs-nama-banner" class="sp-alert-bar hidden" role="status">
+                    <div>
+                        <strong>Lengkapi Nama Lengkap Anda:</strong> Nama akun Microsoft belum tersedia secara otomatis. Isi Nama Lengkap pada formulir di bawah lalu simpan.
+                    </div>
+                </div>
+
+                <!-- Feedback sukses / error simpan -->
+                <div id="profil-feedback" class="sp-feedback-banner hidden" role="alert"></div>
+
+                <!-- Ringkasan Progres Profil -->
+                <section class="sp-card" style="margin-bottom: 16px;" aria-label="Progres Kelengkapan Profil">
+                    <div class="sp-card-header" style="margin-bottom: 8px;">
+                        <div>
+                            <h2 class="sp-card-title">Kelengkapan Profil</h2>
+                            <p class="sp-card-sub" id="profil-progress-desc">Otomatis mengisi Step 2 &amp; Step 3 Pendaftaran.</p>
+                        </div>
+                        <span id="profil-pct-pill" class="sp-status-pill neutral tabular-nums">Memuat...</span>
+                    </div>
+                    <div class="sp-progress-bar-track" style="margin-bottom: 0;" aria-hidden="true">
+                        <div id="profil-progress-fill" class="sp-progress-bar-fill" style="width: 0%;"></div>
+                    </div>
+                </section>
+
+                <form id="form-profil-mahasiswa" novalidate>
+                    <!-- Kartu 1: Identitas & Data Akademik -->
+                    <section class="sp-card" style="margin-bottom: 16px;" aria-label="Identitas dan Data Akademik">
+                        <div class="sp-card-header">
+                            <div>
+                                <h3 class="sp-card-title">1. Data Diri &amp; Akademik</h3>
+                                <p class="sp-card-sub sp-hide-mobile">NIM, prodi, angkatan, dan email disinkronkan dari akun Microsoft ITPLN.</p>
+                            </div>
+                        </div>
+
+                        <div class="sp-sso-summary-grid" aria-label="Data Akun SSO ITPLN">
+                            <div class="sp-sso-cell">
+                                <span class="sp-sso-label">NIM</span>
+                                <span class="sp-sso-value text-mono tabular-nums" id="p-nim">-</span>
+                            </div>
+                            <div class="sp-sso-cell">
+                                <span class="sp-sso-label">Angkatan</span>
+                                <span class="sp-sso-value text-mono tabular-nums" id="p-angkatan">-</span>
+                            </div>
+                            <div class="sp-sso-cell">
+                                <span class="sp-sso-label">Program Studi</span>
+                                <span class="sp-sso-value" id="p-jurusan">-</span>
+                            </div>
+                            <div class="sp-sso-cell">
+                                <span class="sp-sso-label">Email Kampus</span>
+                                <span class="sp-sso-value sp-sso-email" id="p-email">-</span>
+                            </div>
+                        </div>
+
+                        <div class="sp-field">
+                            <label for="p-nama">Nama Lengkap</label>
+                            <input type="text" id="p-nama" class="form-input" maxlength="150" placeholder="Nama lengkap sesuai KTM / KRS">
+                        </div>
+
+                        <div class="sp-form-grid-2">
+                            <div class="sp-field">
+                                <label for="p-jk">Jenis Kelamin</label>
+                                <select id="p-jk" class="form-select">
+                                    <option value="">Pilih jenis kelamin...</option>
+                                    <option value="L">Laki-Laki</option>
+                                    <option value="P">Perempuan</option>
+                                </select>
+                            </div>
+                            <div class="sp-field">
+                                <label for="p-hp">No. HP / WhatsApp</label>
+                                <input type="tel" id="p-hp" class="form-input text-mono" maxlength="15" inputmode="numeric" placeholder="081234567890">
+                            </div>
+                        </div>
+
+                        <div class="sp-form-grid-2 sp-grid-keep-2">
+                            <div class="sp-field" style="margin-bottom: 0;">
+                                <label for="p-ipk">IPK Terakhir</label>
+                                <input type="number" id="p-ipk" class="form-input text-mono" step="0.01" min="0" max="4.00" placeholder="3.50">
+                            </div>
+                            <div class="sp-field" style="margin-bottom: 0;">
+                                <label for="p-sks">Jumlah SKS</label>
+                                <input type="number" id="p-sks" class="form-input text-mono" min="0" max="150" placeholder="100">
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Kartu 2: Tautan Berkas Pendaftaran -->
+                    <section class="sp-card" style="margin-bottom: 16px;" aria-label="Tautan Berkas Pendaftaran">
+                        <div class="sp-card-header">
+                            <div>
+                                <h3 class="sp-card-title">2. Tautan Berkas</h3>
+                                <p class="sp-card-sub">Pastikan akses tautan diatur publik (<em>Anyone with the link</em>).</p>
+                            </div>
+                        </div>
+
+                        <div class="sp-field">
+                            <label for="p-transkrip">
+                                <span>Transkrip Nilai</span>
+                                <span class="sp-label-meta sp-hide-mobile">Google Drive / OneDrive</span>
+                            </label>
+                            <div class="sp-input-row sp-input-row-inline">
+                                <input type="url" id="p-transkrip" class="form-input" maxlength="500" placeholder="https://drive.google.com/...">
+                                <a id="btn-test-transkrip" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-test-link disabled" title="Uji Tautan Transkrip">Uji</a>
+                            </div>
+                        </div>
+
+                        <div class="sp-field">
+                            <label for="p-cv">
+                                <span>Curriculum Vitae (CV)</span>
+                                <span class="sp-label-meta sp-hide-mobile">Google Drive / OneDrive</span>
+                            </label>
+                            <div class="sp-input-row sp-input-row-inline">
+                                <input type="url" id="p-cv" class="form-input" maxlength="500" placeholder="https://drive.google.com/...">
+                                <a id="btn-test-cv" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-test-link disabled" title="Uji Tautan CV">Uji</a>
+                            </div>
+                        </div>
+
+                        <div class="sp-field">
+                            <label for="p-linkedin">
+                                <span>Profil LinkedIn</span>
+                                <span class="sp-label-meta sp-hide-mobile">linkedin.com/in/...</span>
+                            </label>
+                            <div class="sp-input-row sp-input-row-inline">
+                                <input type="url" id="p-linkedin" class="form-input" maxlength="500" placeholder="https://linkedin.com/in/username">
+                                <a id="btn-test-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-test-link disabled" title="Uji Tautan LinkedIn">Uji</a>
+                            </div>
+                        </div>
+
+                        <div class="sp-field" style="margin-bottom: 0;">
+                            <label for="p-porto">
+                                <span>Portofolio <span style="font-weight: 500; color: #475569;">(Opsional)</span></span>
+                                <span class="sp-label-meta sp-hide-mobile">Drive / GitHub / Web</span>
+                            </label>
+                            <div class="sp-input-row sp-input-row-inline">
+                                <input type="url" id="p-porto" class="form-input" maxlength="500" placeholder="https://github.com/...">
+                                <a id="btn-test-porto" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-test-link disabled" title="Uji Tautan Portofolio">Uji</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Kartu 3: Lokasi & Alamat Domisili -->
+                    <section class="sp-card" style="margin-bottom: 16px;" aria-label="Lokasi dan Alamat Domisili">
+                        <div class="sp-card-header">
+                            <div>
+                                <h3 class="sp-card-title">3. Lokasi &amp; Alamat Domisili</h3>
+                                <p class="sp-card-sub">Klik peta atau cari jalan untuk menetapkan titik tempat tinggal Anda.</p>
+                            </div>
+                        </div>
+
+                        <div class="sp-field">
+                            <label for="p-search-lokasi">
+                                <span>Cari Lokasi</span>
+                                <span class="sp-label-meta sp-hide-mobile">Tekan Enter</span>
+                            </label>
+                            <div class="sp-input-row sp-input-row-inline">
+                                <input type="text" id="p-search-lokasi" class="form-input" placeholder="Contoh: Jl. Haji Selong, Duri Kosambi">
+                                <button type="button" id="btn-p-search-lokasi" class="sp-btn-secondary" style="min-width: 76px; flex-shrink: 0;">Cari</button>
+                            </div>
+                            <div id="p-map-status" class="sp-map-status hidden" role="status" aria-live="polite"></div>
+                        </div>
+
+                        <div id="p-map-domisili" class="sp-map-container" aria-label="Peta Penentuan Titik Domisili"></div>
+
+                        <div class="sp-form-grid-2 sp-grid-keep-2">
+                            <div class="sp-field">
+                                <label for="p-lat">Latitude</label>
+                                <input type="text" id="p-lat" class="form-input text-mono tabular-nums" readonly placeholder="-" style="background: #F1F5F9; color: #334155;">
+                            </div>
+                            <div class="sp-field">
+                                <label for="p-lng">Longitude</label>
+                                <input type="text" id="p-lng" class="form-input text-mono tabular-nums" readonly placeholder="-" style="background: #F1F5F9; color: #334155;">
+                            </div>
+                        </div>
+
+                        <div class="sp-field">
+                            <label for="p-alamat">Alamat Lengkap</label>
+                            <textarea id="p-alamat" class="form-textarea" rows="2" maxlength="1000" placeholder="Nama jalan, nomor rumah, blok, atau patokan"></textarea>
+                        </div>
+
+                        <div class="sp-form-grid-2 sp-grid-keep-2">
+                            <div class="sp-field">
+                                <label for="p-rt">RT</label>
+                                <input type="text" id="p-rt" class="form-input text-mono tabular-nums" placeholder="001" maxlength="5" inputmode="numeric">
+                            </div>
+                            <div class="sp-field">
+                                <label for="p-rw">RW</label>
+                                <input type="text" id="p-rw" class="form-input text-mono tabular-nums" placeholder="001" maxlength="5" inputmode="numeric">
+                            </div>
+                        </div>
+
+                        <div class="sp-form-grid-2">
+                            <div class="sp-field">
+                                <label for="p-provinsi">Provinsi</label>
+                                <select id="p-provinsi" class="form-select">
+                                    <option value="">Pilih Provinsi...</option>
+                                </select>
+                            </div>
+                            <div class="sp-field">
+                                <label for="p-kota">Kota / Kabupaten</label>
+                                <select id="p-kota" class="form-select" disabled>
+                                    <option value="">Pilih Kota/Kabupaten...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="sp-form-grid-2">
+                            <div class="sp-field" style="margin-bottom: 0;">
+                                <label for="p-kecamatan">Kecamatan</label>
+                                <select id="p-kecamatan" class="form-select" disabled>
+                                    <option value="">Pilih Kecamatan...</option>
+                                </select>
+                            </div>
+                            <div class="sp-field" style="margin-bottom: 0;">
+                                <label for="p-kelurahan">Kelurahan</label>
+                                <select id="p-kelurahan" class="form-select" disabled>
+                                    <option value="">Pilih Kelurahan...</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="sp-card-action-row" style="justify-content: space-between;">
+                        <a href="/daftar.html" class="sp-btn-secondary">Ke Pendaftaran</a>
+                        <button type="submit" id="btn-save-profil" class="sp-btn-primary">Simpan Profil</button>
+                    </div>
+                </form>
+            </main>
+
+            <footer class="sp-footer">
+                <span>&copy; <span id="sp-footer-year">2026</span> INTERN ITPLN. Institut Teknologi PLN &times; PT PLN (Persero).</span>
+                <span>Bantuan BLKA: <a href="mailto:cdc@itpln.ac.id">cdc@itpln.ac.id</a></span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="/js/student-shell.js?v=20261205_clean1"></script>
+    <script type="module" src="/js/profil.js?v=20261204_sync1"></script>
+</body>
+</html>

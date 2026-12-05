@@ -2,7 +2,7 @@ let csrfToken = null;
 let minIpk5Bulan = 3.00;
 let minSks5Bulan = 110;
 let reservationMinutes = 10;
-import { initMap, searchLocation, invalidateMapSize } from './map.js';
+import { initMap, setMarker, searchLocation, invalidateMapSize } from './map.js';
 
 
 function escapeHtml(str) {
@@ -292,9 +292,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        let savedProfileData = null;
+
         if (profilRes && profilRes.ok) {
             const profilData = await profilRes.json();
             if (profilData && profilData.data) {
+                savedProfileData = profilData.data;
                 document.getElementById('nim').value = profilData.data.nim || '';
                 document.getElementById('jurusan').value = profilData.data.jurusan || '';
                 document.getElementById('angkatan').value = profilData.data.angkatan || '';
@@ -473,7 +476,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (e) {}
         }
 
-        await initWilayahDropdowns(draftParsed);
+        const draftHasWilayah = Boolean(
+            draftParsed && (draftParsed.provinsi || draftParsed.kota_kabupaten || draftParsed.kecamatan || draftParsed.kelurahan)
+        );
+        const profileHasWilayah = Boolean(
+            savedProfileData && (savedProfileData.provinsi || savedProfileData.kota_kabupaten || savedProfileData.kecamatan || savedProfileData.kelurahan)
+        );
+        const wilayahPrefill = draftHasWilayah ? draftParsed : (profileHasWilayah ? savedProfileData : null);
+        const wilayahAutoFilledFromProfile = !draftHasWilayah && profileHasWilayah;
+
+        await initWilayahDropdowns(wilayahPrefill);
 
         // Real-time numeric-only sanitizer untuk No HP, RT, dan RW
         ['no_hp', 'rt', 'rw'].forEach(id => {
@@ -538,6 +550,88 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (e) {
                 console.warn('[daftar.js] Gagal restore isian draft:', e);
             }
+        }
+
+        // Auto-fill field Step 2 dari Profil Tersimpan hanya untuk field yang masih kosong
+        // Precedence: draft aktif > profil tersimpan > kosong
+        if (savedProfileData) {
+            let autoFilledCount = 0;
+            const profileFieldKeys = [
+                'jenis_kelamin',
+                'no_hp',
+                'ipk',
+                'jumlah_sks',
+                'transkrip_link',
+                'cv_link',
+                'porto_link',
+                'linkedin_link'
+            ];
+            profileFieldKeys.forEach((key) => {
+                const profileVal = savedProfileData[key];
+                if (profileVal === null || profileVal === undefined || String(profileVal).trim() === '') {
+                    return;
+                }
+                const inputEl = document.getElementById(key);
+                const currentFormVal = formData[key] !== null && formData[key] !== undefined ? String(formData[key]).trim() : '';
+                const currentDomVal = inputEl ? String(inputEl.value || '').trim() : '';
+                if (!currentFormVal && !currentDomVal) {
+                    const strVal = String(profileVal).trim();
+                    formData[key] = strVal;
+                    if (inputEl) {
+                        inputEl.value = strVal;
+                    }
+                    autoFilledCount++;
+                }
+            });
+
+            const autoFillNote = document.getElementById('daftar-autofill-note');
+            if (autoFillNote && autoFilledCount > 0) {
+                autoFillNote.classList.remove('hidden');
+            }
+
+            // Auto-fill Step 3 (Domisili) dari Profil Tersimpan hanya untuk field yang masih kosong
+            let domisiliAutoFilledCount = 0;
+            const domisiliFieldKeys = ['alamat_lengkap', 'rt', 'rw', 'lat', 'lng'];
+            domisiliFieldKeys.forEach((key) => {
+                const profileVal = savedProfileData[key];
+                if (profileVal === null || profileVal === undefined || String(profileVal).trim() === '') {
+                    return;
+                }
+                const inputEl = document.getElementById(key);
+                const currentFormVal = formData[key] !== null && formData[key] !== undefined ? String(formData[key]).trim() : '';
+                const currentDomVal = inputEl ? String(inputEl.value || '').trim() : '';
+                if (!currentFormVal && !currentDomVal) {
+                    const strVal = String(profileVal).trim();
+                    formData[key] = strVal;
+                    if (inputEl) {
+                        inputEl.value = strVal;
+                    }
+                    domisiliAutoFilledCount++;
+                }
+            });
+
+            if (wilayahAutoFilledFromProfile) {
+                ['provinsi', 'kota_kabupaten', 'kecamatan', 'kelurahan'].forEach((wKey) => {
+                    const selEl = document.getElementById(wKey);
+                    const val = (selEl && selEl.value) ? selEl.value : (savedProfileData[wKey] || '');
+                    if (val) {
+                        formData[wKey] = val;
+                        domisiliAutoFilledCount++;
+                    }
+                });
+            }
+
+            const domisiliAutoFillNote = document.getElementById('daftar-domisili-autofill-note');
+            if (domisiliAutoFillNote && domisiliAutoFilledCount > 0) {
+                domisiliAutoFillNote.classList.remove('hidden');
+            }
+        }
+
+        // Tempatkan pin peta Leaflet jika koordinat sudah terisi (dari draft maupun profil tersimpan)
+        const restoredLat = parseFloat(document.getElementById('lat')?.value || formData.lat || '');
+        const restoredLng = parseFloat(document.getElementById('lng')?.value || formData.lng || '');
+        if (!Number.isNaN(restoredLat) && !Number.isNaN(restoredLng)) {
+            setMarker(restoredLat, restoredLng, (lt, lg) => updateCoordinates(lt, lg));
         }
 
         // Jalankan Heartbeat session keep-alive (setiap 2 menit)
@@ -1383,8 +1477,6 @@ function renderUnitsTable() {
         const canPengajuan = !canSelect && !isRejectedPrevUnit && (u.can_pengajuan === 1 || u.can_pengajuan === '1' || u.can_pengajuan === true);
         const sisaEfektif = (u.sisa_kuota_efektif !== undefined) ? parseInt(u.sisa_kuota_efektif, 10) : 0;
         const totalEfektif = (u.total_kuota_efektif !== undefined) ? parseInt(u.total_kuota_efektif, 10) : 0;
-        const sisaPengajuan = (u.sisa_pengajuan !== undefined) ? parseInt(u.sisa_pengajuan, 10) : 0;
-        const maxPengajuan = (u.max_pengajuan !== undefined) ? parseInt(u.max_pengajuan, 10) : 0;
         const unitMenerima = u.unit_menerima !== false;
         const isProdiLuar = Boolean(u.is_prodi_luar);
         const statusKuota = u.status_kuota || (canSelect ? 'tersedia' : (canPengajuan ? 'bisa_pengajuan' : (!unitMenerima ? 'tidak_menerima' : 'penuh')));
@@ -1427,8 +1519,8 @@ function renderUnitsTable() {
                     <div style="font-weight: 700; color: #991b1b; font-family: monospace; font-size: 0.85rem; font-variant-numeric: tabular-nums;">
                         ${isProdiLuar ? 'Prodi Khusus' : `00 / ${String(totalEfektif).padStart(2, '0')}`}
                     </div>
-                    <div style="display: inline-block; margin-top: 3px; font-size: 0.72rem; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 5px; font-variant-numeric: tabular-nums;">
-                        Pengajuan: ${sisaPengajuan}/${maxPengajuan}
+                    <div style="display: inline-block; margin-top: 3px; font-size: 0.72rem; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 5px;">
+                        Dapat Diajukan
                     </div>
                 </div>
             `;
@@ -1445,7 +1537,7 @@ function renderUnitsTable() {
                     <span style="font-weight: 700; color: #991b1b; font-family: monospace; font-size: 0.9rem; font-variant-numeric: tabular-nums;">
                         00 / ${String(totalEfektif).padStart(2, '0')}
                     </span>
-                    <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Pengajuan: 0/${maxPengajuan}</div>
+                    <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Kuota Penuh</div>
                 </div>
             `;
         } else if (statusKuota === 'penuh' || (sisaEfektif <= 0 && u.has_prodi !== false)) {
@@ -1488,9 +1580,9 @@ function renderUnitsTable() {
             <td data-label="No" style="text-align: center; font-weight: 600; color: #64748b;">${noUrut}</td>
             <td data-label="Unit Magang">
                 <div>
-                    <strong style="color: ${isActiveRow ? '#0b3d6b' : '#64748b'};">${escapeHtml(u.nama_unit)}</strong>
-                    ${u.nama_parent ? `<div style="font-size: 0.75rem; color: #64748b; font-weight: 600; margin-top: 1px;">Induk: ${escapeHtml(u.nama_parent)}</div>` : ''}
-                    <span class="text-sm text-abu" style="display: block; margin-top: 2px;">${escapeHtml(u.alamat || '-')}</span>
+                    <strong style="color: ${isActiveRow ? '#0b3d6b' : '#475569'};">${escapeHtml(u.nama_unit)}</strong>
+                    ${u.nama_parent ? `<div style="font-size: 0.78rem; color: #334155; font-weight: 600; margin-top: 2px;">Induk: ${escapeHtml(u.nama_parent)}</div>` : ''}
+                    <span class="text-sm" style="display: block; margin-top: 2px; color: #475569; line-height: 1.45;">${escapeHtml(u.alamat || '-')}</span>
                     ${rejectedBadge}
                     ${prodiLuarBadge}
                 </div>
@@ -1719,7 +1811,7 @@ window.openPengajuanModal = function(upp_id) {
     }
     if (unitNameEl) unitNameEl.innerText = unit.nama_unit || '-';
     if (slotInfoEl) {
-        slotInfoEl.innerText = `Sisa slot pengajuan tersedia: ${unit.sisa_pengajuan ?? 0} dari ${unit.max_pengajuan ?? 0} slot`;
+        slotInfoEl.innerText = 'Jalur pengajuan konfirmasi PIC unit tujuan';
     }
     if (prodiNoteEl) {
         prodiNoteEl.classList.toggle('hidden', !unit.is_prodi_luar);

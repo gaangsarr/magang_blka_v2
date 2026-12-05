@@ -326,7 +326,11 @@ class NotifikasiHelper
         $targetClauses = [
             "n.target_tipe = 'semua'",
             "(n.target_tipe = 'mahasiswa' AND n.mahasiswa_id = :vis_mid1)",
-            "(n.target_tipe = 'periode' AND n.periode_id IS NOT NULL AND EXISTS (
+            "(n.target_tipe = 'periode' AND n.periode_id IS NOT NULL AND (
+                n.target_nilai IS NULL
+                OR (n.target_nilai NOT LIKE '%\"diterima\"%' AND n.target_nilai NOT LIKE '%\"dipindahkan\"%')
+                OR COALESCE(pr_gate.pengumuman_dibuka, 0) = 1
+            ) AND EXISTS (
                 SELECT 1 FROM pendaftaran p_tgt
                 WHERE p_tgt.mahasiswa_id = :vis_mid2
                   AND p_tgt.periode_id = n.periode_id

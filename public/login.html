@@ -20,9 +20,15 @@
 
   <!-- Design System -->
   <link rel="stylesheet" href="css/main.css" />
+  <style>
+    .navbar-action.navbar-action-always {
+      display: flex !important;
+      align-items: center;
+    }
+  </style>
 
   <!-- Microsoft Azure Entra ID Auth Script -->
-  <script type="module" src="/js/auth.js"></script>
+  <script type="module" src="/js/auth.js?v=20261205_nologin"></script>
 </head>
 <body class="dot-bg">
 
@@ -32,52 +38,12 @@
       <img src="assets/img/logo_itpln.png" alt="Logo ITPLN" class="navbar-logo-img" />
       <span class="navbar-brand-title">INTERN ITPLN</span>
     </div>
-    
-    <!-- Desktop Navigation Menu -->
-    <ul class="navbar-menu">
-      <li><a href="/login.html" class="active">Beranda</a></li>
-      <li><a href="/unit.html" data-auth-required="true">Unit PLN</a></li>
-      <li><a href="/daftar.html" data-auth-required="true">Pendaftaran</a></li>
-      <li><a href="/status.html" data-auth-required="true">Riwayat & Pengumuman</a></li>
-    </ul>
 
-    <!-- Desktop Navbar Action Button -->
-    <div class="navbar-action">
+    <!-- Navbar Action Button (Hanya tombol Masuk untuk Desktop & Mobile) -->
+    <div class="navbar-action navbar-action-always">
       <a href="#masuk" class="btn-nav-masuk" onclick="document.getElementById('btn-login-microsoft').click(); return false;">Masuk</a>
     </div>
-
-    <!-- Mobile Hamburger Menu Button -->
-    <button type="button" class="navbar-toggle" id="navbar-toggle" aria-label="Buka Menu Navigasi" aria-expanded="false">
-      <svg class="hamburger-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="4" y1="6" x2="20" y2="6"/>
-        <line x1="4" y1="12" x2="20" y2="12"/>
-        <line x1="4" y1="18" x2="20" y2="18"/>
-      </svg>
-    </button>
   </nav>
-
-  <!-- Mobile Navigation Drawer Dropdown -->
-  <div class="mobile-menu-drawer" id="mobile-menu-drawer">
-    <div class="mobile-drawer-profile" id="mobileDrawerProfile" style="display: none;">
-      <div class="mobile-drawer-avatar" id="mobileDrawerAvatar">M</div>
-      <div class="mobile-drawer-user-info">
-        <div class="mobile-drawer-user-name" id="mobileDrawerUserName">Memuat...</div>
-        <div class="mobile-drawer-user-meta" id="mobileDrawerUserMeta">-</div>
-      </div>
-    </div>
-    <ul class="mobile-menu-links">
-      <li><a href="/login.html" class="active">Beranda</a></li>
-      <li><a href="/unit.html" data-auth-required="true">Unit PLN</a></li>
-      <li><a href="/daftar.html" data-auth-required="true">Pendaftaran</a></li>
-      <li><a href="/status.html" data-auth-required="true">Riwayat & Pengumuman</a></li>
-    </ul>
-
-    <div class="mobile-menu-action" style="margin-top: 10px;">
-      <button type="button" class="btn-mobile-masuk" onclick="document.getElementById('btn-login-microsoft').click(); return false;">
-        Masuk dengan Akun ITPLN
-      </button>
-    </div>
-  </div>
 
   <!-- ============================================================
        SECTION: HERO SCREEN VIEW
@@ -593,10 +559,10 @@
         <div class="footer-col">
           <h5 class="footer-col-title">Navigasi</h5>
           <ul class="footer-links">
-            <li><a href="#">Beranda</a></li>
-            <li><a href="/unit.html" data-auth-required="true">Unit PLN</a></li>
-            <li><a href="#" data-auth-required="true">Pendaftaran</a></li>
-            <li><a href="#" data-auth-required="true">Riwayat & Pengumuman</a></li>
+            <li><a href="#masuk" onclick="document.getElementById('btn-login-microsoft').click(); return false;">Masuk Portal</a></li>
+            <li><a href="/panduanmahasiswa">Panduan Mahasiswa</a></li>
+            <li><a href="#pedoman">Pedoman &amp; Log Book</a></li>
+            <li><a href="#faq">FAQ</a></li>
           </ul>
 
         </div>
@@ -906,6 +872,5 @@
       </div>
     </div>
   </div>
-  <script src="/js/notifikasi-nav.js?v=20261204_notif"></script>
 </body>
 </html>

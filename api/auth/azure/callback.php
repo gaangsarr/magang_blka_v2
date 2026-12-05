@@ -262,17 +262,12 @@ try {
         exit;
     }
 
-    if ($sudahMendaftar) {
-        header('Location: /status.html');
-        exit;
-    }
-
     if ($needsNama) {
-        header('Location: /daftar.html?needs_nama=1');
+        header('Location: /profil.html?needs_nama=1');
         exit;
     }
 
-    header('Location: /daftar.html');
+    header('Location: /dashboard.html');
     exit;
 
 } catch (\Throwable $e) {

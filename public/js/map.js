@@ -92,6 +92,11 @@ export async function searchLocation(query, onLocationChange, onError) {
  */
 export function invalidateMapSize() {
     if (map) {
-        setTimeout(() => map.invalidateSize(), 100);
+        setTimeout(() => {
+            map.invalidateSize();
+            if (marker) {
+                map.panTo(marker.getLatLng());
+            }
+        }, 100);
     }
 }

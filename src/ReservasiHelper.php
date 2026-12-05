@@ -18,6 +18,26 @@ class ReservasiHelper
     }
 
     /**
+     * Jalankan cleanupExpired paling sering 1 kali tiap $minIntervalSec detik (untuk endpoint baca seperti list/dashboard)
+     * dan bungkus dalam transaksi bila belum berada di dalam transaksi aktif.
+     */
+    public static function cleanupExpiredIfDue(PDO $pdo, int $minIntervalSec = 15): int
+    {
+        $stampFile = rtrim(sys_get_temp_dir(), '/\\') . '/intern_itpln_cleanup_' . substr(md5(__DIR__), 0, 8) . '.stamp';
+        $now = time();
+        $lastRun = is_file($stampFile) ? (int)@filemtime($stampFile) : 0;
+        if ($lastRun > 0 && ($now - $lastRun) < $minIntervalSec) {
+            return 0;
+        }
+        @touch($stampFile, $now);
+
+        if ($pdo->inTransaction()) {
+            return self::cleanupExpired($pdo);
+        }
+        return Database::transaction(static fn(PDO $txPdo): int => self::cleanupExpired($txPdo));
+    }
+
+    /**
      * Membersihkan semua reservasi yang berstatus 'ditahan' dan sudah melewati waktu expired_at.
      * Mengembalikan kuota unit_pelaksana_periode dan kuota unit_periode_jurusan (jika mode breakdown).
      *

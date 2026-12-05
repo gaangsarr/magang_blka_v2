@@ -90,9 +90,9 @@ class PengajuanHelper
      */
     public static function getUnitPengajuanQuota(PDO $pdo, int $uppId, int $jurusanId, bool $forUpdate = false): array
     {
-        $settings = self::getSettings($pdo);
         $lock = $forUpdate ? ' FOR UPDATE' : '';
 
+        // Kunci baris unit lebih dulu sebelum query non-locking agar snapshot baca selalu mutakhir
         $stmtUpp = $pdo->prepare("
             SELECT id, tipe_kuota, kuota_total, kuota_tersisa, aktif
             FROM unit_pelaksana_periode
@@ -101,6 +101,8 @@ class PengajuanHelper
         ");
         $stmtUpp->execute([$uppId]);
         $upp = $stmtUpp->fetch(PDO::FETCH_ASSOC);
+
+        $settings = self::getSettings($pdo);
 
         if (!$upp || (int)$upp['aktif'] !== 1 || (int)$upp['kuota_total'] <= 0) {
             return [
@@ -114,38 +116,56 @@ class PengajuanHelper
             ];
         }
 
-        // Hitung pengajuan yang sudah di-ACC (status != 'pengajuan' & status != 'ditolak') untuk mencegah infinite loop
+        // Ambil baris aktif dengan current read (FOR UPDATE saat reservasi) agar kebal snapshot lama di REPEATABLE READ
         $stmtP = $pdo->prepare("
-            SELECT
-                COUNT(*) AS used_all,
-                SUM(CASE WHEN p.status != 'pengajuan' THEN 1 ELSE 0 END) AS acc_all,
-                SUM(CASE WHEN m.jurusan_id = ? THEN 1 ELSE 0 END) AS used_prodi,
-                SUM(CASE WHEN m.jurusan_id = ? AND p.status != 'pengajuan' THEN 1 ELSE 0 END) AS acc_prodi
+            SELECT p.status, m.jurusan_id
             FROM pendaftaran p
             JOIN mahasiswa m ON p.mahasiswa_id = m.id
             WHERE p.unit_pelaksana_periode_id = ?
               AND p.is_pengajuan = 1
               AND p.status != 'ditolak'
+            {$lock}
         ");
-        $stmtP->execute([$jurusanId, $jurusanId, $uppId]);
-        $pCounts = $stmtP->fetch(PDO::FETCH_ASSOC) ?: [];
+        $stmtP->execute([$uppId]);
+        $usedAllP = 0;
+        $accUnit = 0;
+        $usedProdiP = 0;
+        $accProdi = 0;
+        foreach ($stmtP->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+            $usedAllP++;
+            $isAcc = ($pr['status'] !== 'pengajuan');
+            if ($isAcc) {
+                $accUnit++;
+            }
+            if ((int)$pr['jurusan_id'] === $jurusanId) {
+                $usedProdiP++;
+                if ($isAcc) {
+                    $accProdi++;
+                }
+            }
+        }
 
         $stmtR = $pdo->prepare("
-            SELECT
-                COUNT(*) AS res_all,
-                SUM(CASE WHEN IFNULL(r.jurusan_id, m.jurusan_id) = ? THEN 1 ELSE 0 END) AS res_prodi
+            SELECT IFNULL(r.jurusan_id, m.jurusan_id) AS eff_jurusan_id
             FROM reservasi r
-            LEFT JOIN mahasiswa m ON r.mahasiswa_id = m.id
+            JOIN mahasiswa m ON r.mahasiswa_id = m.id
             WHERE r.unit_pelaksana_periode_id = ?
               AND r.is_pengajuan = 1
               AND r.status = 'ditahan'
               AND r.expired_at > NOW()
+            {$lock}
         ");
-        $stmtR->execute([$jurusanId, $uppId]);
-        $rCounts = $stmtR->fetch(PDO::FETCH_ASSOC) ?: [];
+        $stmtR->execute([$uppId]);
+        $resAll = 0;
+        $resProdi = 0;
+        foreach ($stmtR->fetchAll(PDO::FETCH_ASSOC) as $rr) {
+            $resAll++;
+            if ((int)$rr['eff_jurusan_id'] === $jurusanId) {
+                $resProdi++;
+            }
+        }
 
-        $accUnit = (int)($pCounts['acc_all'] ?? 0);
-        $usedUnit = (int)($pCounts['used_all'] ?? 0) + (int)($rCounts['res_all'] ?? 0);
+        $usedUnit = $usedAllP + $resAll;
         $kuotaAsliUnit = max(0, (int)$upp['kuota_total'] - $accUnit);
         $maxUnit = $settings['aktif'] ? self::computeMaxPengajuan($kuotaAsliUnit, $settings['persen']) : 0;
         $sisaUnit = max(0, $maxUnit - $usedUnit);
@@ -161,8 +181,7 @@ class PengajuanHelper
         $isProdiLuar = ($upj === null);
 
         if (($upp['tipe_kuota'] ?? 'keseluruhan') === 'breakdown' && !$isProdiLuar) {
-            $accProdi = (int)($pCounts['acc_prodi'] ?? 0);
-            $usedProdi = (int)($pCounts['used_prodi'] ?? 0) + (int)($rCounts['res_prodi'] ?? 0);
+            $usedProdi = $usedProdiP + $resProdi;
             $kuotaAsliProdi = max(0, (int)($upj['kuota_total'] ?? 0) - $accProdi);
             $maxProdi = $settings['aktif'] ? self::computeMaxPengajuan($kuotaAsliProdi, $settings['persen']) : 0;
             $sisaProdi = max(0, $maxProdi - $usedProdi);

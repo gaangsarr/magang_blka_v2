@@ -178,7 +178,7 @@ try {
                 SELECT m.jurusan_id, COUNT(*) as jml
                 FROM pendaftaran p
                 JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                WHERE p.unit_pelaksana_periode_id = ? AND p.status != 'ditolak'
+                WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan')
                 GROUP BY m.jurusan_id
             ");
             $stmtUsedP->execute([$uppId]);
@@ -191,7 +191,7 @@ try {
                 SELECT IFNULL(r.jurusan_id, m.jurusan_id) as jurusan_id, COUNT(*) as jml
                 FROM reservasi r
                 JOIN mahasiswa m ON r.mahasiswa_id = m.id
-                WHERE r.unit_pelaksana_periode_id = ? AND r.status = 'ditahan' AND r.expired_at > NOW()
+                WHERE r.unit_pelaksana_periode_id = ? AND r.is_pengajuan = 0 AND r.status = 'ditahan' AND r.expired_at > NOW()
                 GROUP BY jurusan_id
             ");
             $stmtUsedR->execute([$uppId]);

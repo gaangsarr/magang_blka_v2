@@ -789,7 +789,7 @@ class KuotaExcelHelper
                 SELECT p.unit_pelaksana_periode_id AS upp_id, m.jurusan_id, COUNT(*) AS jml
                 FROM pendaftaran p
                 JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                WHERE p.unit_pelaksana_periode_id IN ({$inUpp}) AND p.status != 'ditolak'
+                WHERE p.unit_pelaksana_periode_id IN ({$inUpp}) AND p.status NOT IN ('ditolak', 'pengajuan')
                 GROUP BY p.unit_pelaksana_periode_id, m.jurusan_id
             ")->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $uid = (int)$row['upp_id'];
@@ -803,7 +803,7 @@ class KuotaExcelHelper
                 SELECT r.unit_pelaksana_periode_id AS upp_id, IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, COUNT(*) AS jml
                 FROM reservasi r
                 JOIN mahasiswa m ON r.mahasiswa_id = m.id
-                WHERE r.unit_pelaksana_periode_id IN ({$inUpp}) AND r.status = 'ditahan' AND r.expired_at > NOW()
+                WHERE r.unit_pelaksana_periode_id IN ({$inUpp}) AND r.is_pengajuan = 0 AND r.status = 'ditahan' AND r.expired_at > NOW()
                 GROUP BY r.unit_pelaksana_periode_id, jurusan_id
             ")->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $uid = (int)$row['upp_id'];
@@ -1253,7 +1253,7 @@ class KuotaExcelHelper
                         SELECT m.jurusan_id, COUNT(*) AS jml
                         FROM pendaftaran p
                         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                        WHERE p.unit_pelaksana_periode_id = ? AND p.status != 'ditolak'
+                        WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan')
                         GROUP BY m.jurusan_id
                     ");
                     $stmtUsedP->execute([$uppId]);
@@ -1266,7 +1266,7 @@ class KuotaExcelHelper
                         SELECT IFNULL(r.jurusan_id, m.jurusan_id) AS jurusan_id, COUNT(*) AS jml
                         FROM reservasi r
                         JOIN mahasiswa m ON r.mahasiswa_id = m.id
-                        WHERE r.unit_pelaksana_periode_id = ? AND r.status = 'ditahan' AND r.expired_at > NOW()
+                        WHERE r.unit_pelaksana_periode_id = ? AND r.is_pengajuan = 0 AND r.status = 'ditahan' AND r.expired_at > NOW()
                         GROUP BY jurusan_id
                     ");
                     $stmtUsedR->execute([$uppId]);

@@ -120,7 +120,7 @@ try {
             'is_periode_aktif'  => $isThisPeriodActive,
             'pengumuman_dibuka' => $isPengumumanBuka,
             'status'            => $displayStatus,
-            'raw_status'        => $row['status'],
+            'raw_status'        => $displayStatus,
             'bisa_daftar_ulang' => ($isThisPeriodActive && $isDitolak && (bool)$activePeriode && $activePeriode['status'] === 'dibuka'),
             'program'           => $row['program'],
             'nama'              => $row['nama'],

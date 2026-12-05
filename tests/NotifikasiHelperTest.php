@@ -87,4 +87,21 @@ final class NotifikasiHelperTest extends TestCase
             ]))
         );
     }
+
+    public function testBuildVisibilityWhereGatesAcceptedStatusFiltersBehindPengumumanDibuka(): void
+    {
+        $params = [];
+        $sql = NotifikasiHelper::buildVisibilityWhere([
+            'id'         => 77,
+            'angkatan'   => 2024,
+            'jurusan_id' => 8,
+        ], $params);
+
+        $this->assertSame(77, $params[':vis_mid1']);
+        $this->assertSame('%"2024"%', $params[':vis_angk_like']);
+        $this->assertSame('%"8"%', $params[':vis_jur_like']);
+        $this->assertStringContainsString('NOT LIKE \'%"diterima"%\'', $sql);
+        $this->assertStringContainsString('NOT LIKE \'%"dipindahkan"%\'', $sql);
+        $this->assertStringContainsString('COALESCE(pr_gate.pengumuman_dibuka, 0) = 1', $sql);
+    }
 }

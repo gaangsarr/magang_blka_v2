@@ -67,16 +67,12 @@
         }
 
         if (data.role === 'admin') {
-          window.location.replace('/admin/index.html');
+          window.location.replace(data.redirect_to || '/admin/index.html');
           return;
         }
 
-        // Mahasiswa
-        if (data.sudah_mendaftar) {
-          window.location.replace('/status.html');
-        } else {
-          window.location.replace('/daftar.html');
-        }
+        // Mahasiswa selalu mendarat di Dashboard Portal Mahasiswa
+        window.location.replace('/dashboard.html');
 
       } catch (_) {
         // Jika API tidak bisa diakses (mis. PHP belum jalan), langsung ke login

@@ -45,8 +45,8 @@ if ($lat === null || $lng === null || !$periodeId) {
 try {
     $pdo = Database::getInstance();
     
-    // Auto-cleanup reservasi kadaluarsa agar kuota yang ditampilkan selalu fresh & akurat
-    \App\ReservasiHelper::cleanupExpired($pdo);
+    // Auto-cleanup reservasi kadaluarsa (dibatasi maks 1x tiap 15 detik agar bebas lock contention saat war kuota)
+    \App\ReservasiHelper::cleanupExpiredIfDue($pdo, 15);
     
     // Validasi periode aktif & angkatan eligible
     $stmtP = $pdo->prepare("SELECT angkatan_eligible, nama, status FROM periode WHERE id = :pid");
@@ -379,8 +379,6 @@ try {
         $u['unit_menerima']       = $unitMenerima;
         $u['sisa_kuota_efektif']  = $sisaEfektif;
         $u['total_kuota_efektif'] = $totalEfektif;
-        $u['max_pengajuan']       = $maxPengajuan;
-        $u['sisa_pengajuan']      = $sisaPengajuan;
         $u['status_kuota']        = $statusKuota;
 
         $showMeta = ($canSelect || $canPengajuan);
@@ -397,7 +395,7 @@ try {
 
     $payload = [
         'ok' => true,
-        'pengajuan_config' => $pengajuanCfg,
+        'pengajuan_config' => ['aktif' => (bool)$pengajuanCfg['aktif']],
         'data' => $units,
         'pagination' => [
             'current_page' => $page,

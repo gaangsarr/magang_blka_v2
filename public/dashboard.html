@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Mahasiswa | INTERN ITPLN</title>
+    <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
+    <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
+    <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261204_sb3">
+</head>
+<body class="sp-body" data-page-title="Dashboard Mahasiswa" data-page-subtitle="Ringkasan progres pendaftaran, kesiapan berkas, dan pengumuman resmi BLKA ITPLN">
+    <div class="sp-layout">
+        <aside id="student-sidebar" class="sp-sidebar"></aside>
+
+        <div class="sp-main">
+            <header id="student-topbar" class="sp-topbar"></header>
+
+            <main class="sp-content" id="dashboard-root">
+                <!-- Banner pengingat jika mahasiswa punya reservasi slot aktif -->
+                <div id="dash-reservasi-alert" class="sp-alert-bar hidden" role="status">
+                    <div>
+                        <strong>Anda memiliki reservasi unit yang sedang aktif:</strong>
+                        <span id="dash-reservasi-text">-</span>
+                    </div>
+                    <a href="/daftar.html" class="sp-btn-primary">Lanjutkan Finalisasi</a>
+                </div>
+
+                <!-- State Loading / Error -->
+                <div id="dash-state-box" class="sp-card" style="text-align: center; padding: 36px 20px;">
+                    <p style="margin: 0 0 6px; font-weight: 700; color: #0B192C;">Memuat dashboard mahasiswa...</p>
+                    <p style="margin: 0; font-size: 0.86rem; color: #475569;">Sedang mengambil status periode, kelengkapan profil, dan pemberitahuan terbaru Anda.</p>
+                </div>
+
+                <!-- Main Dashboard Content (tampil setelah data dimuat) -->
+                <div id="dash-content" class="sp-dash-stack hidden">
+                    <!-- 1. Stepper 4 Tahapan Magang (tampil hanya saat periode dibuka & eligible) -->
+                    <section id="dash-stepper-section" class="sp-dash-stepper-sec hidden" aria-label="Tahapan Program Magang">
+                        <div class="sp-stepper-grid" id="dash-stepper-grid"></div>
+                        <div class="sp-stepper-mobile-caption" id="dash-stepper-mobile-caption"></div>
+                    </section>
+
+                    <!-- 2. Hero Status Periode & Aksi Utama -->
+                    <section class="sp-hero-status sp-dash-hero-sec" aria-label="Status Pendaftaran Saat Ini">
+                        <div class="sp-hero-status-main">
+                            <span id="dash-hero-pill" class="sp-status-pill neutral">Memuat...</span>
+                            <h2 id="dash-hero-title" class="sp-hero-heading">Selamat datang di Portal Magang INTERN ITPLN</h2>
+                            <p id="dash-hero-desc" class="sp-hero-desc">-</p>
+                        </div>
+                        <div class="sp-hero-actions" id="dash-hero-actions"></div>
+                    </section>
+
+                    <!-- 3. Grid 2 Kolom: Checklist Profil & Notifikasi Terbaru -->
+                    <div class="sp-grid-2 sp-dash-main-grid">
+                        <section class="sp-card" aria-label="Checklist Kesiapan Profil dan Berkas">
+                            <div class="sp-card-header">
+                                <div>
+                                    <h3 class="sp-card-title">Kesiapan Profil &amp; Berkas</h3>
+                                    <p class="sp-card-sub sp-hide-mobile" id="dash-profil-sub">Lengkapi sekali di Profil agar terisi otomatis saat mendaftar.</p>
+                                </div>
+                                <span id="dash-profil-pct" class="sp-status-pill neutral tabular-nums">0%</span>
+                            </div>
+
+                            <div class="sp-progress-bar-track" aria-hidden="true">
+                                <div id="dash-profil-fill" class="sp-progress-bar-fill" style="width: 0%;"></div>
+                            </div>
+
+                            <div id="dash-profil-mobile-summary" class="sp-mobile-checklist-summary"></div>
+                            <button type="button" id="btn-toggle-checklist" class="sp-mobile-only-toggle" aria-expanded="false" aria-controls="dash-profil-checklist">
+                                Lihat rincian checklist
+                            </button>
+
+                            <ul class="sp-checklist sp-checklist-collapsible" id="dash-profil-checklist"></ul>
+
+                            <div id="dash-porto-note" class="sp-hide-mobile" style="font-size: 0.78rem; color: #475569; margin-bottom: 14px;"></div>
+
+                            <div class="sp-card-action-row">
+                                <a href="/profil.html" class="sp-btn-primary" id="dash-btn-profil">Lengkapi Profil</a>
+                                <a href="/unit.html" class="sp-btn-secondary">Direktori Unit PLN</a>
+                            </div>
+                        </section>
+
+                        <section class="sp-card" aria-label="Notifikasi dan Pengumuman Terbaru">
+                            <div class="sp-card-header">
+                                <div>
+                                    <h3 class="sp-card-title">Notifikasi Terbaru</h3>
+                                    <p class="sp-card-sub tabular-nums" id="dash-notif-sub">Memuat pemberitahuan...</p>
+                                </div>
+                                <a href="/notifikasi.html" class="sp-btn-secondary" style="min-height: 36px; padding: 0 12px; font-size: 0.8rem;">Semua</a>
+                            </div>
+
+                            <div id="dash-notif-list" class="sp-recent-notif-list"></div>
+                        </section>
+                    </div>
+
+                    <!-- 4. Dokumen Panduan Resmi (Pedoman & Log Book) -->
+                    <section class="sp-card sp-dash-doc-sec" aria-label="Dokumen Panduan Resmi">
+                        <div class="sp-card-header" style="margin-bottom: 14px;">
+                            <div>
+                                <h3 class="sp-card-title">Panduan &amp; Log Book</h3>
+                                <p class="sp-card-sub sp-hide-mobile">Baca pedoman resmi sebelum memilih unit magang dan gunakan format log book selama pelaksanaan.</p>
+                            </div>
+                        </div>
+
+                        <div class="sp-doc-grid">
+                            <article class="sp-doc-card">
+                                <div class="sp-doc-body">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
+                                        <h4 id="dash-pedoman-title" style="margin: 0; font-size: 0.94rem; font-weight: 700; color: #0B192C;">Buku Pedoman Magang</h4>
+                                        <span id="dash-pedoman-badge" class="sp-doc-badge">PDF</span>
+                                    </div>
+                                    <p id="dash-pedoman-desc" class="sp-doc-desc">-</p>
+                                </div>
+                                <div class="sp-doc-action">
+                                    <a id="dash-pedoman-link" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-secondary" style="min-height: 38px; font-size: 0.82rem;">Buka Pedoman</a>
+                                </div>
+                            </article>
+
+                            <article class="sp-doc-card">
+                                <div class="sp-doc-body">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
+                                        <h4 id="dash-logbook-title" style="margin: 0; font-size: 0.94rem; font-weight: 700; color: #0B192C;">Format Log Book Magang</h4>
+                                        <span id="dash-logbook-badge" class="sp-doc-badge">Dokumen</span>
+                                    </div>
+                                    <p id="dash-logbook-desc" class="sp-doc-desc">-</p>
+                                </div>
+                                <div class="sp-doc-action">
+                                    <a id="dash-logbook-link" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn-secondary" style="min-height: 38px; font-size: 0.82rem;">Buka Log Book</a>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+                </div>
+            </main>
+
+            <footer class="sp-footer">
+                <span>&copy; <span id="sp-footer-year">2026</span> INTERN ITPLN. Institut Teknologi PLN &times; PT PLN (Persero).</span>
+                <span>Bantuan BLKA: <a href="mailto:cdc@itpln.ac.id">cdc@itpln.ac.id</a></span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="/js/student-shell.js?v=20261205_clean1"></script>
+    <script type="module" src="/js/dashboard.js?v=20261204_mob3"></script>
+</body>
+</html>

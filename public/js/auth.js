@@ -26,11 +26,14 @@ async function checkExistingSession() {
       }
       const urlParams = new URLSearchParams(window.location.search);
       const returnTo = urlParams.get('return_to');
-      if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) {
+      if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.toLowerCase().includes('login.html')) {
         window.location.replace(returnTo);
         return;
       }
-      updateLandingPageForLoggedInUser(data);
+      // Mahasiswa yang sudah login langsung diarahkan penuh ke Dashboard Mahasiswa (tidak bisa kembali ke /login.html)
+      const defaultTarget = (data.user && data.user.needs_nama) ? '/profil.html?needs_nama=1' : '/dashboard.html';
+      window.location.replace(defaultTarget);
+      return;
     }
   } catch (_) {}
 }
@@ -76,71 +79,16 @@ function updateLandingPageForLoggedInUser(data) {
     }
   });
 
-  // Update Hero Button
+  // Update Hero Button: arahkan mahasiswa yang sudah login ke Dashboard Portal
   if (btnLogin) {
-    if (!adaPeriodeDibuka) {
-      if (hasRiwayat) {
-        btnLogin.innerHTML = `
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          <span>Lihat Riwayat & Pengumuman</span>
-        `;
-        btnLogin.style.background = '';
-        const newBtn = btnLogin.cloneNode(true);
-        btnLogin.parentNode.replaceChild(newBtn, btnLogin);
-        newBtn.addEventListener('click', () => { window.location.href = '/status.html'; });
-      } else {
-        btnLogin.innerHTML = `
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span>Belum Ada Periode Pendaftaran Dibuka</span>
-        `;
-        btnLogin.style.background = '#64748b';
-        const newBtn = btnLogin.cloneNode(true);
-        btnLogin.parentNode.replaceChild(newBtn, btnLogin);
-        newBtn.addEventListener('click', () => {
-          showNoPeriodeModal();
-        });
-      }
-    } else {
-      if (sudahMendaftar) {
-        btnLogin.innerHTML = `
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          <span>Lihat Status Pendaftaran</span>
-        `;
-        btnLogin.style.background = '';
-        const newBtn = btnLogin.cloneNode(true);
-        btnLogin.parentNode.replaceChild(newBtn, btnLogin);
-        newBtn.addEventListener('click', () => { window.location.href = '/status.html'; });
-      } else if (!isEligible) {
-        if (hasRiwayat) {
-          btnLogin.innerHTML = `
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            <span>Lihat Riwayat & Pengumuman</span>
-          `;
-          btnLogin.style.background = '';
-          const newBtn = btnLogin.cloneNode(true);
-          btnLogin.parentNode.replaceChild(newBtn, btnLogin);
-          newBtn.addEventListener('click', () => { window.location.href = '/status.html'; });
-        } else {
-          btnLogin.innerHTML = `
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <span>Pendaftaran Khusus Angkatan ${escapeHtml(data.angkatan_eligible || '')}</span>
-          `;
-          btnLogin.style.background = '#0b3d6b';
-          const newBtn = btnLogin.cloneNode(true);
-          btnLogin.parentNode.replaceChild(newBtn, btnLogin);
-          newBtn.addEventListener('click', () => { window.location.href = '/daftar.html'; });
-        }
-      } else {
-        btnLogin.innerHTML = `
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          <span>Lanjut ke Pendaftaran (${escapeHtml(data.periode_aktif ? data.periode_aktif.nama : 'Periode Baru')})</span>
-        `;
-        btnLogin.style.background = '';
-        const newBtn = btnLogin.cloneNode(true);
-        btnLogin.parentNode.replaceChild(newBtn, btnLogin);
-        newBtn.addEventListener('click', () => { window.location.href = '/daftar.html'; });
-      }
-    }
+    btnLogin.innerHTML = `
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <span>Buka Dashboard Mahasiswa</span>
+    `;
+    btnLogin.style.background = '';
+    const newBtn = btnLogin.cloneNode(true);
+    btnLogin.parentNode.replaceChild(newBtn, btnLogin);
+    newBtn.addEventListener('click', () => { window.location.href = '/dashboard.html'; });
   }
 
   // Profile Dropdown Navbar Desktop

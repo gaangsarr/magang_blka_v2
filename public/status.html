@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>INTERN ITPLN — Riwayat & Pengumuman</title>
+    <title>Riwayat &amp; Pengumuman | INTERN ITPLN</title>
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
-    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
     <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261204_sb3">
 </head>
 <style>
     /* Full Screen Viewport Layout */
@@ -213,80 +214,132 @@
         border-color: #0B192C;
     }
 
-    /* Modal Styling & Centered Floating Dialog */
-    .modal-detail-overlay {
-        position: fixed;
-        inset: 0;
+    /* Full-Width Result Detail View (Selebar Halaman Biasa) */
+    .detail-hasil-view {
         width: 100%;
-        height: 100%;
-        height: 100dvh;
-        background: rgba(11, 25, 44, 0.65);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        z-index: 99999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.25s ease;
-        padding: 24px 20px;
-        overflow-y: auto;
-        box-sizing: border-box;
-    }
-
-    .modal-detail-overlay.active {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
-    .modal-detail-card {
-        background: #ffffff;
-        border-radius: 20px;
-        width: 100%;
-        max-width: 660px;
-        max-height: calc(100vh - 36px);
-        max-height: calc(100dvh - 36px);
         display: flex;
         flex-direction: column;
-        overflow: hidden;
-        box-shadow: 0 25px 50px -12px rgba(11, 25, 44, 0.25);
-        transform: scale(0.96);
-        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        gap: 16px;
+    }
+
+    .detail-hasil-view.hidden {
+        display: none;
+    }
+
+    .detail-hasil-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .btn-back-history {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid #CBD5E1;
+        background: #FFFFFF;
+        color: #0B192C;
+        font-size: 0.875rem;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-back-history:hover {
+        background: #F1F5F9;
+        border-color: #94A3B8;
+    }
+
+    .btn-back-history:focus-visible {
+        outline: 2px solid #00A2B9;
+        outline-offset: 2px;
+    }
+
+    .detail-hasil-shell {
+        background: #FFFFFF;
+        border-radius: 20px;
         border: 1px solid #E2E8F0;
-        text-align: left;
-        margin: auto;
+        box-shadow: 0 10px 30px rgba(11, 25, 44, 0.04);
+        overflow: hidden;
+        width: 100%;
     }
 
-    .modal-detail-overlay.active .modal-detail-card {
-        transform: scale(1);
-    }
-
-    .modal-card-header {
-        padding: 18px 22px;
+    .detail-hasil-header {
+        padding: 22px 28px;
         border-bottom: 1px solid #E2E8F0;
         background: #FFFFFF;
-        flex-shrink: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
     }
 
-    .modal-card-body {
-        padding: 18px 22px;
-        overflow-y: auto;
-        flex: 1 1 auto;
+    .detail-hasil-body {
+        padding: 24px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
     }
 
-    .modal-card-footer {
-        padding: 12px 22px;
+    .detail-hasil-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .detail-hasil-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px 18px;
+    }
+
+    .detail-section-card {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 18px 20px;
+    }
+
+    .detail-section-card.surface-white {
+        background: #FFFFFF;
+    }
+
+    .detail-hasil-footer {
+        padding: 16px 28px;
         border-top: 1px solid #E2E8F0;
         background: #F8FAFC;
         display: flex;
-        justify-content: flex-end;
-        flex-shrink: 0;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    @media (max-width: 1024px) {
+        .detail-hasil-grid-4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
     @media (max-width: 768px) {
         .card { padding: 20px; }
         .table-history th, .table-history td { padding: 12px 14px; }
+        .detail-hasil-grid-2 {
+            grid-template-columns: 1fr;
+        }
+        .detail-hasil-header,
+        .detail-hasil-body,
+        .detail-hasil-footer {
+            padding-left: 18px;
+            padding-right: 18px;
+        }
     }
 
     /* Mobile Table-to-Card & Bottom-Sheet Refinements */
@@ -411,260 +464,52 @@
             max-width: 58%;
         }
 
-        /* Mobile Modal - Floating Centered Dialog with Expanded Width & Compact Typography */
-        .modal-detail-overlay {
-            padding: 12px 8px !important;
-            align-items: center !important;
-            justify-content: center !important;
-            box-sizing: border-box !important;
+        /* Mobile Full-Width Detail View Refinements */
+        .detail-hasil-shell {
+            border-radius: 16px;
         }
 
-        .modal-detail-card {
-            border-radius: 16px !important;
-            width: calc(100% - 6px) !important;
-            max-width: 520px !important;
-            max-height: 92vh !important;
-            max-height: 92dvh !important;
-            margin: auto !important;
-            transform: scale(0.96) !important;
-            border: 1px solid #CBD5E1 !important;
-            box-shadow: 0 20px 40px -10px rgba(11, 25, 44, 0.35) !important;
+        .detail-hasil-header,
+        .detail-hasil-body,
+        .detail-hasil-footer {
+            padding: 16px;
         }
 
-        .modal-detail-overlay.active .modal-detail-card {
-            transform: scale(1) !important;
+        .detail-hasil-grid-4,
+        .modal-akademik-grid,
+        .pic-contact-grid {
+            grid-template-columns: 1fr !important;
         }
 
-        .modal-card-header {
-            padding: 14px 16px !important;
-        }
-
-        .modal-card-header h3,
-        #modal-periode-nama {
-            font-size: 1.15rem !important;
-        }
-
-        #modal-periode-badge {
-            font-size: 0.685rem !important;
-            padding: 2px 7px !important;
-            margin-bottom: 4px !important;
-        }
-
-        .modal-card-body {
-            padding: 12px 14px !important;
-        }
-
-        /* Compact sections on mobile */
-        #modal-alert-box {
-            margin-bottom: 10px !important;
-        }
-
-        .modal-alert-card,
-        #modal-alert-box > div {
-            padding: 12px 14px !important;
-            border-radius: 10px !important;
-        }
-
-        .modal-alert-title,
-        #modal-alert-box div[style*="font-weight: 700"] {
-            font-size: 0.885rem !important;
-            margin-bottom: 3px !important;
-        }
-
-        .modal-alert-desc,
-        #modal-alert-box p {
-            font-size: 0.8rem !important;
-            line-height: 1.45 !important;
-        }
-
-        .modal-alasan-box,
-        #modal-alert-box div[style*="background: #fff5f5"] {
-            margin-top: 8px !important;
-            padding: 8px 10px !important;
-            font-size: 0.785rem !important;
-            line-height: 1.4 !important;
-            border-radius: 6px !important;
-        }
-
-        #modal-alert-box .btn {
-            font-size: 0.8rem !important;
-            padding: 8px 14px !important;
-        }
-
-        .modal-section-card {
-            padding: 12px 14px !important;
-            margin-bottom: 10px !important;
-            border-radius: 10px !important;
-        }
-
-        .modal-section-title {
-            font-size: 0.75rem !important;
-            margin-bottom: 8px !important;
-            letter-spacing: 0.4px !important;
-        }
-
-        .modal-field-grid {
-            gap: 7px !important;
-            font-size: 0.825rem !important;
-        }
-
-        .modal-field-label {
-            font-size: 0.75rem !important;
-        }
-
-        .modal-field-value-primary {
-            font-size: 0.925rem !important;
-            margin-top: 1px !important;
-        }
-
-        .modal-field-value {
-            font-size: 0.825rem !important;
-            margin-top: 1px !important;
-        }
-
-        .modal-akademik-grid {
-            gap: 8px 10px !important;
-            font-size: 0.785rem !important;
-        }
-
-        .modal-akademik-grid strong,
-        .modal-akademik-grid span[style*="font-weight: 600"] {
-            font-size: 0.815rem !important;
-        }
-
-        #modal-pic-narahubung-section {
-            padding: 12px 14px !important;
-            margin-top: 10px !important;
-            border-radius: 10px !important;
-        }
-
-        #modal-pic-narahubung-section h4 {
-            font-size: 0.785rem !important;
-        }
-
-        .modal-card-footer {
-            padding: 10px 14px !important;
-        }
-
-        .modal-card-footer .btn {
+        .btn-back-history,
+        .detail-hasil-footer .btn {
             width: 100%;
-            min-height: 38px !important;
-            font-size: 0.825rem !important;
-            padding: 6px 14px !important;
+            justify-content: center;
+            min-height: 44px;
+        }
+
+        #modal-footer-action-container {
+            width: 100%;
+        }
+
+        #modal-footer-action-container .btn {
+            width: 100%;
+            justify-content: center;
+            min-height: 44px;
         }
     }
 </style>
-<body class="dot-bg">
-    <!-- Navbar Component -->
-    <nav class="navbar-component" aria-label="Navigasi Utama">
-      <div class="navbar-brand">
-        <img src="/assets/img/logo_itpln.png" alt="Logo ITPLN" class="navbar-logo-img" />
-        <span class="navbar-brand-title">INTERN ITPLN</span>
-      </div>
-      
-      <!-- Desktop Navigation Menu -->
-      <ul class="navbar-menu">
-        <li><a href="/login.html">Beranda</a></li>
-        <li><a href="/unit.html">Unit PLN</a></li>
-        <li><a href="/daftar.html">Pendaftaran</a></li>
-        <li><a href="/status.html" class="active">Riwayat & Pengumuman</a></li>
-      </ul>
+<body class="sp-body" data-page-title="Riwayat &amp; Pengumuman" data-page-subtitle="Daftar periode magang yang Anda ikuti dan status hasil penetapan resmi.">
+    <div class="sp-layout">
+        <aside id="student-sidebar" class="sp-sidebar"></aside>
 
-      <!-- Navbar Profile Dropdown Menu Trigger -->
-      <div class="navbar-profile-wrapper">
-        <button type="button" class="nav-profile-btn" id="navProfileBtn" aria-label="Profil Saya" aria-expanded="false">
-          <div class="profile-avatar-circle" id="profileAvatarCircle">M</div>
-          <span class="profile-short-name" id="profileShortName">Mahasiswa</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="profile-chevron">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
-        </button>
+        <div class="sp-main">
+            <header id="student-topbar" class="sp-topbar"></header>
 
-        <!-- Profile Dropdown Card -->
-        <div class="profile-dropdown-card" id="profileDropdownCard">
-          <div class="profile-card-header">
-            <div class="profile-card-avatar" id="profileCardAvatar">M</div>
-            <div class="profile-card-user">
-              <h4 class="profile-card-name" id="profileCardName">Memuat...</h4>
-              <span class="profile-card-badge">Mahasiswa ITPLN</span>
-            </div>
-          </div>
-
-          <div class="profile-card-divider"></div>
-
-          <div class="profile-info-list">
-            <div class="profile-info-item">
-              <span class="profile-info-label">NIM</span>
-              <span class="profile-info-value" id="profileCardNim">-</span>
-            </div>
-            <div class="profile-info-item">
-              <span class="profile-info-label">Jurusan</span>
-              <span class="profile-info-value" id="profileCardJurusan">-</span>
-            </div>
-            <div class="profile-info-item">
-              <span class="profile-info-label">Angkatan</span>
-              <span class="profile-info-value" id="profileCardAngkatan">-</span>
-            </div>
-            <div class="profile-info-item">
-              <span class="profile-info-label">Email</span>
-              <span class="profile-info-value" id="profileCardEmail">-</span>
-            </div>
-          </div>
-
-          <div class="profile-card-divider"></div>
-
-          <div class="profile-card-actions">
-            <button type="button" class="btn-profile-logout" id="btnProfileLogout">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <polyline points="16 17 21 12 16 7"/>
-                <line x1="21" y1="12" x2="9" y2="12"/>
-              </svg>
-              <span>Keluar (Logout)</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Mobile Hamburger Menu Button -->
-      <button type="button" class="navbar-toggle" id="navbar-toggle" aria-label="Buka Menu Navigasi" aria-expanded="false">
-        <svg class="hamburger-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" y1="6" x2="20" y2="6"/>
-          <line x1="4" y1="12" x2="20" y2="12"/>
-          <line x1="4" y1="18" x2="20" y2="18"/>
-        </svg>
-      </button>
-    </nav>
-
-    <!-- Mobile Navigation Drawer Dropdown -->
-    <div class="mobile-menu-drawer" id="mobile-menu-drawer">
-      <div class="mobile-drawer-profile" id="mobileDrawerProfile">
-        <div class="mobile-drawer-avatar" id="mobileDrawerAvatar">M</div>
-        <div class="mobile-drawer-user-info">
-          <div class="mobile-drawer-user-name" id="mobileDrawerUserName">Memuat...</div>
-          <div class="mobile-drawer-user-meta" id="mobileDrawerUserMeta">-</div>
-        </div>
-      </div>
-      <ul class="mobile-menu-links">
-        <li><a href="/login.html">Beranda</a></li>
-        <li><a href="/unit.html">Unit PLN</a></li>
-        <li><a href="/daftar.html">Pendaftaran</a></li>
-        <li><a href="/status.html" class="active">Riwayat & Pengumuman</a></li>
-      </ul>
-      <div class="mobile-menu-action" style="margin-top: 10px;">
-        <button type="button" class="btn-mobile-masuk" style="background:#dc2626;" id="btnMobileLogout">
-          Keluar (Logout)
-        </button>
-      </div>
-    </div>
-
-    <!-- Page Title Header -->
-    <div class="page-header">
-      <h1>Riwayat Pendaftaran &amp; Pengumuman</h1>
-      <p class="text-abu" style="color: #64748b; font-size: 0.95rem; max-width: 600px; margin: 0 auto;">Daftar periode magang yang Anda ikuti dan status hasil penetapan resmi.</p>
-    </div>
-
+            <main class="sp-content">
     <div class="status-container">
+        <!-- VIEW 1: DAFTAR RIWAYAT PENDAFTARAN -->
+        <div id="history-list-view">
         <!-- Dynamic New Period Available Banner -->
         <div id="new-period-banner" class="hidden"></div>
 
@@ -678,7 +523,7 @@
                 Anda belum pernah mendaftar pada program magang INTERN ITPLN.
             </p>
             <div id="empty-state-action">
-                <a href="/login.html" class="btn" style="background: #0b3d6b; color: #ffffff; text-decoration: none; padding: 10px 24px; font-size: 0.875rem; border-radius: 8px; font-weight: 600; display: inline-block;">Kembali ke Beranda</a>
+                <a href="/dashboard.html" class="btn" style="background: #0b3d6b; color: #ffffff; text-decoration: none; padding: 10px 24px; font-size: 0.875rem; border-radius: 8px; font-weight: 600; display: inline-block;">Kembali ke Dashboard</a>
             </div>
         </div>
 
@@ -712,168 +557,140 @@
                 </table>
             </div>
         </div>
-    </div>
+        </div><!-- /#history-list-view -->
 
-    <!-- MODAL DETAIL HASIL PENGUMUMAN RESMI -->
-    <div id="modal-detail-hasil" class="modal-detail-overlay" role="dialog" aria-modal="true">
-        <div class="modal-detail-card modal-card-structured">
-            <!-- Modal Header -->
-            <div class="modal-card-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <div>
-                    <span id="modal-periode-badge" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #0b3d6b; background: #f0f4f8; padding: 3px 8px; border-radius: 6px; display: inline-block; margin-bottom: 6px;">Periode</span>
-                    <h3 id="modal-periode-nama" style="font-size: 1.35rem; color: #0b3d6b; margin: 0; font-weight: 800;">-</h3>
-                </div>
-                <button type="button" id="btn-close-modal" class="auth-modal-close" style="position: static;">&times;</button>
+        <!-- VIEW 2: DETAIL HASIL PENGUMUMAN RESMI (SELEBAR HALAMAN) -->
+        <section id="detail-hasil-view" class="detail-hasil-view hidden" aria-label="Detail Hasil Pendaftaran">
+            <div class="detail-hasil-topbar">
+                <button type="button" id="btn-close-modal" class="btn-back-history">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>Kembali ke Daftar Riwayat</span>
+                </button>
+                <div id="detail-top-action-container"></div>
             </div>
 
-            <div class="modal-card-body">
-                <!-- Modal Decision Box (Injected dynamically) -->
-                <div id="modal-alert-box" style="margin-bottom: 14px;"></div>
-
-                <!-- Section: Detail Penempatan -->
-                <div class="modal-section-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 18px; margin-bottom: 14px;">
-                    <h4 class="modal-section-title" style="font-size: 0.8rem; color: #64748b; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;">Rincian Penempatan</h4>
-                    
-                    <div class="modal-field-grid" style="display: grid; gap: 9px; font-size: 0.875rem;">
-                        <div>
-                            <span class="modal-field-label" style="color: #64748b; font-size: 0.8rem;">Unit Pelaksana:</span>
-                            <div id="modal-unit-nama" class="modal-field-value-primary" style="font-weight: 700; color: #0b3d6b; font-size: 0.975rem; margin-top: 1px;">-</div>
-                        </div>
-                        
-                        <div id="modal-unit-asal-row" class="hidden">
-                            <span class="modal-field-label" style="color: #64748b; font-size: 0.8rem;">Pilihan Awal Anda:</span>
-                            <div id="modal-unit-asal" class="modal-field-value" style="color: #94a3b8; text-decoration: line-through; font-weight: 600; margin-top: 1px;">-</div>
-                        </div>
-
-                        <div>
-                            <span class="modal-field-label" style="color: #64748b; font-size: 0.8rem;">Program Magang:</span>
-                            <div id="modal-program-nama" class="modal-field-value" style="font-weight: 600; color: #1e293b; margin-top: 1px;">-</div>
-                        </div>
+            <div class="detail-hasil-shell">
+                <div class="detail-hasil-header">
+                    <div>
+                        <span id="modal-periode-badge" style="display: inline-block; margin-bottom: 8px;">Periode</span>
+                        <h2 id="modal-periode-nama" style="font-size: 1.45rem; color: #0B192C; margin: 0; font-weight: 800;">-</h2>
                     </div>
+                    <div id="detail-status-pill-wrap"></div>
                 </div>
 
-                <!-- Section: Data Akademik Snapshot -->
-                <div class="modal-section-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 18px;">
-                    <h4 class="modal-section-title" style="font-size: 0.8rem; color: #64748b; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;">Data Akademik Pendaftar</h4>
-                    
-                    <div class="modal-akademik-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; font-size: 0.85rem;">
-                        <div><span class="modal-field-label" style="color: #64748b; font-size: 0.775rem;">Nama:</span> <strong id="modal-mhs-nama" style="color: #0f172a; display: block;">-</strong></div>
-                        <div><span class="modal-field-label" style="color: #64748b; font-size: 0.775rem;">NIM:</span> <strong id="modal-mhs-nim" style="color: #0b3d6b; font-family: monospace; display: block;">-</strong></div>
-                        <div><span class="modal-field-label" style="color: #64748b; font-size: 0.775rem;">Jurusan:</span> <span id="modal-mhs-jurusan" style="color: #0f172a; font-weight: 600; display: block;">-</span></div>
-                        <div><span class="modal-field-label" style="color: #64748b; font-size: 0.775rem;">Waktu Pengajuan:</span> <span id="modal-submit-date" style="color: #475569; font-family: monospace; display: block;">-</span></div>
-                    </div>
-                </div>
+                <div class="detail-hasil-body">
+                    <!-- Decision Box (Injected dynamically) -->
+                    <div id="modal-alert-box"></div>
 
-                <!-- Section: Informasi Pengajuan Tambahan Kuota (PIC yang dicantumkan mahasiswa) -->
-                <div id="modal-pengajuan-pic-section" class="modal-section-card hidden" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 15px 18px; margin-top: 14px;">
-                    <h4 class="modal-section-title" style="font-size: 0.8rem; color: #92400e; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 800;">Data PIC Pengajuan Tambahan Kuota</h4>
-                    <div class="modal-akademik-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; font-size: 0.85rem;">
-                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Nama PIC:</span> <strong id="modal-peng-pic-nama" style="color: #0f172a; display: block;">-</strong></div>
-                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Kontak / WA PIC:</span> <strong id="modal-peng-pic-kontak" style="color: #0f172a; font-family: monospace; display: block;">-</strong></div>
-                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Jabatan / Divisi:</span> <span id="modal-peng-pic-jabatan" style="color: #1e293b; font-weight: 600; display: block;">-</span></div>
-                        <div><span class="modal-field-label" style="color: #78350f; font-size: 0.775rem;">Bukti Konfirmasi:</span> <span id="modal-peng-pic-bukti" style="display: block;">-</span></div>
-                    </div>
-                    <div id="modal-peng-pic-catatan-wrap" class="hidden" style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #fde68a; font-size: 0.825rem; color: #78350f;">
-                        <span style="font-weight: 700;">Catatan Anda:</span> <span id="modal-peng-pic-catatan">-</span>
-                    </div>
-                </div>
+                    <!-- 2-Column Grid: Rincian Penempatan & Data Akademik -->
+                    <div class="detail-hasil-grid-2">
+                        <div class="detail-section-card">
+                            <h4 class="modal-section-title" style="font-size: 0.78rem; color: #475569; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;">Rincian Penempatan</h4>
+                            <div class="modal-field-grid" style="display: grid; gap: 12px; font-size: 0.9rem;">
+                                <div>
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.8rem;">Unit Pelaksana:</span>
+                                    <div id="modal-unit-nama" class="modal-field-value-primary" style="font-weight: 700; color: #0B192C; font-size: 1.02rem; margin-top: 2px;">-</div>
+                                </div>
 
-                <!-- Section: Informasi PIC Narahubung Penempatan Unit (Ditampilkan jika diterima / dipindahkan) -->
-                <div id="modal-pic-narahubung-section" class="modal-section-card hidden" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 15px 18px; margin-top: 14px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            <h4 style="font-size: 0.85rem; color: #166534; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 800;">Narahubung Mahasiswa Penempatan Unit</h4>
-                        </div>
-                        <span id="modal-pic-area-badge" style="font-size: 0.725rem; font-weight: 700; color: #166534; background: #dcfce7; padding: 2px 8px; border-radius: 6px; border: 1px solid #86efac;">-</span>
-                    </div>
+                                <div id="modal-unit-asal-row" class="hidden">
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.8rem;">Pilihan Awal Anda:</span>
+                                    <div id="modal-unit-asal" class="modal-field-value" style="color: #64748B; text-decoration: line-through; font-weight: 600; margin-top: 2px;">-</div>
+                                </div>
 
-                    <div style="display: grid; gap: 8px; font-size: 0.875rem;">
-                        <div>
-                            <span style="color: #64748b; font-size: 0.8rem;">Unit Induk / Kantor Naungan:</span>
-                            <div id="modal-pic-unit-induk" style="font-weight: 700; color: #0b3d6b; margin-top: 1px;">-</div>
-                        </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                            <div>
-                                <span style="color: #64748b; font-size: 0.8rem;">Nama PIC Narahubung:</span>
-                                <div id="modal-pic-nama" style="font-weight: 700; color: #1e293b; margin-top: 1px;">-</div>
-                            </div>
-                            <div>
-                                <span style="color: #64748b; font-size: 0.8rem;">Nomor WhatsApp / Kontak:</span>
-                                <div id="modal-pic-kontak" style="font-family: monospace; font-weight: 700; color: #166534; margin-top: 1px; font-size: 0.95rem;">-</div>
+                                <div>
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.8rem;">Program Magang:</span>
+                                    <div id="modal-program-nama" class="modal-field-value" style="font-weight: 600; color: #0F172A; margin-top: 2px;">-</div>
+                                </div>
                             </div>
                         </div>
-                        <p style="margin: 6px 0 0 0; font-size: 0.8rem; color: #475569; line-height: 1.45; border-top: 1px dashed #bbf7d0; padding-top: 8px;">
-                            Silakan hubungi PIC narahubung di atas untuk informasi lebih lanjut.
+
+                        <div class="detail-section-card surface-white">
+                            <h4 class="modal-section-title" style="font-size: 0.78rem; color: #475569; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;">Data Akademik Pendaftar</h4>
+                            <div class="modal-akademik-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; font-size: 0.88rem;">
+                                <div>
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.78rem;">Nama:</span>
+                                    <strong id="modal-mhs-nama" style="color: #0F172A; display: block; margin-top: 2px;">-</strong>
+                                </div>
+                                <div>
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.78rem;">NIM:</span>
+                                    <strong id="modal-mhs-nim" class="tabular-nums" style="color: #0B192C; font-family: monospace; display: block; margin-top: 2px;">-</strong>
+                                </div>
+                                <div>
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.78rem;">Jurusan:</span>
+                                    <span id="modal-mhs-jurusan" style="color: #0F172A; font-weight: 600; display: block; margin-top: 2px;">-</span>
+                                </div>
+                                <div>
+                                    <span class="modal-field-label" style="color: #475569; font-size: 0.78rem;">Waktu Pengajuan:</span>
+                                    <span id="modal-submit-date" class="tabular-nums" style="color: #475569; font-family: monospace; display: block; margin-top: 2px;">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Informasi Pengajuan Tambahan Kuota (PIC yang dicantumkan mahasiswa) -->
+                    <div id="modal-pengajuan-pic-section" class="detail-section-card hidden" style="background: #FFFBEB; border-color: #FDE68A;">
+                        <h4 class="modal-section-title" style="font-size: 0.8rem; color: #92400E; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800;">Data PIC Pengajuan Tambahan Kuota</h4>
+                        <div class="detail-hasil-grid-4" style="font-size: 0.88rem;">
+                            <div><span class="modal-field-label" style="color: #78350F; font-size: 0.78rem;">Nama PIC:</span> <strong id="modal-peng-pic-nama" style="color: #0F172A; display: block; margin-top: 2px;">-</strong></div>
+                            <div><span class="modal-field-label" style="color: #78350F; font-size: 0.78rem;">Kontak / WA PIC:</span> <strong id="modal-peng-pic-kontak" class="tabular-nums" style="color: #0F172A; font-family: monospace; display: block; margin-top: 2px;">-</strong></div>
+                            <div><span class="modal-field-label" style="color: #78350F; font-size: 0.78rem;">Jabatan / Divisi:</span> <span id="modal-peng-pic-jabatan" style="color: #1E293B; font-weight: 600; display: block; margin-top: 2px;">-</span></div>
+                            <div><span class="modal-field-label" style="color: #78350F; font-size: 0.78rem;">Bukti Konfirmasi:</span> <span id="modal-peng-pic-bukti" style="display: block; margin-top: 2px;">-</span></div>
+                        </div>
+                        <div id="modal-peng-pic-catatan-wrap" class="hidden" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #FDE68A; font-size: 0.84rem; color: #78350F;">
+                            <span style="font-weight: 700;">Catatan Anda:</span> <span id="modal-peng-pic-catatan">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Informasi PIC Narahubung Penempatan Unit (Ditampilkan jika diterima / dipindahkan) -->
+                    <div id="modal-pic-narahubung-section" class="detail-section-card hidden" style="background: #F0FDF4; border-color: #BBF7D0;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <h4 style="font-size: 0.84rem; color: #166534; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800;">Narahubung Mahasiswa Penempatan Unit</h4>
+                            </div>
+                            <span id="modal-pic-area-badge" style="font-size: 0.74rem; font-weight: 700; color: #166534; background: #DCFCE7; padding: 3px 10px; border-radius: 6px; border: 1px solid #86EFAC;">-</span>
+                        </div>
+
+                        <div class="pic-contact-grid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; font-size: 0.88rem;">
+                            <div>
+                                <span style="color: #475569; font-size: 0.78rem;">Unit Induk / Kantor Naungan:</span>
+                                <div id="modal-pic-unit-induk" style="font-weight: 700; color: #0B192C; margin-top: 2px;">-</div>
+                            </div>
+                            <div>
+                                <span style="color: #475569; font-size: 0.78rem;">Nama PIC Narahubung:</span>
+                                <div id="modal-pic-nama" style="font-weight: 700; color: #0F172A; margin-top: 2px;">-</div>
+                            </div>
+                            <div>
+                                <span style="color: #475569; font-size: 0.78rem;">Nomor WhatsApp / Kontak:</span>
+                                <div id="modal-pic-kontak" class="tabular-nums" style="font-family: monospace; font-weight: 700; color: #166534; margin-top: 2px; font-size: 0.96rem;">-</div>
+                            </div>
+                        </div>
+                        <p style="margin: 12px 0 0 0; font-size: 0.82rem; color: #475569; line-height: 1.5; border-top: 1px dashed #BBF7D0; padding-top: 10px;">
+                            Silakan hubungi PIC narahubung di atas untuk informasi lebih lanjut terkait pelaporan magang.
                         </p>
                     </div>
                 </div>
-            </div>
 
-            <!-- Modal Footer Button -->
-            <div class="modal-card-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <div id="modal-footer-action-container"></div>
-                <button type="button" id="btn-close-modal-footer" class="btn" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-size: 0.875rem; padding: 8px 20px;">Tutup</button>
+                <div class="detail-hasil-footer">
+                    <button type="button" id="btn-close-modal-footer" class="btn-back-history">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        <span>Kembali ke Daftar Riwayat</span>
+                    </button>
+                    <div id="modal-footer-action-container"></div>
+                </div>
             </div>
+        </section>
+    </div>
+            </main>
+
+            <footer class="sp-footer">
+                <span>&copy; <span id="sp-footer-year">2026</span> INTERN ITPLN. Institut Teknologi PLN &times; PT PLN (Persero).</span>
+                <span>Bantuan BLKA: <a href="mailto:cdc@itpln.ac.id">cdc@itpln.ac.id</a></span>
+            </footer>
         </div>
     </div>
 
-    <!-- COMPONENT: FOOTER -->
-    <footer class="footer-component" aria-label="Footer Website">
-      <div class="footer-container">
-        <div class="footer-grid">
-          <!-- Col 1: Brand & Logo -->
-          <div class="footer-col footer-col-brand">
-            <div class="footer-logos">
-              <img src="/assets/img/logo_pln.png" alt="Logo PLN" class="footer-logo-img" />
-              <img src="/assets/img/logo_itpln.png" alt="Logo ITPLN" class="footer-logo-img" />
-            </div>
-            <h4 class="footer-brand-title">INTERN ITPLN</h4>
-            <p class="footer-brand-desc">
-              Platform resmi pendaftaran dan seleksi program magang mahasiswa Institut Teknologi PLN di unit-unit kerja PT PLN (Persero) seluruh Indonesia yang dikelola oleh Badan Layanan Karir & Alumni (BLKA) ITPLN.
-            </p>
-          </div>
-
-          <!-- Col 2: Quick Links -->
-          <div class="footer-col">
-            <h5 class="footer-col-title">Navigasi</h5>
-            <ul class="footer-links">
-              <li><a href="/login.html">Beranda</a></li>
-              <li><a href="/unit.html">Unit PLN</a></li>
-              <li><a href="/daftar.html">Pendaftaran</a></li>
-              <li><a href="/status.html">Riwayat & Pengumuman</a></li>
-            </ul>
-          </div>
-
-          <!-- Col 3: Contact Info -->
-          <div class="footer-col">
-            <h5 class="footer-col-title">Kontak & Lokasi</h5>
-            <ul class="footer-contact">
-              <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                <a href="mailto:cdc@itpln.ac.id">cdc@itpln.ac.id</a>
-              </li>
-              <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span>Jl. Menara PLN, Cengkareng, Jakarta Barat</span>
-              </li>
-              <li>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>Senin - Jumat (08:00 - 16:00 WIB)</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Footer Bottom Bar -->
-        <div class="footer-bottom">
-          <p class="footer-copyright">
-            © <span id="current-year">2026</span> INTERN ITPLN. All Rights Reserved.
-          </p>
-        </div>
-      </div>
-    </footer>
-
+    <script src="/js/student-shell.js?v=20261205_clean1"></script>
     <script>
 
         // Set dynamic copyright year
@@ -920,14 +737,38 @@
           });
         }
 
-        // Modal Controls
-        const modalDetail = document.getElementById('modal-detail-hasil');
+        // Full-Width Detail View Controls
+        const historyListView = document.getElementById('history-list-view');
+        const detailHasilView = document.getElementById('detail-hasil-view');
         const btnCloseModal = document.getElementById('btn-close-modal');
         const btnCloseModalFooter = document.getElementById('btn-close-modal-footer');
 
-        function openModalDetail(pendaftaranId) {
-            const item = registrationsList.find(r => r.pendaftaran_id === pendaftaranId);
+        function buildDetailStatusBadge(item) {
+            const isPub = item.pengumuman_dibuka === true;
+            if (item.status === 'ditolak' || item.raw_status === 'ditolak') {
+                return '<span class="badge-result ditolak">Ditolak</span>';
+            }
+            if (item.status === 'pengajuan') {
+                return '<span class="badge-result pengajuan">Menunggu Verifikasi Pengajuan</span>';
+            }
+            if (!isPub || item.status === 'menunggu_pengumuman') {
+                return '<span class="badge-result pending">Menunggu Pengumuman</span>';
+            }
+            if (item.status === 'dipindahkan' || item.is_dipindahkan) {
+                return '<span class="badge-result dipindahkan">Dipindahkan</span>';
+            }
+            if (item.status === 'diterima') {
+                return '<span class="badge-result diterima">Diterima</span>';
+            }
+            return '<span class="badge-result pending">Diajukan</span>';
+        }
+
+        function openModalDetail(pendaftaranId, pushUrl = true) {
+            const item = registrationsList.find(r => Number(r.pendaftaran_id) === Number(pendaftaranId));
             if (!item) return;
+
+            const statusPillWrap = document.getElementById('detail-status-pill-wrap');
+            if (statusPillWrap) statusPillWrap.innerHTML = buildDetailStatusBadge(item);
 
             // Fill Modal Data
             const modalBadge = document.getElementById('modal-periode-badge');
@@ -1080,20 +921,17 @@
                 `;
             }
 
-            // Action Button di Footer Modal (Tampil jika diterima / dipindahkan dan pengumuman dibuka)
+            // Action Button di Topbar & Footer Detail (Tampil jika diterima / dipindahkan dan pengumuman dibuka)
+            const topAction = document.getElementById('detail-top-action-container');
             const footerAction = document.getElementById('modal-footer-action-container');
-            if (footerAction) {
-                if (isPub && (st === 'diterima' || st === 'dipindahkan' || isMoved)) {
-                    footerAction.innerHTML = `
-                        <a href="/api/mahasiswa/surat_pengantar/download.php?pendaftaran_id=${item.pendaftaran_id}" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.825rem; font-weight: 700; padding: 8px 16px; background: #0B192C; border: 1px solid #0B192C; color: #ffffff; text-decoration: none; border-radius: 6px;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            <span>Unduh Surat Pengantar (PDF)</span>
-                        </a>
-                    `;
-                } else {
-                    footerAction.innerHTML = '';
-                }
-            }
+            const pdfButtonHtml = (isPub && (st === 'diterima' || st === 'dipindahkan' || isMoved))
+                ? `<a href="/api/mahasiswa/surat_pengantar/download.php?pendaftaran_id=${item.pendaftaran_id}" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; padding: 9px 18px; min-height: 42px; background: #0B192C; border: 1px solid #0B192C; color: #ffffff; text-decoration: none; border-radius: 10px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Unduh Surat Pengantar (PDF)</span>
+                </a>`
+                : '';
+            if (topAction) topAction.innerHTML = pdfButtonHtml;
+            if (footerAction) footerAction.innerHTML = pdfButtonHtml;
 
             // Data PIC Pengajuan Tambahan Kuota (jika pendaftaran berasal dari jalur pengajuan)
             const pengPicSection = document.getElementById('modal-pengajuan-pic-section');
@@ -1151,25 +989,57 @@
                 }
             }
 
-            modalDetail.classList.add('active');
-            document.body.style.overflow = 'hidden';
+            if (historyListView) historyListView.classList.add('hidden');
+            if (detailHasilView) detailHasilView.classList.remove('hidden');
+            if (window.StudentShell && typeof window.StudentShell.markHasilSeen === 'function') {
+                window.StudentShell.markHasilSeen();
+            }
+
+            if (pushUrl) {
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('id', String(item.pendaftaran_id));
+                    window.history.pushState({ detailId: item.pendaftaran_id }, '', url.pathname + url.search);
+                } catch (_) {}
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function closeModalDetail() {
-            modalDetail.classList.remove('active');
-            document.body.style.overflow = '';
+        function closeModalDetail(pushUrl = true) {
+            if (detailHasilView) detailHasilView.classList.add('hidden');
+            if (historyListView) historyListView.classList.remove('hidden');
+
+            if (pushUrl) {
+                try {
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.has('id')) {
+                        url.searchParams.delete('id');
+                        const qs = url.searchParams.toString();
+                        window.history.pushState({}, '', url.pathname + (qs ? '?' + qs : ''));
+                    }
+                } catch (_) {}
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        if (btnCloseModal) btnCloseModal.addEventListener('click', closeModalDetail);
-        if (btnCloseModalFooter) btnCloseModalFooter.addEventListener('click', closeModalDetail);
-        if (modalDetail) {
-            modalDetail.addEventListener('click', (e) => {
-                if (e.target === modalDetail) closeModalDetail();
-            });
-        }
+        if (btnCloseModal) btnCloseModal.addEventListener('click', () => closeModalDetail(true));
+        if (btnCloseModalFooter) btnCloseModalFooter.addEventListener('click', () => closeModalDetail(true));
+
+        window.addEventListener('popstate', () => {
+            const params = new URLSearchParams(window.location.search);
+            const detailId = parseInt(params.get('id') || '0', 10);
+            if (detailId > 0 && registrationsList.some(r => Number(r.pendaftaran_id) === detailId)) {
+                openModalDetail(detailId, false);
+            } else {
+                closeModalDetail(false);
+            }
+        });
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modalDetail && modalDetail.classList.contains('active')) {
-                closeModalDetail();
+            if (e.key === 'Escape' && detailHasilView && !detailHasilView.classList.contains('hidden')) {
+                closeModalDetail(true);
             }
         });
 
@@ -1269,7 +1139,7 @@
                         } else {
                             if (emptyDesc) emptyDesc.innerText = 'Saat ini belum ada periode pendaftaran magang yang aktif untuk angkatan Anda. Silakan pantau pengumuman pembukaan gelombang berikutnya.';
                             if (emptyAction) emptyAction.innerHTML = `
-                                <a href="/login.html" class="btn" style="background: #0b3d6b; color: #ffffff; text-decoration: none; padding: 10px 24px; font-size: 0.875rem; border-radius: 8px; font-weight: 600;">Kembali ke Beranda</a>
+                                <a href="/dashboard.html" class="btn" style="background: #0b3d6b; color: #ffffff; text-decoration: none; padding: 10px 24px; font-size: 0.875rem; border-radius: 8px; font-weight: 600;">Kembali ke Dashboard</a>
                             `;
                         }
                     }
@@ -1355,6 +1225,12 @@
 
                 // Render Table Rows
                 renderHistoryTable(registrationsList);
+
+                // Jika URL memiliki ?id=..., langsung tampilkan halaman hasil tersebut
+                const urlDetailId = parseInt(new URLSearchParams(window.location.search).get('id') || '0', 10);
+                if (urlDetailId > 0 && registrationsList.some(r => Number(r.pendaftaran_id) === urlDetailId)) {
+                    openModalDetail(urlDetailId, false);
+                }
                 
             } catch (err) {
                 console.error('Gagal memuat status dan profil:', err);
@@ -1506,6 +1382,5 @@
 
         fetchStatusAndProfile();
     </script>
-    <script src="/js/notifikasi-nav.js?v=20261204_notif" data-auto-init="true" defer></script>
 </body>
 </html>

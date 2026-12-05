@@ -40,7 +40,6 @@ $emptyTables = [
     'pendaftaran',
     'pendaftaran_histori_penolakan',
     'pendaftaran_peminatan',
-    'pengajuan_unit_mahasiswa',
     'periode',
     'rate_limits',
     'reservasi',

@@ -26,7 +26,7 @@ use App\GeocodeHelper;
 
 Dotenv::createImmutable($root)->safeLoad();
 
-$opts = getopt('', ['scan', 'generate-migration', 'limit::', 'only-active', 'reset', 'csv::']);
+$opts = getopt('', ['scan', 'generate-migration', 'limit::', 'only-active', 'only-high', 'reset', 'csv::']);
 $isScan = isset($opts['scan']);
 $isGen = isset($opts['generate-migration']);
 
@@ -515,10 +515,15 @@ if ($isGen) {
     $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$header[0]);
     $colIdx = array_flip($header);
 
+    $onlyHigh = isset($opts['only-high']);
     $updates = [];
     while (($row = fgetcsv($fp)) !== false) {
         $apply = strtoupper(trim((string)($row[$colIdx['apply'] ?? -1] ?? '')));
         if ($apply !== 'YES') {
+            continue;
+        }
+        $decision = trim((string)($row[$colIdx['decision'] ?? -1] ?? ''));
+        if ($onlyHigh && $decision !== 'auto_accept_high') {
             continue;
         }
         $id = (int)($row[$colIdx['id']] ?? 0);
@@ -546,16 +551,17 @@ if ($isGen) {
         exit(0);
     }
 
-    // 1. Tulis file Phinx migration reversible (up & down)
+    // 1. Tulis file Phinx migration reversible (up & down) dengan guard id + nama agar aman lintas server
     $ts = date('YmdHis');
-    $className = 'UpdateGeocodedEntitasCoords' . $ts;
+    $className = 'UpdateGeocodedEntitasCoords';
     $migFile = $root . "/migrations/{$ts}_update_geocoded_entitas_coords.php";
 
     $upLines = [];
     $downLines = [];
     foreach ($updates as $u) {
-        $upLines[] = "        \$this->execute(\"UPDATE entitas_perusahaan SET latitude = {$u['new_lat']}, longitude = {$u['new_lng']}, updated_at = NOW() WHERE id = {$u['id']}\");";
-        $downLines[] = "        \$this->execute(\"UPDATE entitas_perusahaan SET latitude = {$u['old_lat']}, longitude = {$u['old_lng']}, updated_at = NOW() WHERE id = {$u['id']}\");";
+        $sqlNama = str_replace(["\\", "'", '"', '$'], ["\\\\", "\\'", '\\"', '\\$'], $u['nama']);
+        $upLines[] = "        \$this->execute(\"UPDATE entitas_perusahaan SET latitude = {$u['new_lat']}, longitude = {$u['new_lng']}, updated_at = NOW() WHERE id = {$u['id']} AND nama = '{$sqlNama}'\");";
+        $downLines[] = "        \$this->execute(\"UPDATE entitas_perusahaan SET latitude = {$u['old_lat']}, longitude = {$u['old_lng']}, updated_at = NOW() WHERE id = {$u['id']} AND nama = '{$sqlNama}'\");";
     }
 
     $migContent = "<?php\ndeclare(strict_types=1);\n\nuse Phinx\\Migration\\AbstractMigration;\n\nfinal class {$className} extends AbstractMigration\n{\n    public function up(): void\n    {\n"

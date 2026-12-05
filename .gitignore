@@ -5,15 +5,19 @@
 .env
 firebase-credentials.json
 
-# IDE
+# IDE & Duplicate AI Skill Mirrors (.agents/skills is canonical)
 .idea/
 .vscode/
+.claude/
+/agent/
 *.swp
 *.swo
 
-# OS
+# OS & Office temp files
 .DS_Store
 Thumbs.db
+~$*
+*.tmp
 
 # Logs
 /logs/

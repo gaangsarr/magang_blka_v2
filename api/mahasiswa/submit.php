@@ -511,6 +511,63 @@ try {
         $_SESSION['porto_temp_path'], $_SESSION['porto_periode_id']
     );
 
+    // Sinkron balik data diri, tautan berkas & domisili ke profil mahasiswa (non-blocking)
+    try {
+        $pdo = Database::getInstance();
+        $isHttpUrl = static fn($v): bool => is_string($v) && (str_starts_with($v, 'http://') || str_starts_with($v, 'https://'));
+        $stmtSyncProfil = $pdo->prepare("
+            UPDATE mahasiswa
+            SET nama = COALESCE(NULLIF(:nama, ''), nama),
+                needs_nama = CASE WHEN :nama_chk != '' THEN 0 ELSE needs_nama END,
+                jenis_kelamin = COALESCE(NULLIF(:jk, ''), jenis_kelamin),
+                no_hp = COALESCE(NULLIF(:hp, ''), no_hp),
+                ipk = :ipk,
+                jumlah_sks = :sks,
+                transkrip_link = COALESCE(:transkrip_link, transkrip_link),
+                cv_link = COALESCE(:cv_link, cv_link),
+                porto_link = COALESCE(:porto_link, porto_link),
+                linkedin_link = COALESCE(:linkedin_link, linkedin_link),
+                alamat = COALESCE(NULLIF(:alamat, ''), alamat),
+                rt = COALESCE(NULLIF(:rt, ''), rt),
+                rw = COALESCE(NULLIF(:rw, ''), rw),
+                kelurahan = COALESCE(NULLIF(:kelurahan, ''), kelurahan),
+                kecamatan = COALESCE(NULLIF(:kecamatan, ''), kecamatan),
+                kota_kabupaten = COALESCE(NULLIF(:kota_kabupaten, ''), kota_kabupaten),
+                provinsi = COALESCE(NULLIF(:provinsi, ''), provinsi),
+                latitude = COALESCE(:latitude, latitude),
+                longitude = COALESCE(:longitude, longitude),
+                updated_at = NOW()
+            WHERE id = :mid
+        ");
+        $namaClean = trim((string)($body['nama'] ?? ''));
+        $latSync = isset($body['lat']) && $body['lat'] !== '' && is_numeric($body['lat']) ? round((float)$body['lat'], 7) : null;
+        $lngSync = isset($body['lng']) && $body['lng'] !== '' && is_numeric($body['lng']) ? round((float)$body['lng'], 7) : null;
+        $stmtSyncProfil->execute([
+            ':nama'           => $namaClean,
+            ':nama_chk'       => $namaClean,
+            ':jk'             => trim((string)($body['jenis_kelamin'] ?? '')),
+            ':hp'             => trim((string)($body['no_hp'] ?? '')),
+            ':ipk'            => isset($body['ipk']) && $body['ipk'] !== '' ? (float)$body['ipk'] : null,
+            ':sks'            => isset($body['jumlah_sks']) && $body['jumlah_sks'] !== '' ? (int)$body['jumlah_sks'] : null,
+            ':transkrip_link' => $isHttpUrl($transkripPath) ? $transkripPath : null,
+            ':cv_link'        => $isHttpUrl($cvPath) ? $cvPath : null,
+            ':porto_link'     => $isHttpUrl($portoPath) ? $portoPath : null,
+            ':linkedin_link'  => $isHttpUrl($linkedinLink) ? $linkedinLink : null,
+            ':alamat'         => trim((string)($body['alamat_lengkap'] ?? '')),
+            ':rt'             => trim((string)($body['rt'] ?? '')),
+            ':rw'             => trim((string)($body['rw'] ?? '')),
+            ':kelurahan'      => trim((string)($body['kelurahan'] ?? '')),
+            ':kecamatan'      => trim((string)($body['kecamatan'] ?? '')),
+            ':kota_kabupaten' => trim((string)($body['kota_kabupaten'] ?? '')),
+            ':provinsi'       => trim((string)($body['provinsi'] ?? '')),
+            ':latitude'       => $latSync,
+            ':longitude'      => $lngSync,
+            ':mid'            => $mahasiswaId,
+        ]);
+    } catch (\Throwable $e) {
+        error_log('[Submit Mahasiswa] Gagal sinkron balik profil: ' . $e->getMessage());
+    }
+
     // Masukkan bukti pendaftaran ke antrean email & notifikasi in-app
     if ($pendaftaranId > 0) {
         try {

@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             Auth::setMahasiswaSession($mid);
-            header('Location: /daftar.html');
+            header('Location: /dashboard.html');
             exit;
         }
     }
@@ -181,6 +181,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div>
                     <div class="preset-name">Siti Rahmawati</div>
                     <div class="preset-email">siti2112002@itpln.ac.id (NIM: 2112002)</div>
+                </div>
+                <span style="color: #059669; font-weight: 700; font-size: 0.8rem;">Login &rarr;</span>
+            </button>
+
+            <button type="button" class="preset-btn" onclick="selectPreset('gentar202431170@itpln.ac.id', 'GENTAR')">
+                <div>
+                    <div class="preset-name">GENTAR <span style="font-size: 0.7rem; background: #ecfdf5; color: #047857; padding: 2px 6px; border-radius: 4px;">Akun Baru</span></div>
+                    <div class="preset-email">gentar202431170@itpln.ac.id (NIM: 202431170 - Teknik Informatika)</div>
                 </div>
                 <span style="color: #059669; font-weight: 700; font-size: 0.8rem;">Login &rarr;</span>
             </button>

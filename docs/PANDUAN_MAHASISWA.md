@@ -1,312 +1,332 @@
 # Panduan Mahasiswa
 
-## INTERN ITPLN: Sistem Magang Terpadu ITPLN dan PT PLN (Persero)
+## INTERN ITPLN: Portal Magang Terpadu ITPLN dan PT PLN (Persero)
+
+> **Versi Dokumen:** Pembaruan Antarmuka Portal Mahasiswa v2 (Sidebar, Dashboard, Profil & Berkas Otomatis, Direktori Unit PLN, Pusat Notifikasi, dan Halaman Detail Hasil Penuh)
+> **Versi Panduan Daring (Web Docs):** `https://intern.itpln.ac.id/panduanmahasiswa`
 
 ---
 
 ## 1. Tentang Panduan Ini
 
-Panduan ini ditujukan untuk mahasiswa Institut Teknologi PLN (ITPLN) yang akan mendaftar program magang di PT PLN (Persero) melalui portal INTERN ITPLN. Isinya mencakup persiapan syarat dan tautan berkas, cara masuk menggunakan akun kampus, pengisian formulir pendaftaran lima langkah, pemantauan hasil seleksi, hingga langkah lanjutan setelah dinyatakan diterima.
+Panduan ini ditujukan bagi mahasiswa Institut Teknologi PLN (ITPLN) yang akan mengikuti program magang di unit-unit kerja PT PLN (Persero) melalui portal resmi **INTERN ITPLN** (`https://intern.itpln.ac.id`). Dokumen ini telah disesuaikan dengan antarmuka portal mahasiswa terbaru yang dilengkapi **Sidebar Navigasi**, **Dashboard Mahasiswa**, halaman **Profil & Berkas (Auto-Fill 2 Arah + Peta Domisili)**, **Direktori Unit PLN**, **Formulir Pendaftaran 5 Langkah**, halaman **Riwayat & Pengumuman**, serta **Pusat Notifikasi**.
 
-Penanda seperti **[Gambar 1: ...]** adalah tempat tangkapan layar yang akan ditambahkan pada versi cetak atau dokumen Word.
+Setiap penanda **[Gambar X: ...]** pada dokumen ini menunjukkan tempat tangkapan layar (*screenshot*) yang perlu dimasukkan ke dokumen Word. Rekap lengkap daftar tangkapan layar (ukuran, URL halaman, kondisi akun, dan poin yang perlu disorot) tersedia pada **Lampiran: Checklist Tangkapan Layar** di bagian akhir panduan ini.
 
 ---
 
 ## 2. Mengenal INTERN ITPLN
 
-INTERN ITPLN adalah aplikasi web resmi yang dikelola oleh Badan Layanan Karir & Alumni (BLKA) ITPLN untuk mengelola pendaftaran dan seleksi program magang mahasiswa ITPLN di unit-unit kerja PT PLN (Persero) seluruh Indonesia. Aplikasi ini melibatkan beberapa pihak:
+INTERN ITPLN adalah platform web resmi yang dikelola oleh **Badan Layanan Karir & Alumni (BLKA) ITPLN** untuk mengelola pendaftaran, seleksi, dan penempatan magang mahasiswa ITPLN di seluruh unit kerja PT PLN (Persero), Subholding, dan Anak Perusahaan.
 
-| Pihak | Peran di aplikasi |
+| Pihak | Peran di Portal |
 |---|---|
-| Mahasiswa ITPLN (Anda) | Melengkapi profil pendaftaran, melampirkan tautan berkas, memilih unit PLN tujuan, dan memantau hasil seleksi |
-| Admin Unit PLN | Menentukan kuota serta program studi yang dibuka di unitnya dan memverifikasi berkas pendaftar |
-| Admin Program Studi (Prodi) | Memantau jumlah pendaftar, sebaran peminatan, dan status kelulusan mahasiswa di program studinya |
-| Admin BLKA ITPLN | Membuka dan menutup periode magang, mengawasi proses seleksi dan pemindahan, serta membuka pengumuman resmi |
+| **Mahasiswa ITPLN (Anda)** | Melengkapi profil, tautan berkas, dan domisili; menelusuri unit PLN; mendaftar pada periode aktif; memantau notifikasi dan hasil penetapan; serta mengunduh Surat Pengantar Magang (PDF). |
+| **Admin Unit PLN** | Menentukan kuota dan program studi yang dibuka di unitnya serta memverifikasi berkas pendaftar. |
+| **Admin Program Studi (Prodi)** | Memantau jumlah pendaftar, sebaran peminatan, dan status penempatan mahasiswa di program studinya. |
+| **Admin BLKA ITPLN** | Membuka dan menutup periode magang, mengelola pengumuman resmi, memverifikasi pengajuan khusus, serta menerbitkan penetapan akhir. |
 
-Dengan aplikasi ini, seluruh proses pendaftaran hingga terbitnya Surat Pengantar Magang dilakukan di satu portal tanpa harus mengirim berkas lamaran secara manual ke masing-masing unit PLN.
-
-**[Gambar 1: Halaman beranda Portal Mahasiswa INTERN ITPLN]**
+**[Gambar 1: Halaman Beranda Publik INTERN ITPLN (`/login.html`), Tampilan Desktop]**
+*Yang perlu terlihat: Logo INTERN ITPLN, menu navigasi atas (termasuk menu Panduan), tombol utama "Masuk dengan Microsoft (SSO)", dan ilustrasi beranda.*
 
 ---
 
 ## 3. Persyaratan Sebelum Mendaftar
 
-Sebelum membuka formulir pendaftaran, siapkan persyaratan akademik dan tautan dokumen digital agar pengisian formulir berjalan lancar tanpa kehabisan waktu reservasi unit.
+Siapkan syarat akademik dan tautan berkas digital sejak awal. Anda bahkan dapat menyimpannya terlebih dahulu di menu **Profil & Berkas** sebelum periode pendaftaran dibuka agar tidak terburu-buru saat mengejar kuota unit.
 
 ### 3.1 Syarat Umum dan Skema Program
 
-Ketentuan peserta yang berhak mendaftar:
+1. **Mahasiswa Aktif ITPLN:** Terdaftar sebagai mahasiswa aktif ITPLN dan bebas dari sanksi akademik.
+2. **Akun Microsoft Kampus Aktif:** Memiliki email resmi `@itpln.ac.id` yang dapat digunakan untuk login *Single Sign-On* (SSO).
+3. **Kesesuaian Skema Program dan Syarat Angkatan:**
 
-1. **Mahasiswa Aktif ITPLN:** Terdaftar sebagai mahasiswa aktif jenjang S1 ITPLN dan bebas dari sanksi akademik.
-2. **Akun Kampus Aktif:** Memiliki akun Microsoft kampus dengan domain `@itpln.ac.id` yang dapat digunakan untuk masuk melalui Single Sign-On (SSO).
-3. **Kesesuaian Skema Program:**
-
-| Skema Program | Target Semester | Ketentuan Tambahan |
+| Skema Program | Keterangan & Target Umum | Ketentuan Tambahan |
 |---|---|---|
-| **Magang 1 Bulan (Reguler)** | Mahasiswa Semester 5 (periode libur semester 5) | Tidak ada batas minimal IPK dan SKS khusus pada formulir |
-| **Magang 5 Bulan (KRS / Full Semester)** | Mahasiswa Semester 7 | Memenuhi batas minimal IPK (standar **3.00**) dan SKS lulus (standar **110 SKS**) sesuai ketentuan periode aktif |
+| **Magang 1 Bulan** | Kerja praktik / pengenalan operasional lapangan | Tidak ada batas minimal IPK/SKS khusus pada formulir |
+| **Magang 3 Bulan** | Magang reguler industri untuk pendalaman divisi unit PLN | Mengikuti syarat angkatan periode aktif |
+| **Magang 4 Bulan** | Magang lanjutan dengan penugasan proyek terstruktur | Mengikuti syarat angkatan periode aktif |
+| **Magang 5 Bulan (KRS)** | Magang konversi SKS semester penuh | Wajib memenuhi batas minimal **IPK** (standar `3.00`) dan **Jumlah SKS** (standar `110 SKS`) sesuai periode aktif |
 
-> **Catatan:** Pada periode tertentu, BLKA ITPLN juga dapat membuka pilihan **Magang 3 Bulan** atau **Magang 4 Bulan**. Program yang tampil pada formulir Anda mengikuti program yang diaktifkan pada periode tersebut.
+> **Catatan:** Pilihan durasi program dan daftar **Syarat Angkatan** yang tampil pada formulir mengikuti ketentuan masing-masing gelombang yang dibuka oleh BLKA ITPLN.
 
-Selain syarat program, setiap periode juga memiliki aturan **Syarat Angkatan**. Anda hanya dapat mendaftar apabila angkatan Anda termasuk dalam daftar angkatan yang diperbolehkan pada periode tersebut.
+### 3.2 Persiapan Tautan Berkas Publik
 
-### 3.2 Persiapan Tautan Berkas Digital
+Portal INTERN ITPLN **tidak mengunggah file langsung ke server**, melainkan menerima **tautan web publik (URL)** dari Google Drive, Microsoft OneDrive ITPLN, atau layanan cloud lainnya.
 
-Aplikasi INTERN ITPLN **tidak mengunggah file PDF/dokumen langsung ke server**, melainkan menggunakan **tautan web publik (URL)** ke dokumen digital Anda. Simpan berkas berikut di Google Drive, Microsoft OneDrive ITPLN, atau layanan penyimpanan cloud lain sebelum mulai mengisi formulir:
-
-| Berkas | Sifat | Keterangan dan Format Tautan |
+| Berkas | Sifat | Ketentuan & Contoh Format |
 |---|---|---|
-| **Transkrip Nilai Akademik** | Wajib (sesuai periode) | Tautan Google Drive / OneDrive / cloud publik yang diawali `https://` |
-| **Profil LinkedIn** | Wajib (sesuai periode) | Tautan profil aktif (`https://www.linkedin.com/in/username`), berstatus publik, dan mencantumkan riwayat pendidikan terkini |
-| **Curriculum Vitae (CV)** | Wajib jika diaktifkan periode | Tautan Google Drive / OneDrive / cloud publik yang memuat profil singkat dan kontak aktif Anda |
-| **Portofolio** | Wajib jika diaktifkan periode | Tautan Google Drive, GitHub, Behance, atau situs web portofolio pribadi Anda |
+| **Transkrip Nilai Akademik** | Wajib (sesuai periode) | File PDF di Google Drive / OneDrive ITPLN (`https://drive.google.com/...`) |
+| **Curriculum Vitae (CV)** | Wajib (sesuai periode) | File PDF rapi memuat profil singkat dan kontak aktif (`https://drive.google.com/...`) |
+| **Profil LinkedIn** | Wajib (sesuai periode) | Tautan profil publik langsung (`https://www.linkedin.com/in/username`), bukan halaman beranda feed |
+| **Portofolio** | Opsional di Profil (atau sesuai syarat periode) | Tautan Google Drive, GitHub, Behance, atau website portofolio pribadi |
 
-> **Penting:** Untuk seluruh tautan Google Drive atau OneDrive, atur hak akses berbagi menjadi **"Siapa saja yang memiliki tautan (Anyone with the link)"** sebagai pelihat (*Viewer*). Tautan yang terkunci (*Restricted*) tidak dapat dibuka oleh Admin Unit PLN dan berisiko menyebabkan pengajuan Anda ditolak.
+**Cara Mengatur Hak Akses Publik di Google Drive:**
+1. Unggah file Transkrip Nilai dan CV dalam format **PDF** (disarankan penamaan rapi, misalnya `CV_202431170_NamaAnda.pdf`).
+2. Klik kanan file, lalu pilih **Bagikan (Share)**.
+3. Pada bagian *Akses Umum*, ubah dari **Dibatasi (Restricted)** menjadi **Siapa saja yang memiliki tautan (Anyone with the link)** dengan peran **Pelihat (Viewer)**.
+4. Klik **Salin link (Copy link)**.
+
+> **Penting:** Berkas yang masih berstatus *Dibatasi (Restricted)* tidak dapat dibuka oleh verifikator unit PLN dan berisiko menyebabkan pengajuan Anda ditolak.
+
+**[Gambar 2: Contoh Pengaturan Akses Publik "Anyone with the link - Viewer" di Google Drive / OneDrive]**
+*Yang perlu terlihat: Dialog Share Google Drive yang menampilkan opsi "Anyone with the link" dan peran "Viewer" sudah dipilih.*
 
 ---
 
-## 4. Akses Portal dan Login (SSO Microsoft)
+## 4. Login dan Navigasi Portal Mahasiswa Terbaru
 
-Mahasiswa tidak perlu membuat akun baru secara manual. Akun mahasiswa langsung terhubung dengan akun Microsoft kampus ITPLN.
+### 4.1 Cara Masuk dengan Akun Microsoft (SSO)
 
-### 4.1 Cara Login
+1. Buka browser versi terbaru (Chrome, Edge, Safari, atau Firefox) melalui laptop maupun ponsel.
+2. Akses **https://intern.itpln.ac.id**.
+3. Klik tombol **Masuk dengan Microsoft (SSO)**.
+4. Masuk menggunakan email kampus `@itpln.ac.id` yang memuat NIM Anda (contoh: `nama202431170@itpln.ac.id`) beserta kata sandinya.
+5. Selesaikan verifikasi dua langkah (*Microsoft Authenticator* / OTP) bila aktif.
+6. Setelah berhasil masuk, Anda otomatis diarahkan ke halaman **Dashboard Mahasiswa** (`/dashboard.html`). Jika nama akun Microsoft belum terbaca otomatis, sistem akan mengarahkan Anda ke halaman **Profil & Berkas** untuk melengkapi Nama Lengkap terlebih dahulu.
 
-1. Buka browser versi terbaru (Google Chrome, Microsoft Edge, atau Mozilla Firefox) di laptop maupun ponsel.
-2. Kunjungi alamat **https://intern.itpln.ac.id/login.html**
-3. Klik tombol **Masuk dengan Microsoft (@itpln.ac.id)** di pojok kanan atas atau pada tombol utama beranda.
-4. Anda akan diarahkan ke halaman login Microsoft. Masukkan alamat email `@itpln.ac.id` beserta kata sandinya.
-5. Selesaikan verifikasi dua langkah (*Authenticator* / OTP) jika diaktifkan pada akun kampus Anda.
-6. Setelah berhasil, Anda kembali ke portal dengan nama dan profil akademik yang sudah terisi otomatis.
+### 4.2 Mengenal Sidebar dan Topbar Portal (Desktop & Ponsel)
 
-**[Gambar 2: Halaman login dengan tombol Masuk dengan Microsoft (@itpln.ac.id)]**
+Portal terbaru menggunakan **Sidebar Navigasi di sebelah kiri** pada layar desktop, serta tombol **Menu** (*slide-out drawer*) dan ikon **Notifikasi** di sisi kiri Topbar pada layar ponsel/tablet:
 
-### 4.2 Mengenal Tampilan Beranda dan Dokumen Pedoman
-
-Di bagian atas layar terdapat bilah navigasi dengan tiga menu utama dan kartu profil:
-
-| Menu / Elemen | Fungsi |
-|---|---|
-| **Beranda** | Menampilkan informasi syarat kualifikasi, dokumen pedoman, dan pertanyaan yang sering diajukan (FAQ) |
-| **Pendaftaran** | Membuka formulir pendaftaran magang 5 langkah |
-| **Riwayat & Pengumuman** | Melihat daftar pengajuan magang Anda, status seleksi, alasan penolakan, Surat Pengantar PDF, dan kontak PIC PLN |
-| **Menu Profil (kanan atas)** | Menampilkan Nama, NIM, Jurusan, Angkatan, Email kampus, serta tombol **Keluar** |
-
-Sebelum mendaftar, gulir beranda ke bagian **Pedoman & Ketentuan Magang** untuk membaca dan mengunduh dua dokumen resmi yang disediakan BLKA:
-
-1. **Buku Pedoman Magang (PDF):** Berisi aturan resmi alur pendaftaran, hak dan kewajiban peserta, tata tertib, dan kriteria evaluasi magang di PT PLN (Persero).
-2. **Buku Catatan / Log Book (Word):** Berisi format resmi pencatatan aktivitas harian, rencana kerja mingguan, lembar bimbingan mentor lapangan, dan rekap kehadiran.
-
-**[Gambar 3: Bilah navigasi atas dan bagian Pedoman & Ketentuan Magang pada Beranda]**
-
----
-
-## 5. Istilah yang Perlu Anda Ketahui
-
-### 5.1 Periode dan Statusnya
-
-**Periode** adalah satu gelombang program magang yang dibuka oleh BLKA ITPLN. Setiap periode memiliki tiga status:
-
-| Status Periode | Artinya | Yang dapat Anda lakukan |
+| Menu Sidebar | Fungsi Utama | Badge Otomatis di Sidebar |
 |---|---|---|
-| **Persiapan** | Admin Unit PLN sedang menyusun kuota dan prodi unitnya | Pendaftaran belum dibuka; tombol Pendaftaran menampilkan pemberitahuan pendaftaran ditutup |
-| **Dibuka** | Pendaftaran mahasiswa aktif berjalan | Mengisi formulir pendaftaran, memilih unit PLN, dan mengirim pengajuan (serta daftar ulang jika ditolak) |
-| **Ditutup** | Batas waktu pendaftaran berakhir | Menunggu proses seleksi Admin Unit PLN / BLKA selesai hingga pengumuman dibuka |
+| **Dashboard** | Ringkasan status pendaftaran, progres kesiapan profil, 3 notifikasi terbaru, serta unduhan Pedoman & Log Book. | - |
+| **Profil & Berkas** | Menyimpan data diri, akademik, tautan berkas, dan peta domisili untuk pengisian otomatis (*auto-fill*) ke Pendaftaran. | - |
+| **Unit PLN** | Menelusuri direktori seluruh kantor dan unit PLN se-Indonesia beserta status penerimaan periode aktif. | - |
+| **Pendaftaran** | Formulir 5 langkah untuk memilih program, memverifikasi data & domisili, memilih unit, dan mengirim pengajuan. | Muncul badge **`Buka`** (hijau) jika periode sedang dibuka & belum mendaftar, atau **`Ulang`** (kuning) jika berhak daftar ulang. |
+| **Riwayat & Pengumuman** | Melihat daftar seluruh pendaftaran lintas periode, halaman hasil penetapan penuh, kontak PIC, dan unduh Surat Pengantar PDF. | Muncul badge **`Hasil`** (biru teal) jika pengumuman penetapan sudah dibuka, atau **`Info`** (merah) jika ada penolakan aktif. |
+| **Notifikasi** | Kotak masuk pengumuman resmi BLKA dan pembaruan status otomatis. | Muncul badge **angka merah** jumlah notifikasi yang belum dibaca. |
+| **Panduan Mahasiswa** | Membuka dokumentasi panduan interaktif versi web (`/panduanmahasiswa`) dengan fitur pencarian cepat (`Ctrl + K`). | - |
 
-### 5.2 Istilah Penting Lainnya
+**[Gambar 3: Tampilan Dashboard Mahasiswa pada Desktop (`/dashboard.html`), Kondisi Periode Dibuka]**
+*Yang perlu terlihat: Sidebar kiri lengkap (termasuk badge `Buka` pada Pendaftaran dan angka merah pada Notifikasi), Stepper 4 Tahap di atas, Kartu Status Utama (Hero) dengan tombol "Mulai Pendaftaran", kartu Kesiapan Profil & Berkas, Notifikasi Terbaru, serta kartu Panduan & Log Book.*
 
-| Istilah | Arti |
-|---|---|
-| **Program Studi (Prodi)** | Jurusan Anda di ITPLN yang terdeteksi otomatis dari akun SSO. Hanya unit PLN yang membuka kuota untuk prodi Anda yang bisa dipilih |
-| **Peminatan** | Bidang keahlian atau pekerjaan yang relevan dengan magang Anda (maksimal memilih **3 bidang**). Peminatan memengaruhi skor kecocokan rekomendasi unit PLN |
-| **Reservasi Kuota Sementara** | Penahanan sementara 1 slot kuota unit PLN yang Anda pilih saat berpindah ke halaman Resume agar kuota tersebut tidak diambil pendaftar lain sebelum Anda menekan kirim (batas standar **10 menit** sesuai pengaturan sistem) |
-| **Pengumuman Resmi** | Waktu ketika Admin BLKA memublikasikan hasil penetapan kelulusan (Diterima / Dipindahkan) kepada seluruh peserta |
-| **Daftar Ulang** | Kesempatan mendaftar kembali ke unit PLN lain bagi mahasiswa yang pengajuannya berstatus **Ditolak**, selama periode pendaftaran masih berstatus **Dibuka** |
+**[Gambar 4: Tampilan Portal Mahasiswa pada Ponsel (Mobile `375px`), Topbar & Drawer Menu]**
+*Yang perlu terlihat: Dua potongan berdampingan (a) tampilan Dashboard di HP dengan susunan Topbar `[Menu] [Lonceng] ... [Logo INTERN ITPLN]`, Hero Status di paling atas, dan Stepper 1 baris ringkas; (b) Sidebar Drawer yang terbuka saat tombol Menu diklik.*
 
 ---
 
-## 6. Alur Pendaftaran Magang (5 Langkah)
+## 5. Mengenal Kondisi Dashboard Mahasiswa
 
-Klik menu **Pendaftaran** pada bilah navigasi (atau tombol mulai mendaftar di Beranda) untuk masuk ke halaman formulir.
+Tampilan **Dashboard** otomatis menyesuaikan status periode agar Anda tidak bingung membaca tahap yang sedang berjalan:
 
-> **Catatan Draf Otomatis:** Selama mengisi formulir, isian Anda tersimpan otomatis di peramban dan akun Anda. Jika sesi login habis di tengah pengisian, akan muncul jendela **Sesi Login Berakhir** dengan tombol **Login Kembali & Lanjutkan Formulir** agar Anda dapat masuk ulang tanpa kehilangan data yang sudah diketik.
+1. **Saat Periode Pendaftaran Dibuka (dan Angkatan Memenuhi Syarat):**
+   - Tampil **Stepper 4 Tahap** (*1. Profil & Berkas -> 2. Pendaftaran Unit -> 3. Verifikasi & Seleksi -> 4. Penetapan & Surat*).
+   - Kartu Status Utama menampilkan batas akhir pendaftaran dan tombol langsung **Mulai Pendaftaran**.
+   - Jika Anda masih memiliki **reservasi slot sementara** yang belum diselesaikan, akan muncul banner pengingat kuning di paling atas dengan tombol **Lanjutkan Finalisasi**.
+2. **Saat Periode Sudah Ditutup & Menunggu Pengumuman:**
+   - Stepper 4 Tahap otomatis disembunyikan agar tampilan tetap bersih.
+   - Kartu Status Utama menampilkan badge **`Tahap Pengumuman (Menunggu Hasil)`** beserta nama periode dan unit yang Anda daftari, ditambah tombol **Lihat Status Pendaftaran**.
+3. **Saat Pengumuman Resmi Dibuka (Diterima / Dipindahkan):**
+   - Kartu Status Utama menampilkan unit penempatan resmi Anda dengan tombol langsung **Lihat Hasil & Unduh Surat**.
+4. **Saat Belum Ada Periode Aktif:**
+   - Dashboard tampil bersih mengajak Anda melengkapi **Profil & Berkas** serta menelusuri **Unit PLN** sambil menunggu gelombang berikutnya.
 
-Jika saat ini periode belum berstatus **Dibuka**, halaman akan menampilkan kotak pemberitahuan **Pendaftaran Sedang Ditutup** beserta tombol menuju Beranda atau Riwayat. Jika periode sudah dibuka, ikuti 5 langkah berikut secara berurutan.
+---
 
-### 6.1 Langkah 1: Program
+## 6. Menyiapkan Profil, Berkas & Lokasi Domisili (Auto-Fill)
 
-Di langkah ini tampil tabel **Daftar Program & Syarat Angkatan** dengan kolom Pilih, Nama Periode, Program Magang, Syarat Angkatan, dan Status Anda.
+Sebelum mendaftar, buka menu **Profil & Berkas** (`/profil.html`). Seluruh data yang Anda simpan di halaman ini **langsung terisi otomatis** di Step 2 (Data Diri & Berkas) dan Step 3 (Lokasi Domisili) halaman Pendaftaran.
 
-1. Periksa pesan status Anda. Apabila angkatan Anda tidak termasuk dalam **Syarat Angkatan** periode berjalan, kotak peringatan akan muncul di bagian atas dan tombol lanjut tidak dapat digunakan.
-2. Jika Anda sebelumnya berstatus **Ditolak** pada periode aktif yang sama, pemberitahuan pendaftaran ulang akan muncul di atas tabel.
-3. Pilih salah satu program magang yang tersedia dengan menekan tombol radio di kolom **Pilih**.
-4. Klik **Lanjut ke Data Diri**.
+### 6.1 Kartu 1: Data Diri & Akademik
 
-**[Gambar 4: Langkah 1, pemilihan program magang dan cek syarat angkatan]**
+1. **Blok Identitas SSO:** NIM, Angkatan, Program Studi, dan Email Kampus tampil otomatis dari akun Microsoft ITPLN.
+2. **Nama Lengkap:** Pastikan sesuai KTM / KRS resmi.
+3. **Jenis Kelamin & No. HP / WhatsApp:** Isi nomor WhatsApp aktif (hanya angka, 10–14 digit, diawali `08` atau `628`).
+4. **IPK Terakhir & Jumlah SKS:**
+   - IPK dibatasi otomatis pada rentang `0.00` hingga `4.00` (input di atas 4 otomatis disesuaikan ke `4.00`, nilai negatif disesuaikan ke `0`).
+   - Jumlah SKS dibatasi pada rentang `0` hingga `150` SKS (tidak dapat bernilai negatif).
 
-### 6.2 Langkah 2: Data Diri dan Tautan Berkas
+### 6.2 Kartu 2: Tautan Berkas
 
-Sebagian data identitas otomatis terisi dari akun kampus dan tidak dapat diubah langsung (`NIM`, `Jurusan`, `Angkatan`, dan `Email`). Lengkapi kolom lainnya:
+1. Tempelkan tautan publik **Transkrip Nilai**, **Curriculum Vitae (CV)**, dan **Profil LinkedIn** pada kolom masing-masing.
+2. Kolom **Portofolio** bersifat **opsional** di halaman Profil dan tidak menghalangi kesiapan profil Anda mencapai `100%`.
+3. Klik tombol **Uji** di sebelah kanan setiap kolom untuk membuka tautan di tab baru dan memastikan berkas benar-benar dapat diakses tanpa permintaan izin.
 
-1. Periksa dan sesuaikan **Nama Lengkap**.
-2. Pilih **Jenis Kelamin** (`Laki-Laki` atau `Perempuan`).
-3. Isi **No. Handphone / WhatsApp** yang aktif. Wajib hanya berupa angka **10 hingga 14 digit** dan diawali `08` (contoh: `081234567890`) atau `628`.
-4. Isi **IPK Terakhir** (skala `0.00` hingga `4.00`) dan **Jumlah SKS yang Sudah Ditempuh** (`0` hingga `150` SKS).
-   - Jika Anda memilih program **Magang 5 Bulan (KRS)** pada Langkah 1, sistem langsung memeriksa apakah IPK dan jumlah SKS Anda memenuhi batas minimal yang ditetapkan periode.
-5. Tempelkan tautan berkas publik sesuai kolom yang tampil pada periode aktif:
-   - **Tautan Transkrip Nilai Akademik**
-   - **Tautan Curriculum Vitae (CV)** (tampil jika diaktifkan periode)
-   - **Tautan Portofolio** (tampil jika diaktifkan periode)
-   - **Tautan Profil LinkedIn** (wajib mengarah ke domain `linkedin.com/...`)
-6. Pada bagian **Peminatan**, centang bidang peminatan yang paling sesuai dengan minat dan latar belakang Anda. Anda dapat memilih **maksimal 3 bidang peminatan**.
-7. Klik **Lanjut ke Domisili**.
+**[Gambar 5: Halaman Profil & Berkas Bagian 1 & 2 (`/profil.html`), Identitas SSO, Data Akademik, dan Tautan Berkas dengan Tombol Uji]**
+*Yang perlu terlihat: Bar progres Kelengkapan Profil di atas, strip identitas SSO (NIM, Angkatan, Prodi, Email), field IPK & SKS, serta 4 kolom tautan berkas dengan tombol "Uji" di samping kanan masing-masing kolom.*
 
-**[Gambar 5: Langkah 2, pengisian data akademik, tautan berkas publik, dan peminatan]**
+### 6.3 Kartu 3: Lokasi & Alamat Domisili
 
-### 6.3 Langkah 3: Lokasi Domisili (Peta)
+1. Ketik nama jalan dan kelurahan tempat tinggal Anda pada kolom **Cari Lokasi** (contoh: `Jl. Haji Selong, Duri Kosambi`), lalu klik **Cari** atau tekan **Enter**.
+2. Klik atau geser penanda (pin) pada peta hingga berada tepat di lokasi tempat tinggal Anda saat ini. Kolom **Latitude** dan **Longitude** akan terisi otomatis.
+3. Lengkapi **Alamat Lengkap**, **RT**, **RW** (angka saja), serta pilih berurutan **Provinsi -> Kota/Kabupaten -> Kecamatan -> Kelurahan**.
+4. Klik tombol **Simpan Profil** di bagian bawah halaman.
 
-Data domisili dipakai sistem untuk menghitung jarak antara tempat tinggal Anda dengan kantor unit PLN tujuan, serta sebagai acuan Admin PLN jika perlu mempertimbangkan penempatan unit terdekat.
+> **Sinkronisasi 2 Arah & Aman bagi Riwayat Lama:** Memperbarui halaman Profil **tidak akan mengubah** arsip pendaftaran periode lama yang sudah pernah dikirim. Sebaliknya, jika Anda mengubah data saat mengisi formulir Pendaftaran, data terbaru akan ikut tersimpan ke Profil setelah pendaftaran berhasil dikirim.
 
-1. Gunakan kolom **Cari Lokasi (Opsional)** dengan mengetik nama jalan dan daerah secara spesifik (contoh: `Jalan Haji Selong, Duri Kosambi`), lalu tekan **Enter** atau klik **Cari**.
-2. Geser atau klik langsung titik pada peta untuk memastikan posisi penanda sudah tepat di lokasi tempat tinggal Anda saat ini. Kolom **Latitude** dan **Longitude** akan terisi otomatis.
-3. Lengkapi **Alamat Lengkap** beserta nomor **RT** dan **RW** (hanya angka).
-4. Pilih wilayah administratif secara berurutan dari dropdown **Provinsi**, **Kota/Kabupaten**, **Kecamatan**, hingga **Kelurahan**.
-5. Klik **Lanjut ke Unit**.
+**[Gambar 6: Halaman Profil & Berkas Bagian 3 (`/profil.html`), Peta Interaktif Domisili, Koordinat, Alamat, dan Dropdown Wilayah]**
+*Yang perlu terlihat: Kolom pencarian lokasi, peta Leaflet dengan pin biru terpasang, koordinat Latitude & Longitude terisi, alamat/RT/RW, dropdown wilayah Provinsi-Kelurahan, dan tombol "Simpan Profil".*
 
-**[Gambar 6: Langkah 3, penentuan titik peta dan alamat domisili]**
+---
 
-### 6.4 Langkah 4: Pemilihan Unit Magang
+## 7. Menelusuri Direktori Unit PLN
 
-Di halaman ini tampil daftar seluruh unit kerja PT PLN (Persero) pada periode aktif beserta status kuota dan jaraknya dari titik domisili Anda.
+Buka menu **Unit PLN** (`/unit.html`) kapan saja (baik saat periode sedang dibuka maupun ditutup) untuk melihat daftar seluruh kantor dan unit pelaksana PT PLN (Persero) di Indonesia.
 
-Gunakan kotak pencarian **Cari nama unit atau alamat...** untuk menemukan unit tertentu. Tabel menampilkan kolom:
+- Gunakan kotak **Cari Kantor / Alamat** untuk mencari berdasarkan nama unit, singkatan, atau kota.
+- Gunakan filter **Wilayah Kerja / Unit Induk** (UID, UIW, UIP, Subholding, Anak Perusahaan) dan **Jenis Hierarki** (Holding, Unit Induk, Unit Pelaksana, Unit Layanan).
+- Saat ada periode aktif, kolom **Status Periode** menampilkan status umum unit (*Membuka Magang*, *Kuota Penuh*, atau *Tidak Menerima*).
 
-- **Unit Magang:** Nama unit PLN beserta Unit Induk dan alamat kantor.
-- **Jarak:** Perkiraan jarak dalam kilometer (km) dari titik domisili Anda.
-- **Peminatan:** Jumlah kecocokan bidang peminatan Anda dengan kebutuhan unit.
-- **Kuota Tersisa:** Sisa slot yang tersedia dibandingkan total kuota efektif untuk prodi Anda.
-- **Aksi:** Tombol status untuk tiap unit.
+**[Gambar 7: Halaman Direktori Unit PLN (`/unit.html`) dengan Filter Wilayah Kerja dan Status Periode]**
+*Yang perlu terlihat: Banner info periode aktif di atas, baris filter pencarian + Wilayah Kerja + Hierarki + Status Periode, dan tabel daftar unit PLN beserta badge status.*
 
-Arti tombol pada kolom **Aksi**:
+---
+
+## 8. Alur Pendaftaran Magang (5 Langkah)
+
+Klik menu **Pendaftaran** (`/daftar.html`) pada Sidebar. Selama mengisi formulir, seluruh isian Anda tersimpan otomatis sebagai **draf lintas perangkat** (browser dan akun). Apabila sesi login berakhir di tengah pengisian, klik **Login Kembali & Lanjutkan Formulir** agar data tidak hilang.
+
+### 8.1 Langkah 1: Program
+
+1. Periksa tabel **Daftar Program & Syarat Angkatan**. Pastikan status Anda bertanda **Memenuhi Syarat**.
+2. Pilih satu program magang yang tersedia melalui tombol radio di kolom **Pilih**.
+3. Klik **Lanjut**.
+
+**[Gambar 8: Formulir Pendaftaran Langkah 1 (`/daftar.html`), Pilihan Program Magang & Status Kelayakan Angkatan]**
+*Yang perlu terlihat: Stepper 5 langkah di atas (Langkah 1 aktif), tabel daftar program magang, badge "Memenuhi Syarat", dan tombol Lanjut.*
+
+### 8.2 Langkah 2: Data Diri & Tautan Berkas
+
+1. Jika Anda sudah mengisi menu **Profil & Berkas**, seluruh kolom biodata dan tautan berkas **otomatis terisi** disertai pemberitahuan hijau di bagian atas Step 2. Anda tetap dapat mengecek atau menyesuaikannya bila perlu.
+2. Pada bagian **Peminatan**, centang **maksimal 3 bidang peminatan** yang paling sesuai dengan keahlian Anda (peminatan membantu menyusun rekomendasi unit PLN di Langkah 4).
+3. Klik **Lanjut**.
+
+**[Gambar 9: Formulir Pendaftaran Langkah 2 (`/daftar.html`), Notifikasi Auto-Fill dari Profil, Berkas, dan Pilihan Peminatan]**
+*Yang perlu terlihat: Kotak informasi hijau "Data diri dan tautan berkas yang tersimpan di Profil & Berkas telah diisi otomatis", kolom tautan berkas yang sudah terisi, dan checklist Peminatan (maks. 3).*
+
+### 8.3 Langkah 3: Lokasi Domisili (Peta)
+
+1. Apabila domisili sudah disimpan di halaman Profil, pin peta, koordinat, alamat, RT/RW, dan dropdown wilayah akan **otomatis terisi** beserta pemberitahuan hijau di atas peta.
+2. Periksa kembali posisi pin pada peta atau sesuaikan bila alamat tinggal Anda berubah.
+3. Klik **Cari Unit Pelaksana**.
+
+### 8.4 Langkah 4: Pemilihan Unit Magang
+
+Halaman ini menampilkan daftar unit PLN yang dibuka pada periode aktif beserta **Estimasi Jarak** (garis lurus dari titik domisili ke kantor unit), kecocokan **Peminatan**, dan **Kuota Tersisa** untuk prodi Anda.
+
+- Gunakan kotak pencarian dan dropdown **Semua Wilayah Kerja / Unit Induk** untuk mempersempit pilihan.
+- Arti tombol pada kolom **Aksi**:
 
 | Label Tombol | Arti |
 |---|---|
-| **Pilih** (aktif) | Unit membuka kuota untuk prodi Anda dan masih tersedia |
-| **Penuh** (nonaktif) | Kuota unit atau jatah kuota prodi Anda di unit tersebut sudah habis atau sedang direservasi peserta lain |
-| **Prodi Tidak Sesuai** (nonaktif) | Unit PLN tersebut tidak membuka formasi untuk Program Studi Anda pada periode ini |
-| **Ditolak** (nonaktif) | Unit tersebut pernah menolak pendaftaran Anda pada periode ini, sehingga tidak dapat dipilih lagi |
+| **Pilih** | Unit membuka kuota untuk program studi Anda dan slot masih tersedia. |
+| **Penuh** | Kuota unit atau jatah prodi Anda sudah penuh atau sedang ditahan pendaftar lain. |
+| **Ajukan** *(bila tersedia)* | Opsi khusus apabila unit penuh namun Anda **sudah memperoleh konfirmasi penerimaan langsung dari PIC unit terkait** (wajib melampirkan data PIC untuk diverifikasi). |
+| **Prodi Tidak Sesuai** | Unit tidak membuka formasi untuk program studi Anda pada periode ini. |
+| **Ditolak** | Unit pernah menolak pengajuan Anda pada periode ini sehingga tidak dapat dipilih kembali. |
 
-Langkah memilih unit:
+1. Klik tombol **Pilih** pada unit yang Anda tuju, lalu klik **Ya, Lanjutkan** pada konfirmasi.
+2. Sistem menahan sementara 1 slot kuota atas nama Anda dan langsung membawa Anda ke Langkah 5.
 
-1. Tentukan satu unit PLN yang sesuai dengan prodi, peminatan, dan domisili Anda.
-2. Klik tombol **Pilih** pada baris unit tersebut.
-3. Pada jendela konfirmasi yang muncul, klik **Ya, Lanjutkan**.
-4. Sistem akan menahan sementara 1 kuota di unit tersebut untuk Anda dan langsung membawa Anda ke Langkah 5.
+**[Gambar 10: Formulir Pendaftaran Langkah 4 (`/daftar.html`), Daftar Unit Magang, Filter Wilayah, Estimasi Jarak, dan Sisa Kuota]**
+*Yang perlu terlihat: Kolom pencarian + dropdown filter Wilayah Kerja, tabel daftar unit dengan kolom Estimasi Jarak (`~X km`), Peminatan, Kuota Tersisa, dan tombol Pilih.*
 
-**[Gambar 7: Langkah 4, tabel daftar unit PLN beserta jarak, kecocokan peminatan, dan sisa kuota]**
+### 8.5 Langkah 5: Resume & Kirim Pendaftaran
 
-### 6.5 Langkah 5: Resume dan Kirim Pendaftaran
+Perhatikan kotak kuning **Batas Waktu Konfirmasi** yang menampilkan timer hitung mundur reservasi unit Anda (misalnya `10:00`).
 
-Pada langkah terakhir ini, perhatikan kotak peringatan **Batas Waktu Konfirmasi** di bagian atas yang menampilkan hitung mundur sisa waktu reservasi unit Anda (misalnya `10:00`).
+1. Tinjau kembali seluruh ringkasan: Unit Pelaksana, Program, Biodata, Alamat Domisili, dan seluruh tautan berkas.
+2. Jika ingin mengubah data atau mengganti unit, klik **Sebelumnya**. *(Catatan: kembali dari halaman Resume akan melepas reservasi sementara slot unit tersebut.)*
+3. Klik **Kirim Pendaftaran** sebelum timer habis (`00:00`).
+4. Setelah berhasil terkirim, Anda akan menerima bukti pendaftaran melalui email kampus `@itpln.ac.id` serta notifikasi in-app, lalu diarahkan ke halaman **Riwayat & Pengumuman**.
 
-1. Periksa kembali seluruh ringkasan data yang tampil:
-   - **Unit Pelaksana Dipilih**
-   - **Program** dan nama periode
-   - **Nama**, **NIM**, **No HP**
-   - **Alamat Lengkap**
-   - Seluruh **tautan dokumen** (klik tautan pada ringkasan bila ingin memastikan tautan dapat dibuka publik)
-2. Jika masih ada data yang salah atau ingin mengganti unit, klik **Sebelumnya**.
-   - **Catatan:** Menekan **Sebelumnya** dari halaman Resume kembali ke Langkah 4 akan **membatalkan reservasi sementara** dan mengembalikan kuota ke unit tersebut.
-3. Pastikan Anda menekan **Kirim Pendaftaran** sebelum hitung mundur mencapai `00:00`. Jika waktu habis sebelum dikirim, reservasi otomatis kadaluarsa, kuota dikembalikan, dan Anda harus memilih ulang unit dari Langkah 4.
-4. Setelah pendaftaran berhasil dikirim, Anda akan diarahkan otomatis ke halaman **Riwayat & Pengumuman**.
-
-**[Gambar 8: Langkah 5, halaman Resume dengan timer hitung mundur reservasi unit]**
+**[Gambar 11: Formulir Pendaftaran Langkah 5 (`/daftar.html`), Halaman Resume dengan Timer Reservasi dan Tombol Kirim Pendaftaran]**
+*Yang perlu terlihat: Kotak peringatan kuning hitung mundur sisa waktu reservasi, ringkasan unit & data diri, serta tombol hijau "Kirim Pendaftaran".*
 
 ---
 
-## 7. Memantau Status dan Hasil Pengumuman
+## 9. Memantau Riwayat, Hasil Pengumuman & Surat Pengantar
 
-Buka menu **Riwayat & Pengumuman** di bilah navigasi untuk memantau perkembangan pendaftaran Anda kapan saja.
+Buka menu **Riwayat & Pengumuman** (`/status.html`). Tabel menampilkan seluruh riwayat gelombang pendaftaran yang pernah Anda ikuti.
 
-### 7.1 Tabel Riwayat Pendaftaran
+### 9.1 Halaman Detail Hasil Penuh (Lihat Hasil)
 
-Tabel menampilkan daftar pendaftaran yang pernah Anda ajukan di seluruh periode dengan kolom:
-- **Periode Magang**
-- **Program**
-- **Tanggal Daftar**
-- **Unit Penempatan**
-- **Status Seleksi**
-- **Aksi** (tombol untuk melihat detail)
+Klik tombol **Lihat Hasil** pada salah satu baris periode untuk membuka **halaman detail hasil secara penuh** (bukan lagi jendela popup kecil). Anda dapat kembali ke daftar riwayat kapan saja melalui tombol **Kembali ke Daftar Riwayat** atau tombol *Back* browser.
 
-**[Gambar 9: Halaman Riwayat Pendaftaran dan Pengumuman]**
-
-### 7.2 Memahami Status Seleksi pada Jendela Detail
-
-Klik tombol pada kolom **Aksi** untuk membuka jendela rincian hasil seleksi. Penampilan status berbeda tergantung pada keputusan verifikator dan apakah **Pengumuman Resmi** sudah dibuka oleh BLKA:
-
-| Status yang Tampil | Kondisi | Keterangan |
-|---|---|---|
-| **Dalam Proses Peninjauan & Seleksi** | Pengajuan masih diperiksa Admin PLN/BLKA, atau keputusan sudah masuk tetapi pengumuman resmi belum dibuka BLKA | Tunggu hingga jadwal pengumuman dibuka oleh BLKA |
-| **Selamat! Pengajuan Magang Anda Diterima** | Anda diterima pada unit pilihan dan pengumuman resmi sudah dibuka | Tombol **Unduh Surat Pengantar (PDF)** dan informasi **PIC Narahubung** akan tampil di dalam jendela detail |
-| **Ditetapkan (Dipindahkan ke Unit Lain)** | Admin PLN atau BLKA mengalihkan penempatan Anda ke unit PLN lain yang lebih sesuai, dan pengumuman resmi sudah dibuka | Nama unit awal Anda ditampilkan tercoret di samping unit penempatan akhir. Tombol **Unduh Surat Pengantar (PDF)** dan informasi **PIC Narahubung** unit tujuan akhir ikut tersedia |
-| **Pengajuan Ditolak** | Admin Unit PLN atau BLKA menolak pendaftaran Anda | Langsung tampil **seketika** tanpa menunggu pengumuman dibuka, disertai **Alasan Penolakan** dan email pemberitahuan otomatis ke inbox `@itpln.ac.id` |
-
-**[Gambar 10: Jendela detail pengumuman dengan tombol Unduh Surat Pengantar (PDF) dan informasi PIC Narahubung]**
-
-### 7.3 Jika Pengajuan Ditolak: Cara Daftar Ulang
-
-Penolakan tidak menutup kesempatan Anda selama periode pendaftaran masih aktif:
-
-1. Buka jendela detail pendaftaran yang berstatus **Pengajuan Ditolak** untuk membaca **Alasan Penolakan** dari verifikator. Perbaiki penyebab penolakan terlebih dahulu (misalnya membuka izin akses publik Google Drive atau memperbarui CV/Transkrip).
-2. Jika periode masih berstatus **Dibuka**, di bawah alasan penolakan akan tampil tombol **Pilih Unit Lain & Daftar Ulang**.
-3. Klik tombol tersebut untuk kembali ke halaman `/daftar.html`.
-4. Pilih unit PLN lain yang kuotanya masih tersedia dan sesuai dengan prodi Anda. Unit yang sebelumnya menolak Anda akan terkunci dengan keterangan **Ditolak** sehingga Anda tidak salah memilih unit yang sama.
-
-> **Penting:** Jika pendaftaran Anda ditolak dan batas waktu penutupan periode sudah lewat, Anda tidak lagi dapat mendaftar ulang pada periode tersebut. Pantau email Outlook `@itpln.ac.id` dan halaman Riwayat secara berkala setelah mendaftar.
-
----
-
-## 8. Langkah Wajib Setelah Dinyatakan Diterima
-
-Apabila status Anda telah diumumkan sebagai **Diterima** atau **Ditetapkan (Dipindahkan ke Unit Lain)**, segera lakukan langkah-langkah berikut:
-
-1. **Unduh Surat Pengantar Magang (PDF):**
-   Buka detail pendaftaran di menu **Riwayat & Pengumuman**, lalu klik **Unduh Surat Pengantar (PDF)**. Simpan dan cetak berkas ini sebagai dokumen pengantar resmi dari kampus ITPLN untuk unit penempatan Anda.
-2. **Catat dan Hubungi PIC Narahubung Unit/Area:**
-   Pada bagian **PIC Narahubung** di jendela detail hasil, catat **Area HCBP**, **Unit Induk**, **Nama PIC**, dan **No. WhatsApp** yang tertera. Segera hubungi PIC tersebut sebelum tanggal mulai magang untuk konfirmasi kehadiran, jadwal lapor diri, dan keperluan administrasi awal unit.
-3. **Unduh Buku Pedoman dan Log Book:**
-   Kembali ke menu **Beranda**, gulir ke bagian **Pedoman & Ketentuan Magang**, lalu unduh **Buku Pedoman Magang** dan **Buku Catatan / Log Book**. Gunakan format Log Book tersebut untuk mencatat kegiatan harian dan bimbingan mentor lapangan selama magang berlangsung.
-4. **Koordinasi Akademik dengan Program Studi (Khusus Magang 5 Bulan KRS):**
-   Bagi peserta **Magang 5 Bulan (KRS)**, laporkan surat penerimaan Anda kepada Sekretariat / Admin Program Studi dan dosen wali/pembimbing untuk pengurusan pengisian KRS serta pencatatan konversi SKS sesuai aturan prodi.
-5. **Menjaga Komitmen Penempatan:**
-   Mahasiswa yang sudah resmi ditetapkan dan diterbitkan Surat Pengantarnya wajib melaksanakan magang sesuai jadwal yang ditentukan dan **tidak diperkenankan mengundurkan diri secara sepihak**, karena kuota unit PLN yang sudah terisi tidak dapat digantikan oleh mahasiswa lain setelah periode ditutup.
-
----
-
-## 9. Ringkasan: Boleh dan Tidak Boleh Selama Pendaftaran
-
-| Tindakan | Boleh? |
+| Status Seleksi | Arti & Tindakan yang Perlu Dilakukan |
 |---|---|
-| Melampirkan tautan Google Drive / OneDrive yang diset publik (*Anyone with the link*) | Boleh (Wajib) |
-| Melampirkan tautan dokumen yang masih terkunci / butuh permintaan akses | Tidak boleh |
-| Memilih lebih dari 3 bidang peminatan | Tidak boleh |
-| Mendaftar jika angkatan tidak termasuk Syarat Angkatan periode | Tidak boleh |
-| Mendaftar program 5 Bulan (KRS) jika IPK/SKS di bawah ketentuan periode | Tidak boleh |
-| Mengubah isian atau mengganti unit sebelum menekan Kirim Pendaftaran (saat di Resume klik Sebelumnya) | Boleh |
-| Mendaftar ulang ke unit PLN lain setelah ditolak saat periode masih **Dibuka** | Boleh |
-| Memilih kembali unit yang sama yang sudah menolak Anda pada periode tersebut | Tidak boleh |
-| Mendaftar ke lebih dari satu unit secara bersamaan dalam satu periode aktif | Tidak boleh |
-| Mengundurkan diri sepihak setelah dinyatakan Diterima dan pengumuman dibuka | Tidak boleh |
+| **Menunggu Pengumuman** | Berkas telah tercatat dan sedang dalam proses seleksi serta penataan kuota. Tunggu hingga BLKA membuka pengumuman resmi. |
+| **Menunggu Verifikasi Pengajuan** | Pengajuan tambahan kuota sedang diverifikasi kepada PIC unit tujuan. |
+| **Diterima** | Anda resmi ditetapkan pada unit pilihan Anda (tampil setelah pengumuman resmi dibuka). Segera unduh **Surat Pengantar (PDF)** dan hubungi **PIC Narahubung**. |
+| **Dipindahkan** | Anda tetap **diterima magang** pada unit penempatan baru hasil penataan kuota. Unit awal tampil tercoret di samping unit baru. Unduh **Surat Pengantar (PDF)** untuk unit baru dan hubungi **PIC Narahubung**. |
+| **Ditolak** | Pengajuan pada unit tersebut belum dapat disetujui. Alasan penolakan tampil langsung secara *real-time*. Selama periode pendaftaran masih **Dibuka**, klik tombol **Pilih Unit Lain & Daftar Ulang** untuk mendaftar ke unit lain. |
+
+**[Gambar 12: Halaman Riwayat Pendaftaran (`/status.html`), Daftar Gelombang dan Tombol Lihat Hasil]**
+*Yang perlu terlihat: Kartu Daftar Pendaftaran Saya dengan kolom Periode, Program, Tanggal Daftar, Unit Penempatan, Status Seleksi, dan tombol "Lihat Hasil".*
+
+**[Gambar 13: Halaman Detail Hasil Penuh (`/status.html?id=...`), Status Diterima, Tombol Unduh Surat Pengantar PDF, dan Kartu PIC Narahubung]**
+*Yang perlu terlihat: Tombol "Kembali ke Daftar Riwayat" di kiri atas, tombol "Unduh Surat Pengantar (PDF)", banner hijau "Selamat! Pengajuan Magang Anda Diterima", grid 2 kolom Rincian Penempatan & Data Akademik, serta kartu hijau "Narahubung Mahasiswa Penempatan Unit" (Unit Induk, Nama PIC, No. WhatsApp).*
+
+### 9.2 Pusat Notifikasi
+
+Buka menu **Notifikasi** (`/notifikasi.html`) atau klik ikon **Lonceng** pada Topbar untuk membaca pengumuman resmi BLKA serta pembaruan otomatis terkait pendaftaran, penolakan, atau pembukaan pengumuman.
+
+- Gunakan tab filter kategori (**Semua**, **Penting**, **Pendaftaran**, **Pengumuman**, **Surat & Dokumen**, **Umum**) serta centang **Hanya yang belum dibaca**.
+- Klik **Tandai Semua Dibaca** untuk membersihkan lencana angka merah.
+
+**[Gambar 14: Halaman Pusat Notifikasi (`/notifikasi.html`) dengan Tab Kategori dan Kotak Masuk Pemberitahuan]**
+*Yang perlu terlihat: Tab filter 5 kategori, kotak pencarian & toggle belum dibaca, tombol "Tandai Semua Dibaca", serta daftar item notifikasi dengan badge kategori dan tautan aksi.*
 
 ---
 
-## 10. Bantuan
+## 10. Langkah Wajib Setelah Dinyatakan Diterima
 
-Apabila Anda mengalami kendala terkait login akun kampus, kesalahan data jurusan/NIM dari SSO, batas syarat pendaftaran, atau status pengajuan yang perlu dikonfirmasi, hubungi layanan resmi Badan Layanan Karir & Alumni (BLKA / CDC) ITPLN:
+Apabila status Anda telah diumumkan sebagai **Diterima** atau **Dipindahkan**, segera lakukan 5 langkah berikut:
 
-> **Badan Layanan Karir & Alumni (BLKA / CDC) ITPLN**
-> Email: **cdc@itpln.ac.id**
-> Alamat: Jl. Menara PLN, Cengkareng, Jakarta Barat
-> Jam Layanan: Senin - Jumat (08:00 - 16:00 WIB)
+1. **Unduh Surat Pengantar Magang (PDF):** Klik **Unduh Surat Pengantar (PDF)** pada halaman Lihat Hasil di menu **Riwayat & Pengumuman**, lalu simpan dan cetak sebagai dokumen resmi kampus saat melapor ke unit PLN.
+2. **Hubungi PIC Narahubung Penempatan:** Catat **Unit Induk**, **Nama PIC**, dan **Nomor WhatsApp** pada bagian *Narahubung Mahasiswa Penempatan Unit*. Hubungi PIC dengan bahasa sopan sebelum tanggal mulai magang untuk konfirmasi jadwal lapor diri dan administrasi unit.
+3. **Unduh Buku Pedoman & Log Book:** Buka **Dashboard** (atau halaman `/panduanmahasiswa#dokumen-resmi`) untuk mengunduh **Buku Pedoman Magang** dan **Format Log Book** resmi.
+4. **Koordinasi dengan Program Studi (Khusus Magang 5 Bulan KRS):** Laporkan penerimaan Anda ke Admin Prodi / Dosen Wali untuk pengurusan KRS dan konversi SKS.
+5. **Menjaga Komitmen Penempatan:** Peserta yang telah ditetapkan dan diterbitkan Surat Pengantarnya wajib menjalankan magang sesuai jadwal dan tidak mengundurkan diri secara sepihak.
 
-Alamat portal mahasiswa: **https://intern.itpln.ac.id/login.html**
+---
 
+## 11. Ringkasan: Boleh dan Tidak Boleh
+
+| Tindakan | Status |
+|---|---|
+| Mengisi Profil, Tautan Berkas, dan Domisili sebelum periode dibuka agar *auto-fill* | **Sangat Dianjurkan** |
+| Mengatur akses Google Drive / OneDrive menjadi *Anyone with the link (Viewer)* | **Wajib** |
+| Melampirkan tautan berkas yang masih terkunci (*Restricted*) | **Tidak Boleh** |
+| Mengosongkan Portofolio di halaman Profil (jika periode tidak mewajibkannya) | **Boleh (Opsional)** |
+| Memilih lebih dari 3 bidang peminatan | **Tidak Boleh** |
+| Mengubah data atau mengganti unit sebelum menekan Kirim Pendaftaran | **Boleh** |
+| Daftar ulang ke unit lain jika status Ditolak selama periode masih **Dibuka** | **Boleh** |
+| Memilih kembali unit yang sudah menolak Anda pada periode yang sama | **Tidak Boleh** |
+| Mengundurkan diri sepihak setelah ditetapkan Diterima dan pengumuman dibuka | **Tidak Boleh** |
+
+---
+
+## 12. Bantuan & Dokumentasi Daring
+
+- **Panduan Interaktif Daring (Pencarian `Ctrl+K`):** `https://intern.itpln.ac.id/panduanmahasiswa`
+- **Portal Mahasiswa:** `https://intern.itpln.ac.id`
+- **Badan Layanan Karir & Alumni (BLKA / CDC) ITPLN**
+  - Email: **cdc@itpln.ac.id**
+  - Alamat: Jl. Menara PLN, Duri Kosambi, Cengkareng, Jakarta Barat
+  - Jam Layanan: Senin - Jumat, 08:00 - 16:00 WIB
+
+---
+
+## Lampiran: Daftar Checklist Tangkapan Layar (Screenshot) untuk Penyusunan Word
+
+Gunakan tabel berikut saat mengambil *screenshot* portal terbaru (disarankan lebar layar desktop `1366x768` atau `1440x900` dengan zoom browser `100%`, dan mobile `375x812` khusus Gambar 4):
+
+| No | Penanda di Dokumen | Nama File Disarankan | Halaman / URL | Kondisi Akun Saat SS | Poin Utama yang Harus Terlihat |
+|---|---|---|---|---|---|
+| 1 | **[Gambar 1]** | `01_beranda_login.png` | `/login.html` | Belum login (guest) | Navbar (termasuk menu Panduan), tombol Masuk Microsoft SSO, ilustrasi hero |
+| 2 | **[Gambar 2]** | `02_gdrive_share_publik.png` | Google Drive | Bebas | Dialog Share menunjukkan "Anyone with the link" + peran "Viewer" |
+| 3 | **[Gambar 3]** | `03_dashboard_desktop.png` | `/dashboard.html` | Mahasiswa baru (mis. GENTAR), periode **Dibuka** | Sidebar lengkap + badge `Buka` & angka Notifikasi, Stepper 4 tahap, Hero Status, Checklist Profil, Notifikasi, Dokumen |
+| 4 | **[Gambar 4]** | `04_mobile_dashboard_drawer.png` | `/dashboard.html` (lebar `375px`) | Mahasiswa login | Gabungkan 2 SS HP: (a) Dashboard mobile (Topbar `[Menu][Lonceng]...[Logo]` + Hero + Stepper 1 baris), (b) Drawer menu terbuka |
+| 5 | **[Gambar 5]** | `05_profil_biodata_berkas.png` | `/profil.html` | Mahasiswa login (profil sudah diisi contoh) | Progress bar kelengkapan, strip SSO 4 kolom, IPK/SKS, dan 4 kolom tautan berkas + tombol **Uji** |
+| 6 | **[Gambar 6]** | `06_profil_domisili_peta.png` | `/profil.html` (scroll ke Kartu 3) | Mahasiswa login (pin terpasang) | Kolom Cari Lokasi, peta Leaflet dengan pin, Lat/Lng terisi, alamat/RT/RW, dropdown Provinsi–Kelurahan, tombol Simpan |
+| 7 | **[Gambar 7]** | `07_direktori_unit_pln.png` | `/unit.html` | Mahasiswa login | Banner periode aktif, 4 kotak filter (Cari, Wilayah Kerja, Hierarki, Status), tabel unit PLN + badge status |
+| 8 | **[Gambar 8]** | `08_daftar_step1_program.png` | `/daftar.html` (Step 1) | Belum daftar, periode **Dibuka** | Stepper 5 langkah (Step 1 aktif), tabel Program Magang, badge Memenuhi Syarat |
+| 9 | **[Gambar 9]** | `09_daftar_step2_autofill.png` | `/daftar.html` (Step 2) | Profil sudah diisi sebelumnya | Banner hijau Auto-Fill dari Profil, kolom berkas sudah terisi otomatis, checklist Peminatan |
+| 10 | **[Gambar 10]** | `10_daftar_step4_unit.png` | `/daftar.html` (Step 4) | Periode **Dibuka** | Kotak cari + filter Wilayah Kerja, tabel unit dengan Estimasi Jarak (`~X km`), Peminatan, Kuota Tersisa, tombol Pilih |
+| 11 | **[Gambar 11]** | `11_daftar_step5_resume.png` | `/daftar.html` (Step 5) | Slot sedang direservasi | Kotak kuning timer reservasi berjalan (`09:xx`), ringkasan data, tombol hijau Kirim Pendaftaran |
+| 12 | **[Gambar 12]** | `12_riwayat_tabel.png` | `/status.html` | Mahasiswa sudah pernah daftar | Tabel Daftar Pendaftaran Saya dengan badge status & tombol **Lihat Hasil** |
+| 13 | **[Gambar 13]** | `13_detail_hasil_diterima.png` | `/status.html?id=...` | Status **Diterima** & pengumuman **Dibuka** | Tampilan halaman penuh (bukan modal), tombol Kembali & Unduh PDF, banner Diterima, kartu hijau PIC Narahubung |
+| 14 | **[Gambar 14]** | `14_pusat_notifikasi.png` | `/notifikasi.html` | Ada min. 2 notifikasi (terbaca & belum dibaca) | Tab 5 kategori + angka, kotak cari, toggle belum dibaca, tombol Tandai Semua Dibaca, daftar notifikasi |
