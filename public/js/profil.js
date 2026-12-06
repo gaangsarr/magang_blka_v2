@@ -9,6 +9,7 @@ let csrfToken = '';
 let mapReady = false;
 let wilayahReady = false;
 let wilayahApi = null;
+let feedbackTimer = null;
 let syaratPeriode = {
     syarat_transkrip: true,
     syarat_cv: true,
@@ -54,14 +55,57 @@ function syncTestLinkButton(inputId, btnId) {
 function showFeedback(message, type = 'success') {
     const box = document.getElementById('profil-feedback');
     if (!box) return;
+    if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+    }
     if (!message) {
         box.className = 'sp-feedback-banner hidden';
-        box.textContent = '';
+        box.innerHTML = '';
         return;
     }
-    box.className = `sp-feedback-banner ${type}`;
-    box.textContent = message;
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    const isError = type === 'error';
+    const title = isError ? 'Gagal Menyimpan' : 'Berhasil Disimpan';
+    const iconSvg = isError
+        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.8" fill="currentColor" stroke="none"/></svg>'
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+
+    box.innerHTML = '';
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'sp-feedback-icon';
+    iconWrap.innerHTML = iconSvg;
+
+    const body = document.createElement('div');
+    body.className = 'sp-feedback-body';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'sp-feedback-title';
+    titleEl.textContent = title;
+
+    const msgEl = document.createElement('div');
+    msgEl.className = 'sp-feedback-msg';
+    msgEl.textContent = message;
+
+    body.appendChild(titleEl);
+    body.appendChild(msgEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'sp-feedback-close';
+    closeBtn.setAttribute('aria-label', 'Tutup notifikasi');
+    closeBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    closeBtn.addEventListener('click', () => showFeedback(''));
+
+    box.appendChild(iconWrap);
+    box.appendChild(body);
+    box.appendChild(closeBtn);
+
+    box.className = `sp-feedback-banner ${isError ? 'error' : 'success'}`;
+
+    if (!isError) {
+        feedbackTimer = setTimeout(() => showFeedback(''), 5000);
+    }
 }
 
 function showMapStatus(message, isError = false) {

@@ -243,11 +243,18 @@ try {
     $usedPerJurusan = [];
     $totalUsed = 0;
     if ($uppId > 0) {
+        // Tandai reservasi kadaluarsa unit ini lebih dulu agar cron cleanup tidak double-add +1
+        $pdo->prepare("
+            UPDATE reservasi
+            SET status = 'kadaluarsa'
+            WHERE unit_pelaksana_periode_id = ? AND status = 'ditahan' AND expired_at <= NOW()
+        ")->execute([$uppId]);
+
         $stmtUsedP = $pdo->prepare("
             SELECT m.jurusan_id, COUNT(*) as jml
             FROM pendaftaran p
             JOIN mahasiswa m ON p.mahasiswa_id = m.id
-            WHERE p.unit_pelaksana_periode_id = ? AND p.status != 'ditolak'
+            WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan')
             GROUP BY m.jurusan_id
         ");
         $stmtUsedP->execute([$uppId]);
@@ -260,7 +267,7 @@ try {
             SELECT IFNULL(r.jurusan_id, m.jurusan_id) as jurusan_id, COUNT(*) as jml
             FROM reservasi r
             JOIN mahasiswa m ON r.mahasiswa_id = m.id
-            WHERE r.unit_pelaksana_periode_id = ? AND r.status = 'ditahan' AND r.expired_at > NOW()
+            WHERE r.unit_pelaksana_periode_id = ? AND r.is_pengajuan = 0 AND r.status = 'ditahan' AND r.expired_at > NOW()
             GROUP BY jurusan_id
         ");
         $stmtUsedR->execute([$uppId]);
@@ -300,10 +307,7 @@ try {
 
     // 3. Upsert tabel unit_pelaksana_periode
     if ($existingUpp) {
-        $oldTotal = (int)$existingUpp['kuota_total'];
-        $oldTersisa = (int)$existingUpp['kuota_tersisa'];
-        $selisih = $kuotaTotal - $oldTotal;
-        $newTersisa = max(0, $oldTersisa + $selisih);
+        $newTersisa = max(0, $kuotaTotal - $totalUsed);
 
         $stmtUppUpd = $pdo->prepare("
             UPDATE unit_pelaksana_periode 

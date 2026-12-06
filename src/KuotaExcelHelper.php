@@ -920,14 +920,17 @@ class KuotaExcelHelper
                         if ($prodiParsed['tipe_kuota'] !== $oldTipe) {
                             $errors[] = "Metode kuota tidak dapat diubah dari '{$oldTipe}' saat periode DIBUKA.";
                         }
-                        if ($prodiParsed['tipe_kuota'] === 'breakdown' && $oldTipe === 'breakdown') {
-                            foreach ($oldUpjByUpp[$uppId] ?? [] as $oldJid => $oldJQuota) {
-                                if ($oldJQuota > 0) {
-                                    $newJQuota = $prodiParsed['prodi_allocations'][$oldJid] ?? 0;
-                                    if ($newJQuota < $oldJQuota) {
-                                        $jLabel = $jurusanNameById[$oldJid] ?? "ID {$oldJid}";
-                                        $errors[] = "Alokasi {$jLabel} tidak boleh dikurangi saat periode DIBUKA (sebelumnya {$oldJQuota}).";
-                                    }
+                        $newProdiIds = $prodiParsed['prodi_ids'] ?? [];
+                        foreach ($oldUpjByUpp[$uppId] ?? [] as $oldJid => $oldJQuota) {
+                            $jLabel = $jurusanNameById[$oldJid] ?? "ID {$oldJid}";
+                            if (!in_array((int)$oldJid, $newProdiIds, true)) {
+                                $errors[] = "Program studi {$jLabel} yang sudah dibuka tidak boleh dihapus saat periode DIBUKA.";
+                                continue;
+                            }
+                            if ($prodiParsed['tipe_kuota'] === 'breakdown' && $oldTipe === 'breakdown' && $oldJQuota > 0) {
+                                $newJQuota = $prodiParsed['prodi_allocations'][$oldJid] ?? 0;
+                                if ($newJQuota < $oldJQuota) {
+                                    $errors[] = "Alokasi {$jLabel} tidak boleh dikurangi saat periode DIBUKA (sebelumnya {$oldJQuota}).";
                                 }
                             }
                         }
@@ -1235,19 +1238,27 @@ class KuotaExcelHelper
                         if ($tipeKuota !== $oldTipe) {
                             throw new UserException("{$rowLabel}: Metode kuota tidak dapat diubah saat periode DIBUKA.");
                         }
-                        if ($tipeKuota === 'breakdown') {
-                            $stmtOldUpj = $pdo->prepare("SELECT jurusan_id, kuota_total FROM unit_periode_jurusan WHERE unit_pelaksana_periode_id = ?");
-                            $stmtOldUpj->execute([$uppId]);
-                            foreach ($stmtOldUpj->fetchAll(PDO::FETCH_ASSOC) as $ou) {
-                                $ojid = (int)$ou['jurusan_id'];
-                                $oqty = (int)($ou['kuota_total'] ?? 0);
-                                if ($oqty > 0 && (!in_array($ojid, $prodiIds, true) || ($allocMap[$ojid] ?? 0) < $oqty)) {
-                                    $jName = $jurusanNames[$ojid] ?? "ID {$ojid}";
-                                    throw new UserException("{$rowLabel}: Alokasi {$jName} tidak boleh dikurangi saat periode DIBUKA (sebelumnya {$oqty}).");
-                                }
+                        $stmtOldUpj = $pdo->prepare("SELECT jurusan_id, kuota_total FROM unit_periode_jurusan WHERE unit_pelaksana_periode_id = ?");
+                        $stmtOldUpj->execute([$uppId]);
+                        foreach ($stmtOldUpj->fetchAll(PDO::FETCH_ASSOC) as $ou) {
+                            $ojid = (int)$ou['jurusan_id'];
+                            $oqty = (int)($ou['kuota_total'] ?? 0);
+                            $jName = $jurusanNames[$ojid] ?? "ID {$ojid}";
+                            if (!in_array($ojid, $prodiIds, true)) {
+                                throw new UserException("{$rowLabel}: Program studi {$jName} yang sudah dibuka tidak boleh dihapus saat periode DIBUKA.");
+                            }
+                            if ($tipeKuota === 'breakdown' && $oqty > 0 && ($allocMap[$ojid] ?? 0) < $oqty) {
+                                throw new UserException("{$rowLabel}: Alokasi {$jName} tidak boleh dikurangi saat periode DIBUKA (sebelumnya {$oqty}).");
                             }
                         }
                     }
+
+                    // Tandai reservasi kadaluarsa milik unit ini lebih dulu agar cleanupExpired() tidak double-add +1
+                    $pdo->prepare("
+                        UPDATE reservasi
+                        SET status = 'kadaluarsa'
+                        WHERE unit_pelaksana_periode_id = ? AND status = 'ditahan' AND expired_at <= NOW()
+                    ")->execute([$uppId]);
 
                     $stmtUsedP = $pdo->prepare("
                         SELECT m.jurusan_id, COUNT(*) AS jml

@@ -163,7 +163,7 @@ function renderPeriodeBanner(periodeAktif) {
             <div style="flex: 1; min-width: 240px;">
                 <div style="font-size: 0.9rem; font-weight: 700; color: #0B192C;">Periode Aktif: ${escapeHtml(periodeAktif.nama)}</div>
                 <p style="margin: 3px 0 0; font-size: 0.825rem; color: #475569; line-height: 1.45;">
-                    Status menunjukkan ketersediaan umum unit. Ketersediaan kuota detail, kecocokan peminatan, dan jarak domisili dihitung saat tahap Pendaftaran.
+                    Status menunjukkan ketersediaan umum unit. Ketersediaan kuota detail dan kecocokan peminatan dihitung saat tahap Pendaftaran.
                 </p>
             </div>
             ${canRegister ? '<a href="/daftar.html" class="btn-cta-daftar">Lanjut ke Pendaftaran &rarr;</a>' : ''}
@@ -223,14 +223,32 @@ function renderStatusCell(u) {
     return '<span class="badge-result netral">Tidak Menerima</span>';
 }
 
-function renderTableRows(rows) {
+function formatEstimasiJarak(km) {
+    if (km === null || km === undefined || Number.isNaN(Number(km))) return null;
+    const val = Number(km);
+    if (val < 2) return '< 2 km';
+    return `~${Math.round(val)} km`;
+}
+
+function renderJarakCell(u, hasDomisili) {
+    if (!hasDomisili) {
+        return '<span class="unit-jarak-empty">-</span>';
+    }
+    const label = formatEstimasiJarak(u.jarak_km);
+    if (!label) {
+        return '<span class="unit-jarak-empty">-</span>';
+    }
+    return `<span class="unit-jarak-val tabular-nums">${label}</span>`;
+}
+
+function renderTableRows(rows, hasDomisili = false) {
     const tbody = document.getElementById('tbody-unit-directory');
     if (!tbody) return;
 
     if (!rows.length) {
         tbody.innerHTML = `
             <tr class="state-row">
-                <td colspan="4" style="text-align: center; padding: 36px 20px; color: #475569;">
+                <td colspan="5" style="text-align: center; padding: 36px 20px; color: #475569;">
                     <div style="font-weight: 700; color: #0B192C; margin-bottom: 4px;">Tidak ada unit PLN yang sesuai filter</div>
                     <div style="font-size: 0.84rem; color: #64748b; margin-bottom: 12px;">Coba ubah kata kunci pencarian atau reset filter wilayah dan hierarki.</div>
                     <button type="button" class="btn-reset-filter" id="btn-empty-reset">Reset Semua Filter</button>
@@ -267,6 +285,9 @@ function renderTableRows(rows) {
                         <div class="unit-alamat-text">${escapeHtml(u.alamat || 'Alamat belum tercatat')}</div>
                     </div>
                 </td>
+                <td data-label="Estimasi Jarak">
+                    <div class="history-cell-value">${renderJarakCell(u, hasDomisili)}</div>
+                </td>
                 <td data-label="Status Periode">
                     <div class="history-cell-value">${renderStatusCell(u)}</div>
                 </td>
@@ -282,7 +303,7 @@ async function loadDirectory(page = 1, shouldScroll = false) {
 
     const tbody = document.getElementById('tbody-unit-directory');
     if (tbody) {
-        tbody.innerHTML = '<tr class="state-row"><td colspan="4" style="text-align: center; color: #64748b; padding: 36px 16px;">Memuat data unit PLN...</td></tr>';
+        tbody.innerHTML = '<tr class="state-row"><td colspan="5" style="text-align: center; color: #64748b; padding: 36px 16px;">Memuat data unit PLN...</td></tr>';
     }
 
     const f = getFilterValues();
@@ -314,8 +335,14 @@ async function loadDirectory(page = 1, shouldScroll = false) {
             renderPeriodeBanner(json.periode_aktif);
         }
 
+        const hasDomisili = Boolean(json.has_domisili);
+        const domisiliCta = document.getElementById('domisili-cta-wrap');
+        if (domisiliCta) {
+            domisiliCta.classList.toggle('hidden', hasDomisili);
+        }
+
         const rows = json.data || [];
-        renderTableRows(rows);
+        renderTableRows(rows, hasDomisili);
 
         const pag = json.pagination || { page: 1, per_page: 20, total_items: 0, total_pages: 1 };
         totalPages = pag.total_pages || 1;
@@ -324,9 +351,12 @@ async function loadDirectory(page = 1, shouldScroll = false) {
 
         const subtitleEl = document.getElementById('directory-subtitle');
         if (subtitleEl) {
-            subtitleEl.textContent = pag.total_items === 0
-                ? 'Tidak ada unit yang cocok dengan filter saat ini.'
-                : `Menampilkan ${start}-${end} dari ${pag.total_items.toLocaleString('id-ID')} kantor PLN`;
+            if (pag.total_items === 0) {
+                subtitleEl.textContent = 'Tidak ada unit yang cocok dengan filter saat ini.';
+            } else {
+                const sortNote = hasDomisili ? ' • Diurutkan dari jarak terdekat' : '';
+                subtitleEl.textContent = `Menampilkan ${start}-${end} dari ${pag.total_items.toLocaleString('id-ID')} kantor PLN${sortNote}`;
+            }
         }
 
         const pageInfoEl = document.getElementById('directory-page-info');
@@ -351,7 +381,7 @@ async function loadDirectory(page = 1, shouldScroll = false) {
         if (tbody) {
             tbody.innerHTML = `
                 <tr class="state-row">
-                    <td colspan="4" style="text-align: center; padding: 36px 20px; color: #991b1b;">
+                    <td colspan="5" style="text-align: center; padding: 36px 20px; color: #991b1b;">
                         <div style="font-weight: 700; margin-bottom: 6px;">${escapeHtml(err.message || 'Gagal memuat data.')}</div>
                         <button type="button" class="btn-reset-filter" id="btn-retry-dir">Muat Ulang</button>
                     </td>

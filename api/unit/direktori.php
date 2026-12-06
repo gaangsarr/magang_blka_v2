@@ -25,6 +25,13 @@ try {
     $mhs = Auth::getMahasiswa();
     $mhsJurusanId = (int)($mhs['jurusan_id'] ?? 0);
 
+    $hasDomisili = isset($mhs['latitude'], $mhs['longitude'])
+        && $mhs['latitude'] !== '' && $mhs['longitude'] !== ''
+        && is_numeric($mhs['latitude']) && is_numeric($mhs['longitude'])
+        && !((float)$mhs['latitude'] === 0.0 && (float)$mhs['longitude'] === 0.0);
+    $mhsLat = $hasDomisili ? (float)$mhs['latitude'] : null;
+    $mhsLng = $hasDomisili ? (float)$mhs['longitude'] : null;
+
     // 1. Hanya gunakan periode yang benar-benar sedang 'dibuka' (jangan bocorkan draft 'persiapan')
     $stmtPeriode = $pdo->query("
         SELECT id, nama, status, tanggal_mulai, tanggal_selesai
@@ -117,7 +124,23 @@ try {
     $stmtCount->execute();
     $totalItems = (int)$stmtCount->fetchColumn();
 
-    // 5. Fetch paginated rows (urutan default: Membuka -> Kuota Penuh -> Tidak Menerima, lalu A-Z)
+    // 5. Fetch paginated rows (urutan: Membuka -> Kuota Penuh -> Tidak Menerima, lalu jarak terdekat jika domisili terisi)
+    $jarakSelectSql = $hasDomisili
+        ? "CASE WHEN e.latitude IS NOT NULL AND e.longitude IS NOT NULL THEN
+                6371 * ACOS(LEAST(1.0, GREATEST(-1.0,
+                    COS(RADIANS(:lat1)) * COS(RADIANS(e.latitude)) *
+                    COS(RADIANS(e.longitude) - RADIANS(:lng)) +
+                    SIN(RADIANS(:lat2)) * SIN(RADIANS(e.latitude))
+                )))
+            ELSE NULL END AS jarak_km,
+            CASE WHEN e.latitude IS NOT NULL AND e.longitude IS NOT NULL THEN 0 ELSE 1 END AS jarak_null_rank,"
+        : "NULL AS jarak_km,
+            1 AS jarak_null_rank,";
+
+    $orderBySql = $hasDomisili
+        ? "ORDER BY status_rank ASC, jarak_null_rank ASC, jarak_km ASC, e.nama ASC"
+        : "ORDER BY status_rank ASC, e.nama ASC";
+
     $sql = "
         SELECT
             e.id,
@@ -129,6 +152,7 @@ try {
             p1.tipe AS parent_tipe,
             p2.nama AS grandparent_nama,
             p2.tipe AS grandparent_tipe,
+            {$jarakSelectSql}
             CASE
                 WHEN :pid_status = 0 THEN 'belum_ada_periode'
                 WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa > 0 THEN 'membuka'
@@ -144,7 +168,7 @@ try {
             CASE WHEN upj.jurusan_id IS NOT NULL THEN 1 ELSE 0 END AS prodi_cocok
         {$baseJoins}
         WHERE {$whereSql}
-        ORDER BY status_rank ASC, e.nama ASC
+        {$orderBySql}
         LIMIT :limit OFFSET :offset
     ";
 
@@ -153,6 +177,11 @@ try {
     $stmt->bindValue(':pid_status', $periodeId, PDO::PARAM_INT);
     $stmt->bindValue(':pid_rank', $periodeId, PDO::PARAM_INT);
     $stmt->bindValue(':mhs_jur_id', $mhsJurusanId, PDO::PARAM_INT);
+    if ($hasDomisili) {
+        $stmt->bindValue(':lat1', (string)$mhsLat);
+        $stmt->bindValue(':lat2', (string)$mhsLat);
+        $stmt->bindValue(':lng', (string)$mhsLng);
+    }
     foreach ($params as $k => $v) {
         $stmt->bindValue($k, $v);
     }
@@ -180,6 +209,7 @@ try {
             'parent_nama'       => $r['parent_nama'] ?: null,
             'naungan_nama'      => $naungan,
             'alamat'            => $r['alamat'] ?: null,
+            'jarak_km'          => ($hasDomisili && $r['jarak_km'] !== null) ? round((float)$r['jarak_km'], 2) : null,
             'status_periode'    => $st,
             'hanya_prodi_lain'  => ($st === 'membuka' && !$prodiCocok),
             'bisa_pengajuan'    => ($st === 'penuh' && $pengajuanAktif),
@@ -212,6 +242,7 @@ try {
             'status' => (string)$periodeAktif['status'],
         ] : null,
         'pengajuan_aktif' => $pengajuanAktif,
+        'has_domisili'    => $hasDomisili,
         'data'            => $formatted,
         'pagination'      => [
             'page'        => $page,

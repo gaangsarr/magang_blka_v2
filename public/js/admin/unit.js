@@ -140,7 +140,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     document.getElementById('btn-select-all-pem')?.addEventListener('click', () => {
-        document.querySelectorAll('#container-checkbox-peminatan label:not([style*="display: none"]) .chk-modal-pem').forEach(cb => cb.checked = true);
+        document.querySelectorAll('#container-checkbox-peminatan .peminatan-item-wrapper').forEach(wrapper => {
+            if (wrapper.style.display !== 'none') {
+                const cb = wrapper.querySelector('.chk-modal-pem');
+                if (cb && !cb.disabled) cb.checked = true;
+            }
+        });
     });
     document.getElementById('btn-clear-pem')?.addEventListener('click', () => {
         document.querySelectorAll('.chk-modal-pem').forEach(cb => cb.checked = false);

@@ -173,6 +173,13 @@ try {
                 }
             }
 
+            // Tandai reservasi kadaluarsa unit ini sebelum hitung ulang kuota agar cron cleanup tidak double-add +1
+            $pdo->prepare("
+                UPDATE reservasi
+                SET status = 'kadaluarsa'
+                WHERE unit_pelaksana_periode_id = ? AND status = 'ditahan' AND expired_at <= NOW()
+            ")->execute([$uppId]);
+
             // Cek pendaftaran dan reservasi aktif
             $stmtUsedP = $pdo->prepare("
                 SELECT m.jurusan_id, COUNT(*) as jml
@@ -218,9 +225,8 @@ try {
                 }
             }
 
-            // Update
-            $selisih = $kuotaBaru - (int)$existing['kuota_total'];
-            $kuotaTersisaBaru = max(0, (int)$existing['kuota_tersisa'] + $selisih);
+            // Update (hitung ulang kuota_tersisa dari total - terpakai agar sinkron dengan unit_periode_jurusan)
+            $kuotaTersisaBaru = max(0, $kuotaBaru - $totalUsed);
             
             $stmtUpdate = $pdo->prepare("UPDATE unit_pelaksana_periode SET tipe_kuota = ?, kuota_total = ?, kuota_tersisa = ?, aktif = ?, updated_at = NOW() WHERE id = ?");
             $stmtUpdate->execute([$tipeKuota, $kuotaBaru, $kuotaTersisaBaru, $aktif, $uppId]);
