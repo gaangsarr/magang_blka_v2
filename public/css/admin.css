@@ -14,24 +14,24 @@ body.admin-body {
   min-height: 100vh;
 }
 
-/* --- Admin Sidebar (Solid Flat Slate) --- */
+/* --- Admin Sidebar (Deep Corporate Navy - DESIGN.md) --- */
 .admin-sidebar {
-  width: 268px;
-  background: #0f172a;
+  width: 264px;
+  background: #0B192C;
   color: #ffffff;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #1e293b;
+  border-right: 1px solid #172A44;
   z-index: 100;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   height: 100vh;
   position: sticky;
   top: 0;
 }
 
 .sidebar-header {
-  padding: 20px 18px;
+  padding: 18px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -112,16 +112,16 @@ body.admin-body {
 .sidebar-nav-section {
   display: flex;
   flex-direction: column;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .sidebar-section-title {
-  font-size: 0.675rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.4);
+  color: #94a3b8;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  padding: 12px 12px 6px;
+  padding: 10px 12px 4px;
 }
 
 .sidebar-section-items {
@@ -133,39 +133,46 @@ body.admin-body {
 .sidebar-nav .nav-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 14px;
-  color: rgba(255, 255, 255, 0.75);
+  gap: 11px;
+  padding: 8px 12px;
+  color: rgba(226, 232, 240, 0.85);
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: 0.855rem;
   font-weight: 600;
-  border-radius: 10px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 8px;
+  transition: background 0.15s ease, color 0.15s ease;
   position: relative;
 }
 
 .sidebar-nav .nav-link svg {
-  color: rgba(255, 255, 255, 0.55);
-  transition: color 0.2s ease, transform 0.2s ease;
+  color: #94a3b8;
+  transition: color 0.15s ease;
   flex-shrink: 0;
 }
 
 .sidebar-nav .nav-link:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   color: #ffffff;
-  transform: translateX(2px);
 }
 
 .sidebar-nav .nav-link:hover svg {
   color: #38bdf8;
 }
 
+.sidebar-nav .nav-link:focus-visible,
+.nav-group-header:focus-visible,
+.nav-sublink:focus-visible {
+  outline: 2px solid #00A2B9;
+  outline-offset: -2px;
+}
+
 .sidebar-nav .nav-link.active {
-  background: #1e293b;
-  color: #38bdf8;
+  background: rgba(0, 162, 185, 0.16);
+  color: #ffffff;
   font-weight: 700;
-  border-left: 3px solid #0284c7;
+  border-left: 3px solid #00A2B9;
   border-radius: 0 8px 8px 0;
+  padding-left: 9px;
 }
 
 .sidebar-nav .nav-link.active svg {
@@ -175,8 +182,8 @@ body.admin-body {
 /* Sidebar Footer User Widget */
 .sidebar-footer {
   padding: 12px;
-  border-top: 1px solid #1e293b;
-  background: #09111e;
+  border-top: 1px solid #172A44;
+  background: #081221;
 }
 
 .sidebar-user-card {
@@ -184,22 +191,22 @@ body.admin-body {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: #13253E;
+  border: 1px solid #1F3554;
   border-radius: 8px;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .sidebar-user-card:hover {
-  background: #273549;
-  border-color: #475569;
+  background: #1A3152;
+  border-color: #2B476F;
 }
 
 .sidebar-avatar {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #0284c7;
+  background: #00A2B9;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -336,14 +343,17 @@ body.admin-body {
   transform: none;
 }
 
-.admin-sidebar.sidebar-collapsed .sidebar-nav .nav-link.active {
+.admin-sidebar.sidebar-collapsed .sidebar-nav .nav-link.active,
+.admin-sidebar.sidebar-collapsed .nav-group.has-active .nav-group-header {
   border-left: none;
-  background: #0284c7;
+  padding-left: 0;
+  background: #00A2B9;
   color: #ffffff;
   border-radius: 10px;
 }
 
-.admin-sidebar.sidebar-collapsed .sidebar-nav .nav-link.active svg {
+.admin-sidebar.sidebar-collapsed .sidebar-nav .nav-link.active svg,
+.admin-sidebar.sidebar-collapsed .nav-group.has-active .nav-group-header svg {
   color: #ffffff;
 }
 
@@ -1066,35 +1076,60 @@ body.admin-body {
 }
 
 .nav-group-header {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-radius: 10px;
+  gap: 8px;
+  padding: 8px 12px;
+  color: rgba(226, 232, 240, 0.85);
+  font-size: 0.855rem;
+  font-weight: 600;
+  border-radius: 8px;
   cursor: pointer;
   user-select: none;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .nav-group-header:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   color: #ffffff;
+}
+
+.nav-group.has-active > .nav-group-header {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.nav-group.has-active > .nav-group-header svg {
+  color: #38bdf8;
 }
 
 .nav-group-header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  min-width: 0;
+}
+
+.nav-group-header-left span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-group-header svg {
-  color: rgba(255, 255, 255, 0.6);
-  transition: transform 0.25s ease, color 0.2s ease;
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.15s ease;
+}
+
+.nav-group-header:hover svg {
+  color: #38bdf8;
 }
 
 .nav-group.collapsed .nav-group-chevron {
@@ -1109,52 +1144,49 @@ body.admin-body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-left: 12px;
-  margin-left: 14px;
-  border-left: 2px solid rgba(255, 255, 255, 0.15);
+  padding-left: 10px;
+  margin-left: 20px;
+  margin-top: 2px;
+  margin-bottom: 4px;
+  border-left: 1.5px solid rgba(148, 163, 184, 0.24);
 }
 
 .nav-sublink {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  color: rgba(255, 255, 255, 0.7);
+  gap: 9px;
+  padding: 7px 10px;
+  color: rgba(203, 213, 225, 0.85);
   text-decoration: none;
-  font-size: 0.85rem;
+  font-size: 0.825rem;
   font-weight: 500;
-  border-radius: 8px;
-  transition: all 0.2s ease;
+  border-radius: 7px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .nav-sublink:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
   color: #ffffff;
 }
 
 .nav-sublink.active {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 162, 185, 0.16);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .subnav-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-  transition: all 0.2s ease;
+  background: rgba(148, 163, 184, 0.55);
+  flex-shrink: 0;
+  transition: background 0.15s ease;
 }
 
-.nav-sublink:hover .subnav-dot {
-  background: #38bdf8;
-  transform: scale(1.2);
-}
-
+.nav-sublink:hover .subnav-dot,
 .nav-sublink.active .subnav-dot {
-  background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
+  background: #00A2B9;
 }
 
 /* --- Toggle Switch UI --- */

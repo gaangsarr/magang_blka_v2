@@ -112,7 +112,7 @@ h1, h2, h3, h4, h5, h6 {
 .text-biru { color: var(--clr-biru-grid); }
 .text-kuning { color: var(--clr-kuning-sinyal); }
 .text-hijau { color: var(--clr-hijau-tersedia); }
-.text-abu { color: var(--clr-abu-garis); }
+.text-abu { color: #475569; }
 .text-merah { color: var(--clr-merah-error); }
 .text-bold { font-weight: 600; }
 .text-sm { font-size: 0.875rem; }
@@ -146,7 +146,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: 0.875rem;
-  color: var(--clr-abu-garis);
+  color: #64748B;
   text-transform: uppercase;
   flex: 1;
   text-align: center;

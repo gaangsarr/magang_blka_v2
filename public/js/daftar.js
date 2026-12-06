@@ -157,20 +157,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.statusAuthData = statusData;
         window.isEligibleCohort = (statusData.is_eligible_pendaftaran_aktif !== false && statusData.is_eligible_angkatan !== false);
 
-        window.showIneligibleCohortModal = function() {
-            const modal = document.getElementById('modalIneligibleAngkatan');
-            const textEligible = document.getElementById('textModalEligibleAngkatan');
-            const textMhs = document.getElementById('textModalMhsAngkatan');
-            if (textEligible) textEligible.innerText = statusData.angkatan_eligible || '-';
-            if (textMhs) textMhs.innerText = statusData.mhs_angkatan || '-';
-
-            if (modal) {
-                modal.classList.remove('hidden');
-            } else {
-                alert(`Mohon maaf, pendaftaran magang periode saat ini hanya dibuka untuk mahasiswa Angkatan (${statusData.angkatan_eligible}).\n\nAngkatan Anda (${statusData.mhs_angkatan}) belum / tidak diizinkan mendaftar.`);
-            }
-        };
-
         function showPeriodeDitutupState(customMsg) {
             document.body.classList.add('periode-closed');
             const noPeriodBox = document.getElementById('no-periode-box');
@@ -645,6 +631,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 formData.upp_id = activeRes.upp_id;
                 formData.reservasi_id = activeRes.reservasi_id;
                 formData.nama_unit_dipilih = activeRes.nama_unit;
+                formData.alamat_unit_dipilih = activeRes.alamat_unit || formData.alamat_unit_dipilih || '';
                 formData.is_pengajuan = Boolean(activeRes.is_pengajuan);
                 if (!formData.nama) {
                     formData.nama = document.getElementById('nama')?.value || statusData.user?.nama || '';
@@ -677,24 +664,12 @@ function setupProgramOptions(periode) {
         if (banner) {
             banner.classList.remove('hidden');
             banner.innerHTML = `
-                <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 14px;">
-                    <div style="flex-shrink: 0; color: #d97706; margin-top: 2px;">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    </div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 700; font-size: 0.95rem; color: #92400e; margin-bottom: 4px;">
-                            Pendaftaran Periode Ini Dibatasi (Khusus Angkatan ${escapeHtml(window.statusAuthData.angkatan_eligible || '-')})
-                        </div>
-                        <p style="margin: 0; font-size: 0.85rem; line-height: 1.5; color: #78350f;">
-                            Pendaftaran periode <strong>${escapeHtml(periode.nama)}</strong> dibuka khusus untuk mahasiswa <strong>Angkatan ${escapeHtml(window.statusAuthData.angkatan_eligible || '-')}</strong>. Angkatan Anda saat ini (<strong>${window.statusAuthData.mhs_angkatan || '-'}</strong>) tidak dapat mendaftar pada gelombang ini.
-                        </p>
-                        <div style="margin-top: 10px;">
-                            <a href="/status.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.825rem; font-weight: 700; color: #0b3d6b; text-decoration: underline;">
-                                <span>Lihat Riwayat & Pengumuman Saya</span>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                            </a>
-                        </div>
-                    </div>
+                <div class="sp-cohort-notice">
+                    <span class="sp-status-pill wait">Khusus Angkatan ${escapeHtml(window.statusAuthData.angkatan_eligible || '-')}</span>
+                    <div class="sp-cohort-notice-title">Pendaftaran Periode Ini Dibatasi</div>
+                    <p class="sp-cohort-notice-desc">
+                        Periode <strong>${escapeHtml(periode.nama)}</strong> dibuka khusus untuk <strong>Angkatan ${escapeHtml(window.statusAuthData.angkatan_eligible || '-')}</strong>. Angkatan Anda (<strong>${escapeHtml(window.statusAuthData.mhs_angkatan || '-')}</strong>) belum dapat mendaftar pada gelombang ini.
+                    </p>
                 </div>
             `;
         }
@@ -786,10 +761,7 @@ function setupProgramOptions(periode) {
 
         tr.addEventListener('click', (e) => {
             if (e.target.tagName.toLowerCase() === 'input') return;
-            if (!window.isEligibleCohort) {
-                if (typeof window.showIneligibleCohortModal === 'function') window.showIneligibleCohortModal();
-                return;
-            }
+            if (!window.isEligibleCohort) return;
             radio.checked = true;
             radio.dispatchEvent(new Event('change'));
         });
@@ -798,7 +770,6 @@ function setupProgramOptions(periode) {
             if (!window.isEligibleCohort) {
                 e.preventDefault();
                 radio.checked = false;
-                if (typeof window.showIneligibleCohortModal === 'function') window.showIneligibleCohortModal();
                 return false;
             }
         });
@@ -806,7 +777,6 @@ function setupProgramOptions(periode) {
         radio.addEventListener('change', () => {
             if (!window.isEligibleCohort) {
                 radio.checked = false;
-                if (typeof window.showIneligibleCohortModal === 'function') window.showIneligibleCohortModal();
                 return;
             }
             tableBody.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
@@ -1048,6 +1018,7 @@ function handlePrev() {
                 formData.reservasi_id = null;
                 formData.upp_id = null;
                 formData.nama_unit_dipilih = null;
+                formData.alamat_unit_dipilih = null;
                 formData.is_pengajuan = false;
                 try { sessionStorage.removeItem('magang_draft_form'); } catch(e){}
 
@@ -1068,7 +1039,6 @@ function handlePrev() {
 function validateStep(step) {
     if (step === 1) {
         if (!window.isEligibleCohort) {
-            if (typeof window.showIneligibleCohortModal === 'function') window.showIneligibleCohortModal();
             return false;
         }
         const prog = document.querySelector('input[name="program"]:checked');
@@ -1739,8 +1709,11 @@ window.pilihUnit = function(upp_id, nama_unit) {
             formData.pengajuan_bukti_link = '';
             formData.pengajuan_catatan = '';
             saveFormData(true);
+            const chosenUnit = currentUnitsData.find(u => parseInt(u.upp_id, 10) === parseInt(upp_id, 10));
+            const alamatUnit = chosenUnit?.alamat || '';
             formData.upp_id = upp_id;
             formData.nama_unit_dipilih = nama_unit;
+            formData.alamat_unit_dipilih = alamatUnit;
 
             const res = await fetch('/api/mahasiswa/reservasi.php', {
                 method: 'POST',
@@ -1767,6 +1740,7 @@ window.pilihUnit = function(upp_id, nama_unit) {
             formData.upp_id = upp_id;
             formData.reservasi_id = data.data.reservasi_id;
             formData.nama_unit_dipilih = nama_unit;
+            formData.alamat_unit_dipilih = alamatUnit;
             formData.is_pengajuan = false;
             
             try {
@@ -1913,6 +1887,7 @@ function showPicModalError(msg) {
                 formData.pengajuan_catatan = catatan;
                 formData.upp_id = pendingPengajuanUnit.upp_id;
                 formData.nama_unit_dipilih = pendingPengajuanUnit.nama_unit;
+                formData.alamat_unit_dipilih = pendingPengajuanUnit.alamat || '';
                 saveFormData(true);
 
                 const res = await fetch('/api/mahasiswa/reservasi.php', {
@@ -1939,6 +1914,7 @@ function showPicModalError(msg) {
                 formData.reservasi_id = data.data.reservasi_id;
                 formData.upp_id = pendingPengajuanUnit.upp_id;
                 formData.nama_unit_dipilih = pendingPengajuanUnit.nama_unit;
+                formData.alamat_unit_dipilih = pendingPengajuanUnit.alamat || '';
                 formData.is_pengajuan = true;
 
                 try {
@@ -1967,6 +1943,12 @@ function showPicModalError(msg) {
 // ----------------------------------------------------
 function populateResume() {
     document.getElementById('resume-unit').innerText = formData.nama_unit_dipilih || '-';
+    const unitAlamatEl = document.getElementById('resume-unit-alamat');
+    if (unitAlamatEl) {
+        const alamatText = (formData.alamat_unit_dipilih || '').trim();
+        unitAlamatEl.textContent = alamatText;
+        unitAlamatEl.style.display = alamatText ? 'block' : 'none';
+    }
     const progMap = {
         '1_bulan': 'Magang 1 Bulan',
         '3_bulan': 'Magang 3 Bulan',
@@ -2073,6 +2055,7 @@ async function handleExpiredReservation() {
     formData.reservasi_id = null;
     formData.upp_id = null;
     formData.nama_unit_dipilih = null;
+    formData.alamat_unit_dipilih = null;
     formData.is_pengajuan = false;
     try { sessionStorage.removeItem('magang_draft_form'); } catch(e){}
 

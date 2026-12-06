@@ -25,12 +25,106 @@
       display: flex !important;
       align-items: center;
     }
+
+    /* Full-bleed Top Announcement Bar (Seamless Marquee) */
+    .periode-top-bar {
+      width: 100%;
+      background: #0B192C;
+      color: #E2E8F0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-sizing: border-box;
+      overflow: hidden;
+      padding: 10px 0;
+    }
+
+    .periode-top-bar.hidden {
+      display: none !important;
+    }
+
+    .periode-marquee-track {
+      display: flex;
+      width: max-content;
+      will-change: transform;
+      animation: periodeMarquee 28s linear infinite !important;
+      animation-duration: 28s !important;
+      animation-iteration-count: infinite !important;
+    }
+
+    .periode-top-bar:hover .periode-marquee-track {
+      animation-play-state: paused !important;
+    }
+
+    .periode-marquee-group {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .periode-marquee-item {
+      display: inline-block;
+      white-space: nowrap;
+      font-size: 0.855rem;
+      line-height: 1.4;
+      color: #E2E8F0;
+    }
+
+    .periode-marquee-item strong {
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    .periode-marquee-sep {
+      display: inline-block;
+      margin: 0 28px;
+      color: rgba(226, 232, 240, 0.38);
+      font-weight: 400;
+      user-select: none;
+    }
+
+    @keyframes periodeMarquee {
+      0% {
+        transform: translate3d(0, 0, 0);
+      }
+      100% {
+        transform: translate3d(-50%, 0, 0);
+      }
+    }
+
+    /* Footer 2 Kolom (Brand kiri, Kontak & Lokasi kanan) */
+    .footer-grid {
+      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    @media (max-width: 640px) {
+      .periode-top-bar {
+        padding: 9px 0;
+      }
+
+      .periode-marquee-track {
+        animation-duration: 42s !important;
+      }
+
+      .periode-marquee-item {
+        font-size: 0.8125rem;
+      }
+
+      .periode-marquee-sep {
+        margin: 0 20px;
+      }
+    }
   </style>
 
   <!-- Microsoft Azure Entra ID Auth Script -->
   <script type="module" src="/js/auth.js?v=20261205_nologin"></script>
 </head>
 <body class="dot-bg">
+
+  <!-- Full-bleed Top Announcement Bar (Running Text saat ada periode dibuka) -->
+  <div id="periode-open-banner" class="periode-top-bar hidden" role="status" aria-live="polite">
+    <div class="periode-marquee-track" id="periode-marquee-track"></div>
+  </div>
 
   <!-- Navbar Component (Sticky relative to body across entire page) -->
   <nav class="navbar-component" aria-label="Navigasi Utama">
@@ -456,88 +550,6 @@
   </section>
 
   <!-- ============================================================
-       SECTION: FAQ (Pertanyaan Umum Mahasiswa)
-       ============================================================ -->
-  <section class="faq-section" id="faq" aria-labelledby="faqTitle">
-    <div class="faq-header">
-      <h2 class="faq-title" id="faqTitle">Pertanyaan yang Sering Diajukan</h2>
-      <p class="faq-subtitle">Informasi penting seputar pendaftaran, berkas, dan ketentuan pelaksanaan magang.</p>
-    </div>
-
-    <div class="faq-container">
-      <div class="faq-item">
-        <button type="button" class="faq-question" aria-expanded="false">
-          <span>Siapa saja mahasiswa yang berhak mendaftar pada program ini?</span>
-          <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <div class="faq-answer">
-          <p>
-            Mahasiswa aktif jenjang S1 Institut Teknologi PLN yang tidak sedang menjalani sanksi akademik serta memenuhi persyaratan batas minimum SKS dan semester sesuai skema program magang yang dibuka.
-          </p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button type="button" class="faq-question" aria-expanded="false">
-          <span>Mengapa tombol masuk mewajibkan akun Microsoft @itpln.ac.id?</span>
-          <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <div class="faq-answer">
-          <p>
-            Sistem INTERN ITPLN terintegrasi langsung dengan Single Sign-On (SSO) Microsoft Azure Entra ID kampus untuk memvalidasi status keaktifan mahasiswa secara otomatis dan aman tanpa perlu registrasi manual.
-          </p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button type="button" class="faq-question" aria-expanded="false">
-          <span>Bagaimana ketentuan dan format berkas pendaftaran yang dilampirkan?</span>
-          <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <div class="faq-answer">
-          <p>
-            Pendaftaran tidak memerlukan upload berkas file secara langsung, melainkan menggunakan tautan (link) dokumen digital (seperti Google Drive, Microsoft OneDrive ITPLN, atau cloud storage lainnya). <strong>Tautan berkas wajib diatur dengan hak akses publik ("Siapa saja yang memiliki tautan" / "Anyone with the link")</strong> agar tim verifikator BLKA dan unit PLN dapat membuka dan meninjau Transkrip Nilai Akademik, CV, maupun Portofolio Anda.
-          </p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button type="button" class="faq-question" aria-expanded="false">
-          <span>Bagaimana cara mengetahui hasil pengumuman dan penetapan unit?</span>
-          <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <div class="faq-answer">
-          <p>
-            Setelah proses seleksi dan verifikasi selesai, pengumuman resmi penetapan unit magang dapat dicek langsung melalui menu <strong>Riwayat &amp; Pengumuman</strong>. Selain itu, notifikasi pengumuman hasil seleksi dan surat penempatan resmi akan <strong>otomatis dikirimkan ke kotak masuk Outlook email kampus mahasiswa (@itpln.ac.id)</strong>.
-          </p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button type="button" class="faq-question" aria-expanded="false">
-          <span>Bagaimana jika pendaftaran saya ditolak atau formasi belum sesuai?</span>
-          <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <div class="faq-answer">
-          <p>
-            Jika pendaftaran Anda ditolak atau dinyatakan formasi belum sesuai, Anda <strong>dapat langsung mendaftar kembali</strong> untuk memilih unit kerja atau formasi lain selama periode pendaftaran masih dibuka dan kuota tersedia. Pemberitahuan status penolakan beserta alasan/catatan verifikator juga akan <strong>otomatis dikirimkan ke email Outlook akun mahasiswa masing-masing (@itpln.ac.id)</strong>.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================
        COMPONENT: FOOTER (Visible when scrolling down)
        ============================================================ -->
   <footer class="footer-component" aria-label="Footer Website">
@@ -555,19 +567,7 @@
           </p>
         </div>
 
-        <!-- Col 2: Quick Links -->
-        <div class="footer-col">
-          <h5 class="footer-col-title">Navigasi</h5>
-          <ul class="footer-links">
-            <li><a href="#masuk" onclick="document.getElementById('btn-login-microsoft').click(); return false;">Masuk Portal</a></li>
-            <li><a href="/panduanmahasiswa">Panduan Mahasiswa</a></li>
-            <li><a href="#pedoman">Pedoman &amp; Log Book</a></li>
-            <li><a href="#faq">FAQ</a></li>
-          </ul>
-
-        </div>
-
-        <!-- Col 3: Contact Info -->
+        <!-- Col 2: Contact Info -->
         <div class="footer-col">
           <h5 class="footer-col-title">Kontak & Lokasi</h5>
           <ul class="footer-contact">
@@ -659,32 +659,6 @@
     </div>
   </div>
 
-  <!-- COMPONENT: INELIGIBLE ANGKATAN MODAL -->
-  <div class="auth-modal-backdrop hidden" id="modalIneligibleAngkatan" role="dialog" aria-modal="true">
-    <div class="auth-modal-card">
-      <button type="button" class="auth-modal-close" onclick="document.getElementById('modalIneligibleAngkatan').classList.add('hidden');" aria-label="Tutup Modal">&times;</button>
-      <div class="auth-modal-icon">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="8" x2="12" y2="12"/>
-          <line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-      </div>
-
-      <h3 class="auth-modal-title">Akses Dibatasi</h3>
-      <p class="auth-modal-desc">
-        Mohon maaf, pendaftaran periode magang aktif saat ini hanya dibuka khusus untuk mahasiswa <strong>Angkatan <span id="textModalEligibleAngkatan">-</span></strong>.<br><br>
-        Angkatan Anda (<strong><span id="textModalMhsAngkatan">-</span></strong>) belum / tidak diizinkan mendaftar pada gelombang ini.
-      </p>
-
-      <div class="auth-modal-actions" style="justify-content: center; margin-top: 16px;">
-        <a href="/status.html" class="btn btn-primary" style="text-decoration: none; padding: 10px 20px; font-weight: 600; background: #0b3d6b; color: #ffffff; border-radius: 8px;">
-          Lihat Riwayat & Pengumuman
-        </a>
-      </div>
-    </div>
-  </div>
-
 
   <script>
     // Set dynamic copyright year
@@ -758,34 +732,102 @@
       });
     }
 
-    // FAQ Accordion Toggle Handler
-    document.querySelectorAll('.faq-question').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const item = btn.closest('.faq-item');
-        const isOpen = item.classList.contains('active');
-        
-        // Close other items
-        document.querySelectorAll('.faq-item').forEach(other => {
-          if (other !== item) {
-            other.classList.remove('active');
-            const otherBtn = other.querySelector('.faq-question');
-            if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
-          }
-        });
+    function formatTanggalIndonesia(dateStr) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('-');
+      if (parts.length !== 3) return String(dateStr);
+      const tahun = parseInt(parts[0], 10);
+      const bulanIdx = parseInt(parts[1], 10) - 1;
+      const tanggal = parseInt(parts[2], 10);
+      const bulanNama = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      if (!tahun || !tanggal || bulanIdx < 0 || bulanIdx > 11) return String(dateStr);
+      return `${tanggal} ${bulanNama[bulanIdx]} ${tahun}`;
+    }
 
-        item.classList.toggle('active', !isOpen);
-        btn.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
-      });
-    });
+    function buildPeriodeMessageNode(periode) {
+      const frag = document.createDocumentFragment();
+      const appendStrong = (val) => {
+        const s = document.createElement('strong');
+        s.textContent = val;
+        frag.appendChild(s);
+      };
 
-    // Dynamic Landing Page Documents Loader
+      frag.appendChild(document.createTextNode('Periode '));
+      appendStrong(periode.nama);
+
+      if (periode.angkatan_eligible) {
+        const angkatanList = String(periode.angkatan_eligible)
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .join(', ');
+        if (angkatanList) {
+          frag.appendChild(document.createTextNode(' untuk Angkatan '));
+          appendStrong(angkatanList);
+        }
+      }
+
+      const tglLabel = formatTanggalIndonesia(periode.tanggal_selesai);
+      if (tglLabel) {
+        frag.appendChild(document.createTextNode(' sedang dibuka, segera daftar sebelum '));
+        appendStrong(tglLabel);
+        frag.appendChild(document.createTextNode('.'));
+      } else {
+        frag.appendChild(document.createTextNode(' sedang dibuka, segera daftar sekarang.'));
+      }
+      return frag;
+    }
+
+    function renderPeriodeOpenBanner(periode) {
+      const banner = document.getElementById('periode-open-banner');
+      const track = document.getElementById('periode-marquee-track');
+      if (!banner || !track || !periode || !periode.nama) return;
+
+      const buildGroup = (isDuplicate) => {
+        const group = document.createElement('div');
+        group.className = 'periode-marquee-group';
+        if (isDuplicate) group.setAttribute('aria-hidden', 'true');
+
+        // Ulang 4 kali per track agar selalu penuh sampai layar ultrawide tanpa jeda kosong
+        for (let i = 0; i < 4; i++) {
+          const item = document.createElement('span');
+          item.className = 'periode-marquee-item';
+          item.appendChild(buildPeriodeMessageNode(periode));
+
+          const sep = document.createElement('span');
+          sep.className = 'periode-marquee-sep';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '|';
+          item.appendChild(sep);
+
+          group.appendChild(item);
+        }
+        return group;
+      };
+
+      track.innerHTML = '';
+      track.appendChild(buildGroup(false));
+      track.appendChild(buildGroup(true));
+
+      banner.classList.remove('hidden');
+    }
+
+    // Dynamic Landing Page Documents & Open Period Loader
     (async function loadLandingDocuments() {
       try {
         const res = await fetch('/api/public/dokumen.php');
         if (!res.ok) return;
         const json = await res.json();
-        if (!json.ok || !json.data) return;
+        if (!json.ok) return;
 
+        if (json.periode_dibuka) {
+          renderPeriodeOpenBanner(json.periode_dibuka);
+        }
+
+        if (!json.data) return;
         const d = json.data;
 
         // Pedoman Magang

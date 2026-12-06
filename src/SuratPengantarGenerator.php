@@ -283,6 +283,7 @@ class SuratPengantarGenerator
                 m.nim,
                 p.nama_snapshot AS nama,
                 COALESCE(p.no_hp, '-') AS no_hp,
+                j.jenjang AS jenjang,
                 COALESCE(j.nama_jurusan, 'Program Sarjana ITPLN') AS prodi,
                 p.program
             FROM pendaftaran p
@@ -518,7 +519,12 @@ class SuratPengantarGenerator
             $no = $idx + 1;
             $nim = $e($s['nim']);
             $nama = $e($s['nama']);
-            $prodi = $e($s['prodi']);
+            $jenjangRaw = trim((string)($s['jenjang'] ?? ''));
+            $prodiRaw = trim((string)($s['prodi'] ?? ''));
+            $prodiFull = ($jenjangRaw !== '' && $prodiRaw !== '' && stripos($prodiRaw, $jenjangRaw . ' ') !== 0)
+                ? ($jenjangRaw . ' ' . $prodiRaw)
+                : $prodiRaw;
+            $prodi = $e($prodiFull);
             $hp = $e($s['no_hp']);
             $progRaw = (string)($s['program'] ?? '');
             $progFormatted = match($progRaw) {
@@ -688,17 +694,6 @@ TR;
             color: #475569;
             margin-top: 2px;
         }
-        .footer-note {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            font-size: 7pt;
-            color: #94A3B8;
-            text-align: center;
-            border-top: 0.5px solid #E2E8F0;
-            padding-top: 4px;
-        }
     </style>
 </head>
 <body>
@@ -806,11 +801,6 @@ TR;
             </td>
         </tr>
     </table>
-
-    <!-- FOOTER RESMI -->
-    <div class="footer-note">
-        Dokumen Resmi Sistem Informasi Magang (INTERN ITPLN) — Badan Layanan Karir & Alumni (BLKA) Institut Teknologi PLN
-    </div>
 
 </body>
 </html>

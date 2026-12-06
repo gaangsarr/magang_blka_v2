@@ -11,7 +11,7 @@ Dotenv::createImmutable($root)->safeLoad();
 
 if (!headers_sent()) {
     header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: public, max-age=60'); // Cache for 1 minute
+    header('Cache-Control: public, max-age=30'); // Cache singkat agar status periode cepat terbarui
 }
 
 try {
@@ -56,10 +56,35 @@ try {
         ]
     ];
 
+    // Cek periode pendaftaran yang sedang dibuka (publik, tanpa data sensitif)
+    $periodeDibuka = null;
+    $stmtPeriode = $pdo->query("
+        SELECT id, nama, angkatan_eligible, tanggal_selesai, jam_selesai
+        FROM periode
+        WHERE status = 'dibuka'
+        ORDER BY id DESC
+        LIMIT 1
+    ");
+    $pRow = $stmtPeriode->fetch(PDO::FETCH_ASSOC);
+    if ($pRow) {
+        if (\App\PeriodeHelper::isPeriodeExpired($pRow)) {
+            \App\PeriodeHelper::closeExpiredPeriodes($pdo);
+        } else {
+            $angkatanRaw = trim((string)($pRow['angkatan_eligible'] ?? ''));
+            $periodeDibuka = [
+                'nama'              => (string)$pRow['nama'],
+                'angkatan_eligible' => $angkatanRaw !== '' ? $angkatanRaw : null,
+                'tanggal_selesai'   => !empty($pRow['tanggal_selesai']) ? (string)$pRow['tanggal_selesai'] : null,
+                'jam_selesai'       => !empty($pRow['jam_selesai']) ? (string)$pRow['jam_selesai'] : null,
+            ];
+        }
+    }
+
     echo json_encode([
-        'ok'   => true,
-        'data' => $data,
-    ]);
+        'ok'             => true,
+        'data'           => $data,
+        'periode_dibuka' => $periodeDibuka,
+    ], JSON_UNESCAPED_UNICODE);
 } catch (\Throwable $e) {
     http_response_code(500);
     echo json_encode([
