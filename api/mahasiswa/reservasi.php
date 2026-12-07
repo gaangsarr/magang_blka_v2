@@ -30,6 +30,11 @@ if (!isset($body['upp_id'])) {
 
 $uppId = (int)$body['upp_id'];
 $isPengajuan = !empty($body['is_pengajuan']);
+if ($isPengajuan) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Pengajuan mandiri kini dilakukan melalui menu Pengajuan Mandiri di sidebar mahasiswa.']);
+    exit;
+}
 $mahasiswaId = Auth::getMahasiswaId();
 
 $draftJson = null;

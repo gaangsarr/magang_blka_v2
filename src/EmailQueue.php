@@ -104,12 +104,15 @@ class EmailQueue
 
             $stmt = $pdo->prepare("
                 SELECT p.id, p.periode_id, p.program, p.submitted_at, p.nama_snapshot AS nama,
-                       m.nim, m.email, e.nama AS nama_unit, pr.nama AS nama_periode
+                       m.nim, m.email,
+                       COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '-') AS nama_unit,
+                       pr.nama AS nama_periode
                 FROM pendaftaran p
                 JOIN mahasiswa m ON p.mahasiswa_id = m.id
                 JOIN periode pr ON p.periode_id = pr.id
-                JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-                JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+                LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+                LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+                LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
                 WHERE p.id = ?
             ");
             $stmt->execute([$pendaftaranId]);
@@ -331,13 +334,15 @@ HTML;
             }
 
             $stmt = $pdo->prepare("
-                SELECT p.id, p.periode_id, p.nama_snapshot AS nama, m.nim, m.email, e.nama AS nama_unit, 
+                SELECT p.id, p.periode_id, p.nama_snapshot AS nama, m.nim, m.email,
+                       COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '-') AS nama_unit,
                        pr.nama AS nama_periode, pr.status AS periode_status, pr.tanggal_selesai, pr.jam_selesai
                 FROM pendaftaran p
                 JOIN mahasiswa m ON p.mahasiswa_id = m.id
                 JOIN periode pr ON p.periode_id = pr.id
-                JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-                JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+                LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+                LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+                LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
                 WHERE p.id = ?
             ");
             $stmt->execute([$pendaftaranId]);

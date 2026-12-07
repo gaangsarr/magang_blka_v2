@@ -545,10 +545,12 @@ class NotifikasiHelper
     {
         $stmt = $pdo->prepare("
             SELECT p.id, p.mahasiswa_id, p.periode_id, p.is_pengajuan, p.status,
-                   e.nama AS nama_unit, pr.nama AS nama_periode
+                   COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Tujuan') AS nama_unit,
+                   pr.nama AS nama_periode
             FROM pendaftaran p
-            JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-            JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+            LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
             JOIN periode pr ON p.periode_id = pr.id
             WHERE p.id = ?
             LIMIT 1
@@ -563,8 +565,8 @@ class NotifikasiHelper
         $isPengajuan = (int)($row['is_pengajuan'] ?? 0) === 1 || $row['status'] === 'pengajuan';
 
         if ($isPengajuan) {
-            $judul = "Pengajuan Tambahan Kuota Terkirim ({$regNo})";
-            $isi = "Pengajuan tambahan kuota Anda ke {$row['nama_unit']} pada periode {$row['nama_periode']} telah tercatat. Admin BLKA akan memverifikasi kontak PIC unit yang Anda lampirkan. Pantau pembaruan status pada halaman Riwayat & Pengumuman.";
+            $judul = "Pengajuan Mandiri Terkirim ({$regNo})";
+            $isi = "Pengajuan mandiri magang Anda ke {$row['nama_unit']} pada periode {$row['nama_periode']} telah tercatat. Admin BLKA akan memverifikasi bukti persetujuan dari unit PLN terkait dan kontak PIC yang Anda lampirkan. Pantau pembaruan status pada halaman Riwayat.";
             $refTipe = 'pengajuan_masuk';
         } else {
             $judul = "Pendaftaran Magang Berhasil Dikirim ({$regNo})";
@@ -594,10 +596,12 @@ class NotifikasiHelper
     {
         $stmt = $pdo->prepare("
             SELECT p.id, p.mahasiswa_id, p.periode_id, p.is_pengajuan,
-                   e.nama AS nama_unit, pr.nama AS nama_periode, pr.status AS periode_status
+                   COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Tujuan') AS nama_unit,
+                   pr.nama AS nama_periode, pr.status AS periode_status
             FROM pendaftaran p
-            JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-            JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+            LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
             JOIN periode pr ON p.periode_id = pr.id
             WHERE p.id = ?
             LIMIT 1
@@ -613,7 +617,7 @@ class NotifikasiHelper
         $bisaDaftarUlang = ($row['periode_status'] === 'dibuka');
 
         $judul = $isPeng
-            ? "Pengajuan Tambahan Kuota Belum Dapat Disetujui ({$row['nama_unit']})"
+            ? "Pengajuan Magang Belum Dapat Disetujui ({$row['nama_unit']})"
             : "Pendaftaran di {$row['nama_unit']} Belum Dapat Diterima";
 
         $isi = "Status pendaftaran Anda pada periode {$row['nama_periode']} di {$row['nama_unit']} dinyatakan ditolak.\nCatatan: {$alasanClean}";
@@ -676,8 +680,8 @@ class NotifikasiHelper
             return;
         }
 
-        $judul = "Pengajuan Tambahan Kuota Lolos Verifikasi BLKA";
-        $isi = "Pengajuan tambahan kuota Anda untuk {$row['nama_unit']} pada periode {$row['nama_periode']} telah diverifikasi oleh Admin BLKA dan masuk ke daftar penetapan. Silakan tunggu publikasi pengumuman resmi untuk melihat detail penempatan serta mengunduh Surat Pengantar.{$catatanText}";
+        $judul = "Pengajuan Magang Lolos Verifikasi BLKA";
+        $isi = "Pengajuan magang Anda untuk {$row['nama_unit']} pada periode {$row['nama_periode']} telah diverifikasi oleh Admin BLKA dan masuk ke daftar penetapan. Silakan tunggu publikasi pengumuman resmi untuk melihat detail penempatan serta mengunduh Surat Pengantar.{$catatanText}";
 
         self::insertSystemNotif(
             $pdo,

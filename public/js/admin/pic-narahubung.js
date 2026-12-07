@@ -64,9 +64,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function fetchCsrfToken() {
     try {
-        const res = await fetch('/api/admin/auth.php?action=csrf');
+        const res = await fetch('/api/admin/status.php');
         const data = await res.json();
-        if (data.ok && data.csrf_token) {
+        if (res.ok && data.csrf_token) {
             csrfToken = data.csrf_token;
         }
     } catch (e) {

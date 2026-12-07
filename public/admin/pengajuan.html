@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tinjauan Pengajuan Kuota | INTERN ITPLN Admin</title>
+    <title>Pengajuan Mandiri | INTERN ITPLN Admin</title>
     <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
     <link rel="stylesheet" href="/css/main.css">
@@ -16,8 +16,8 @@
         <main class="admin-main">
             <header class="admin-topbar">
                 <div class="topbar-title-group">
-                    <h1>Tinjauan Pengajuan Kuota</h1>
-                    <p>Verifikasi kontak PIC unit dan putuskan pengajuan tambahan kuota mahasiswa</p>
+                    <h1>Pengajuan Mandiri</h1>
+                    <p>Verifikasi bukti persetujuan dari unit PLN terkait, kontak PIC unit, dan pemetaan unit baru dari mahasiswa</p>
                 </div>
 
                 <div class="admin-profile-badge">
@@ -67,7 +67,7 @@
                 <div class="admin-card">
                     <div class="admin-card-header pengajuan-card-header">
                         <div>
-                            <h3 class="admin-card-title">Daftar Pengajuan Tambahan Kuota</h3>
+                            <h3 class="admin-card-title">Daftar Pengajuan Mandiri</h3>
                             <p class="pengajuan-meta-note" id="info-pengajuan-meta">Memuat konfigurasi pengajuan...</p>
                         </div>
 
@@ -75,7 +75,7 @@
                             <select id="filter-periode" class="admin-select" aria-label="Pilih Periode Magang">
                                 <option value="">Memuat periode...</option>
                             </select>
-                            <a href="/admin/pengaturan.html" class="btn-pengajuan-outline">Atur Persentase Kuota</a>
+                            <a href="/admin/pengaturan.html" class="btn-pengajuan-outline">Pengaturan Fitur</a>
                         </div>
                     </div>
 
@@ -139,8 +139,8 @@
         <div class="auth-modal-card modal-card-structured" style="max-width: 640px;">
             <div class="modal-card-header">
                 <button type="button" class="auth-modal-close" id="btn-close-tinjau-x" aria-label="Tutup">&times;</button>
-                <h3 id="modal-tinjau-title" class="auth-modal-title" style="margin-bottom: 4px; color: #0B192C;">Tinjauan Pengajuan Tambahan Kuota</h3>
-                <p class="auth-modal-desc" id="modal-tinjau-subtitle" style="margin-bottom: 0;">Verifikasi data mahasiswa dan hubungi PIC unit sebelum memutuskan.</p>
+                <h3 id="modal-tinjau-title" class="auth-modal-title" style="margin-bottom: 4px; color: #0B192C;">Tinjauan Pengajuan Mandiri</h3>
+                <p class="auth-modal-desc" id="modal-tinjau-subtitle" style="margin-bottom: 0;">Verifikasi bukti persetujuan dari unit PLN terkait dan kontak PIC sebelum mengambil keputusan.</p>
             </div>
 
             <div class="modal-card-body">
@@ -160,9 +160,86 @@
                         <div class="pengajuan-detail-title">Unit Tujuan</div>
                         <div class="pengajuan-detail-primary" id="detail-unit-nama">-</div>
                         <div class="pengajuan-detail-sub" id="detail-unit-parent">-</div>
+                        <div class="pengajuan-detail-sub" id="detail-unit-alamat" style="color: #475569;"></div>
                         <div class="pengajuan-detail-sub tabular-nums" id="detail-unit-kuota">-</div>
+                        <div id="detail-unit-source-badge" style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px;"></div>
                         <div id="detail-prodi-luar-badge" class="hidden" style="margin-top: 6px;">
                             <span class="pengajuan-badge-prodi-luar">Prodi Luar Alokasi Awal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Peringatan Over Kuota (tampil jika unit penuh saat pending ACC) -->
+                <div id="detail-overkuota-warning" class="hidden" style="margin-top: 12px; padding: 12px 14px; background: #FEF2F2; border: 1px solid #FECACA; border-left: 4px solid #DC2626; border-radius: 10px; font-size: 0.84rem; color: #7F1D1D; line-height: 1.5;">
+                    <strong>Perhatian Over Kuota:</strong> Kuota unit ini sudah penuh. Menyetujui pengajuan ini tidak menambah kuota total, tetapi menandai unit sebagai <strong>Over Kuota</strong> agar BLKA dapat memindahkan pendaftar reguler ke unit lain melalui menu Penetapan.
+                </div>
+
+                <!-- Pemetaan Unit Baru (hanya tampil jika unit_source === 'unit_baru' dan status === 'pengajuan') -->
+                <div id="detail-unit-baru-mapper" class="hidden" style="margin-top: 12px; padding: 14px 16px; background: #F8FAFC; border: 1px solid #CBD5E1; border-left: 4px solid #0B192C; border-radius: 12px;">
+                    <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #0B192C; margin-bottom: 4px;">Pemetaan Usulan Unit Baru (Wajib Sebelum ACC)</div>
+                    <p style="margin: 0 0 12px; font-size: 0.82rem; color: #475569; line-height: 1.45;">
+                        Mahasiswa menuliskan nama unit manual. Tautkan ke entitas PLN yang sudah ada jika hanya berbeda ejaan, atau daftarkan sebagai entitas PLN baru resmi.
+                    </p>
+
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;" role="radiogroup" aria-label="Mode Pemetaan Unit Baru">
+                        <label style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; cursor: pointer; font-size: 0.83rem; font-weight: 700; color: #0B192C;">
+                            <input type="radio" name="mapper_unit_mode" id="mapper-mode-link" value="link" checked style="accent-color: #0B192C;">
+                            <span>Tautkan ke Unit PLN Existing</span>
+                        </label>
+                        <label style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; cursor: pointer; font-size: 0.83rem; font-weight: 700; color: #0B192C;">
+                            <input type="radio" name="mapper_unit_mode" id="mapper-mode-create" value="create" style="accent-color: #0B192C;">
+                            <span>Buat Entitas PLN Baru Resmi</span>
+                        </label>
+                    </div>
+
+                    <!-- Mode 1: Link ke Entitas Existing -->
+                    <div id="mapper-panel-link">
+                        <div class="admin-input-group" style="margin-bottom: 8px;">
+                            <label class="admin-input-label" for="mapper-entitas-search">Cari Unit PLN Existing</label>
+                            <input type="search" id="mapper-entitas-search" class="admin-input-field" style="padding-left: 12px;" placeholder="Ketik sebagian nama unit atau singkatan...">
+                        </div>
+                        <div class="admin-input-group" style="margin-bottom: 0;">
+                            <label class="admin-input-label" for="mapper-entitas-select">Pilih Entitas Master <span style="color: #DC2626;">*</span></label>
+                            <select id="mapper-entitas-select" class="admin-input-field" style="padding-left: 12px;">
+                                <option value="">Memuat daftar entitas PLN...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Mode 2: Buat Entitas Baru -->
+                    <div id="mapper-panel-create" class="hidden">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                            <div class="admin-input-group" style="margin-bottom: 0;">
+                                <label class="admin-input-label" for="mapper-new-nama">Nama Resmi Entitas <span style="color: #DC2626;">*</span></label>
+                                <input type="text" id="mapper-new-nama" class="admin-input-field" style="padding-left: 12px;" maxlength="180" placeholder="Contoh: PLN UP3 Cikokol">
+                            </div>
+                            <div class="admin-input-group" style="margin-bottom: 0;">
+                                <label class="admin-input-label" for="mapper-new-singkatan">Singkatan (Opsional)</label>
+                                <input type="text" id="mapper-new-singkatan" class="admin-input-field" style="padding-left: 12px;" maxlength="50" placeholder="Contoh: UP3 CKL">
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                            <div class="admin-input-group" style="margin-bottom: 0;">
+                                <label class="admin-input-label" for="mapper-new-tipe">Tingkat Hierarki <span style="color: #DC2626;">*</span></label>
+                                <select id="mapper-new-tipe" class="admin-input-field" style="padding-left: 12px;">
+                                    <option value="unit_pelaksana" selected>Unit Pelaksana (UP3 / UPP / UPK)</option>
+                                    <option value="unit_layanan">Unit Layanan (ULP / ULPL)</option>
+                                    <option value="unit_induk">Unit Induk (UID / UIW / UIP)</option>
+                                    <option value="anak_perusahaan">Anak Perusahaan</option>
+                                    <option value="subholding">Subholding</option>
+                                    <option value="holding">Holding / Pusat</option>
+                                </select>
+                            </div>
+                            <div class="admin-input-group" style="margin-bottom: 0;" id="mapper-new-parent-group">
+                                <label class="admin-input-label" for="mapper-new-parent">Entitas Induk (Parent) <span style="color: #DC2626;">*</span></label>
+                                <select id="mapper-new-parent" class="admin-input-field" style="padding-left: 12px;">
+                                    <option value="">Pilih entitas induk...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="admin-input-group" style="margin-bottom: 0;">
+                            <label class="admin-input-label" for="mapper-new-alamat">Alamat Kantor (Opsional)</label>
+                            <textarea id="mapper-new-alamat" class="admin-input-field" style="padding: 8px 12px; min-height: 60px;" rows="2" maxlength="400" placeholder="Alamat lengkap unit PLN baru..."></textarea>
                         </div>
                     </div>
                 </div>
@@ -183,7 +260,7 @@
                     </div>
 
                     <div class="pengajuan-pic-extra">
-                        <div><strong>Tautan Bukti:</strong> <span id="detail-pic-bukti">-</span></div>
+                        <div><strong>Bukti Persetujuan Unit:</strong> <span id="detail-pic-bukti">-</span></div>
                         <div><strong>Catatan Mahasiswa:</strong> <span id="detail-pic-catatan">-</span></div>
                     </div>
                 </div>
@@ -215,13 +292,13 @@
                 <button type="button" class="btn-modal-cancel" style="width: auto; padding: 10px 18px;" id="btn-close-tinjau-footer">Tutup</button>
                 <div id="detail-aksi-buttons" style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <button type="button" id="btn-tolak-pengajuan" class="btn-pengajuan-danger">Tolak Pengajuan</button>
-                    <button type="button" id="btn-acc-pengajuan" class="btn-pengajuan-primary">ACC Pengajuan (+1 Kuota)</button>
+                    <button type="button" id="btn-acc-pengajuan" class="btn-pengajuan-primary">ACC Pengajuan</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script type="module" src="/js/admin/common.js?v=20261204_pengajuan"></script>
-    <script type="module" src="/js/admin/pengajuan.js?v=20261204_pengajuan"></script>
+    <script type="module" src="/js/admin/common.js?v=20261207_mandiri"></script>
+    <script type="module" src="/js/admin/pengajuan.js?v=20261207_mandiri"></script>
 </body>
 </html>

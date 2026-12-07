@@ -84,6 +84,14 @@ function renderHeroStatus(data) {
         alertBar.classList.remove('hidden');
     }
 
+    // Callout Pengajuan Mandiri: tampil jika periode dibuka, angkatan eligible, fitur aktif, dan belum terdaftar aktif
+    const pengCallout = document.getElementById('dash-pengajuan-callout');
+    if (pengCallout) {
+        const hasActiveLockedReg = Boolean(reg && reg.is_periode_aktif && !reg.bisa_daftar_ulang);
+        const showPengCallout = Boolean(per && per.is_eligible_angkatan && data.pengajuan_aktif !== false && !hasActiveLockedReg);
+        pengCallout.classList.toggle('hidden', !showPengCallout);
+    }
+
     let pillText = 'Belum Ada Periode Aktif';
     let pillClass = 'neutral';
     let heading = `Halo, ${firstName}. Belum ada periode dibuka.`;
@@ -117,7 +125,7 @@ function renderHeroStatus(data) {
             pillClass = 'wait';
             heading = `Pendaftaran ${reg.periode_nama} telah tercatat`;
             desc = reg.display_status === 'pengajuan'
-                ? `Pengajuan tambahan kuota di ${reg.unit_nama} sedang diverifikasi.`
+                ? `Pengajuan mandiri di ${reg.unit_nama} sedang dalam proses verifikasi Admin BLKA.`
                 : `Pendaftaran di ${reg.unit_nama} sedang dalam tahap seleksi dan menunggu pengumuman resmi.`;
             actionsHtml = `
                 <a href="/status.html?id=${encodeURIComponent(reg.id)}" class="sp-btn-primary">Lihat Status</a>
@@ -148,7 +156,7 @@ function renderHeroStatus(data) {
         pillClass = 'wait';
         heading = `Pendaftaran ${reg.periode_nama} sedang diproses`;
         desc = reg.display_status === 'pengajuan'
-            ? `Pengajuan tambahan kuota di ${reg.unit_nama} sedang dalam proses verifikasi.`
+            ? `Pengajuan mandiri di ${reg.unit_nama} sedang dalam proses verifikasi Admin BLKA.`
             : `Pendaftaran di ${reg.unit_nama} berada di tahap seleksi. Pengumuman resmi belum dibuka.`;
         actionsHtml = `
             <a href="/status.html?id=${encodeURIComponent(reg.id)}" class="sp-btn-primary">Lihat Status Pendaftaran</a>

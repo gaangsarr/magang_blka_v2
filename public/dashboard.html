@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="/assets/img/logo_itpln.png">
     <link rel="apple-touch-icon" href="/assets/img/logo_itpln.png">
     <link rel="stylesheet" href="/css/main.css?v=20261204_sp">
-    <link rel="stylesheet" href="/css/student-portal.css?v=20261206_ui">
+    <link rel="stylesheet" href="/css/student-portal.css?v=20261207_dash">
 </head>
 <body class="sp-body" data-page-title="Dashboard Mahasiswa" data-page-subtitle="Ringkasan progres pendaftaran, kesiapan berkas, dan pengumuman resmi BLKA ITPLN">
     <div class="sp-layout">
@@ -48,6 +48,15 @@
                             <p id="dash-hero-desc" class="sp-hero-desc">-</p>
                         </div>
                         <div class="sp-hero-actions" id="dash-hero-actions"></div>
+                    </section>
+
+                    <!-- 2b. Callout Jalur Pengajuan Mandiri (tampil saat periode dibuka, eligible, dan belum terdaftar aktif) -->
+                    <section id="dash-pengajuan-callout" class="sp-pengajuan-callout sp-dash-pengajuan-sec hidden" aria-label="Informasi Jalur Pengajuan Mandiri">
+                        <div class="sp-pengajuan-callout-body">
+                            <h3 class="sp-pengajuan-callout-title">Sudah mendapat konfirmasi dari PIC unit magang PLN?</h3>
+                            <p class="sp-pengajuan-callout-desc">Jika Anda sudah memperoleh persetujuan dari PIC unit PLN terkait, silakan daftarkan penempatan Anda melalui halaman <strong>Pengajuan Mandiri</strong>.</p>
+                        </div>
+                        <a href="/pengajuan.html" class="sp-btn-secondary sp-pengajuan-callout-btn">Buka Pengajuan Mandiri &rarr;</a>
                     </section>
 
                     <!-- 3. Grid 2 Kolom: Checklist Profil & Notifikasi Terbaru -->
@@ -140,7 +149,7 @@
         </div>
     </div>
 
-    <script src="/js/student-shell.js?v=20261205_clean1"></script>
-    <script type="module" src="/js/dashboard.js?v=20261206_ui"></script>
+    <script src="/js/student-shell.js?v=20261207_badge"></script>
+    <script type="module" src="/js/dashboard.js?v=20261207_pengcallout"></script>
 </body>
 </html>

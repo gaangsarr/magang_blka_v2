@@ -74,13 +74,14 @@ try {
             p.catatan_admin,
             CONCAT_WS(', ', p.alamat, CONCAT('RT ', p.rt, '/RW ', p.rw), p.kelurahan, p.kecamatan, p.kota_kabupaten, p.provinsi) AS alamat_domisili,
             p.submitted_at,
-            e.nama AS unit_nama,
+            COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '-') AS unit_nama,
             e_asal.nama AS unit_asal_nama
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         LEFT JOIN unit_pelaksana_periode upp_asal ON p.unit_pelaksana_periode_asal_id = upp_asal.id
         LEFT JOIN entitas_perusahaan e_asal ON upp_asal.entitas_id = e_asal.id
         {$whereSql}

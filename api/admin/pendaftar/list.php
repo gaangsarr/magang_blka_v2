@@ -72,7 +72,7 @@ try {
     $params = [':periode_id' => $periodeId];
 
     if ($search !== '') {
-        $whereClauses[] = '(m.nim LIKE :s_nim OR p.nama_snapshot LIKE :s_nama OR m.email LIKE :s_email OR ep.nama LIKE :s_unit)';
+        $whereClauses[] = "(m.nim LIKE :s_nim OR p.nama_snapshot LIKE :s_nama OR m.email LIKE :s_email OR COALESCE(ep.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '') LIKE :s_unit)";
         $searchWildcard = '%' . $search . '%';
         $params[':s_nim'] = $searchWildcard;
         $params[':s_nama'] = $searchWildcard;
@@ -98,8 +98,9 @@ try {
         SELECT COUNT(*) 
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan ep ON upp.entitas_id = ep.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan ep ON upp.entitas_id = ep.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         WHERE $whereSQL
     ";
     $stmtCount = $pdo->prepare($countSql);
@@ -133,25 +134,30 @@ try {
             p.provinsi,
             p.latitude,
             p.longitude,
-            ROUND(
-                6371 * ACOS(
-                    LEAST(1.0, GREATEST(-1.0,
-                        COS(RADIANS(IFNULL(p.latitude, 0))) * COS(RADIANS(IFNULL(ep.latitude, 0))) *
-                        COS(RADIANS(IFNULL(ep.longitude, 0)) - RADIANS(IFNULL(p.longitude, 0))) +
-                        SIN(RADIANS(IFNULL(p.latitude, 0))) * SIN(RADIANS(IFNULL(ep.latitude, 0)))
-                    ))
-                ), 2
-            ) AS jarak_km,
+            CASE
+                WHEN p.latitude IS NOT NULL AND COALESCE(ep.latitude, e_peng.latitude) IS NOT NULL THEN
+                    ROUND(
+                        6371 * ACOS(
+                            LEAST(1.0, GREATEST(-1.0,
+                                COS(RADIANS(p.latitude)) * COS(RADIANS(COALESCE(ep.latitude, e_peng.latitude))) *
+                                COS(RADIANS(COALESCE(ep.longitude, e_peng.longitude)) - RADIANS(p.longitude)) +
+                                SIN(RADIANS(p.latitude)) * SIN(RADIANS(COALESCE(ep.latitude, e_peng.latitude)))
+                            ))
+                        ), 2
+                    )
+                ELSE NULL
+            END AS jarak_km,
             p.status AS status_penetapan,
             p.submitted_at AS created_at,
-            ep.nama AS unit_nama,
+            COALESCE(ep.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '-') AS unit_nama,
             -- PERF-03: Ganti correlated subquery (per-baris) dengan LEFT JOIN pre-aggregated
             pem_agg.peminatan_list
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan ep ON upp.entitas_id = ep.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan ep ON upp.entitas_id = ep.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         LEFT JOIN (
             SELECT pp.pendaftaran_id, GROUP_CONCAT(mp.nama ORDER BY mp.nama SEPARATOR ', ') AS peminatan_list
             FROM pendaftaran_peminatan pp

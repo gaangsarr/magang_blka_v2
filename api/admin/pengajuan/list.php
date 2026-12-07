@@ -100,7 +100,7 @@ try {
     }
 
     if ($search !== '') {
-        $where[] = '(m.nim LIKE :s1 OR p.nama_snapshot LIKE :s2 OR e.nama LIKE :s3 OR p.pengajuan_pic_nama LIKE :s4 OR p.pengajuan_pic_kontak LIKE :s5)';
+        $where[] = "(m.nim LIKE :s1 OR p.nama_snapshot LIKE :s2 OR COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '') LIKE :s3 OR p.pengajuan_pic_nama LIKE :s4 OR p.pengajuan_pic_kontak LIKE :s5)";
         $wild = '%' . $search . '%';
         $params[':s1'] = $wild;
         $params[':s2'] = $wild;
@@ -115,8 +115,9 @@ try {
         SELECT COUNT(*)
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         WHERE {$whereSql}
     ");
     $stmtCount->execute($params);
@@ -142,6 +143,9 @@ try {
             p.porto_path,
             p.linkedin_link,
             p.catatan_admin,
+            p.pengajuan_entitas_id,
+            p.pengajuan_unit_baru_nama,
+            p.pengajuan_unit_baru_alamat,
             p.pengajuan_pic_nama,
             p.pengajuan_pic_kontak,
             p.pengajuan_pic_jabatan,
@@ -149,22 +153,35 @@ try {
             p.pengajuan_catatan,
             p.pengajuan_diproses_at,
             adm.nama AS diproses_oleh_nama,
-            upp.id AS upp_id,
-            upp.tipe_kuota,
-            upp.kuota_total,
-            upp.kuota_tersisa,
-            e.nama AS unit_nama,
+            COALESCE(upp.id, upp_ent.id) AS upp_id,
+            COALESCE(upp.aktif, upp_ent.aktif, 0) AS upp_aktif,
+            COALESCE(upp.tipe_kuota, upp_ent.tipe_kuota, 'keseluruhan') AS tipe_kuota,
+            COALESCE(upp.kuota_total, upp_ent.kuota_total, 0) AS kuota_total,
+            COALESCE(upp.kuota_tersisa, upp_ent.kuota_tersisa, 0) AS kuota_tersisa,
+            COALESCE(e.id, e_peng.id) AS entitas_id,
+            COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '-') AS unit_nama,
+            COALESCE(e.alamat, e_peng.alamat, p.pengajuan_unit_baru_alamat, '') AS unit_alamat,
             ep.nama AS parent_nama,
-            CASE WHEN upj.jurusan_id IS NULL THEN 1 ELSE 0 END AS is_prodi_luar
+            CASE
+                WHEN COALESCE(upp.id, upp_ent.id) IS NOT NULL AND upj.jurusan_id IS NULL THEN 1
+                ELSE 0
+            END AS is_prodi_luar
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan e ON upp.entitas_id = e.id
-        LEFT JOIN entitas_perusahaan ep ON e.parent_id = ep.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN unit_pelaksana_periode upp_ent
+            ON p.unit_pelaksana_periode_id IS NULL
+           AND p.pengajuan_entitas_id IS NOT NULL
+           AND upp_ent.entitas_id = p.pengajuan_entitas_id
+           AND upp_ent.periode_id = p.periode_id
+        LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
+        LEFT JOIN entitas_perusahaan ep ON COALESCE(e.parent_id, e_peng.parent_id) = ep.id
         LEFT JOIN admin adm ON p.pengajuan_diproses_oleh = adm.id
         LEFT JOIN unit_periode_jurusan upj
-            ON upj.unit_pelaksana_periode_id = upp.id AND upj.jurusan_id = m.jurusan_id
+            ON upj.unit_pelaksana_periode_id = COALESCE(upp.id, upp_ent.id)
+           AND upj.jurusan_id = m.jurusan_id
         WHERE {$whereSql}
         ORDER BY (p.status = 'pengajuan') DESC, p.submitted_at ASC, p.id DESC
         LIMIT :limit OFFSET :offset
@@ -179,15 +196,61 @@ try {
     $stmt->execute();
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+    // Hitung pendaftar aktif per UPP (untuk mendeteksi Over Kuota)
+    $uppIds = [];
+    foreach ($rows as $rowItem) {
+        if (!empty($rowItem['upp_id'])) {
+            $uppIds[] = (int)$rowItem['upp_id'];
+        }
+    }
+    $uppIds = array_values(array_unique($uppIds));
+    $terisiByUpp = [];
+    if (!empty($uppIds)) {
+        $ph = implode(',', array_fill(0, count($uppIds), '?'));
+        $stmtUsed = $pdo->prepare("
+            SELECT unit_pelaksana_periode_id, COUNT(*) AS cnt
+            FROM pendaftaran
+            WHERE unit_pelaksana_periode_id IN ({$ph})
+              AND status NOT IN ('ditolak', 'pengajuan')
+            GROUP BY unit_pelaksana_periode_id
+        ");
+        $stmtUsed->execute($uppIds);
+        while ($uRow = $stmtUsed->fetch(PDO::FETCH_ASSOC)) {
+            $terisiByUpp[(int)$uRow['unit_pelaksana_periode_id']] = (int)$uRow['cnt'];
+        }
+    }
+
     foreach ($rows as &$r) {
         $r['pendaftaran_id'] = (int)$r['pendaftaran_id'];
-        $r['upp_id'] = (int)$r['upp_id'];
-        $r['kuota_total'] = (int)$r['kuota_total'];
-        $r['kuota_tersisa'] = (int)$r['kuota_tersisa'];
-        $r['is_prodi_luar'] = ((int)$r['is_prodi_luar']) === 1;
+        $uppId = !empty($r['upp_id']) ? (int)$r['upp_id'] : null;
+        $entitasId = !empty($r['entitas_id']) ? (int)$r['entitas_id'] : null;
+        $uppAktif = (int)($r['upp_aktif'] ?? 0);
+        $kuotaTotal = (int)($r['kuota_total'] ?? 0);
+        $kuotaTersisa = (int)($r['kuota_tersisa'] ?? 0);
+        $terisiAktif = $uppId !== null ? ($terisiByUpp[$uppId] ?? 0) : 0;
+
+        if ($entitasId === null && !empty($r['pengajuan_unit_baru_nama'])) {
+            $unitSource = 'unit_baru';
+        } elseif ($uppId !== null && $uppAktif === 1 && $kuotaTotal > 0) {
+            $unitSource = 'terdaftar_aktif';
+        } else {
+            $unitSource = 'terdaftar_kuota_nol';
+        }
+
+        $r['upp_id'] = $uppId;
+        $r['entitas_id'] = $entitasId;
+        $r['unit_source'] = $unitSource;
+        $r['unit_baru_nama'] = $r['pengajuan_unit_baru_nama'] ?? null;
+        $r['unit_baru_alamat'] = $r['pengajuan_unit_baru_alamat'] ?? null;
+        $r['kuota_total'] = $kuotaTotal;
+        $r['kuota_tersisa'] = $kuotaTersisa;
+        $r['terisi_aktif'] = $terisiAktif;
+        $r['over_kuota'] = ($kuotaTotal > 0 && $terisiAktif > $kuotaTotal) ? ($terisiAktif - $kuotaTotal) : 0;
+        $r['akan_over_kuota'] = ($unitSource === 'terdaftar_aktif' && $terisiAktif >= $kuotaTotal);
+        $r['is_prodi_luar'] = ((int)$r['is_prodi_luar']) === 1 && $unitSource === 'terdaftar_aktif';
 
         $waMessage = sprintf(
-            "Halo Bapak/Ibu %s, kami dari Admin BLKA ITPLN ingin mengonfirmasi pengajuan tambahan kuota magang atas nama %s (NIM %s, Prodi %s) di %s.",
+            "Halo Bapak/Ibu %s, kami dari Admin BLKA ITPLN ingin mengonfirmasi pengajuan mandiri magang atas nama %s (NIM %s, Prodi %s) di %s.",
             (string)($r['pengajuan_pic_nama'] ?? 'PIC'),
             (string)($r['nama'] ?? ''),
             (string)($r['nim'] ?? ''),

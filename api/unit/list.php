@@ -78,20 +78,15 @@ try {
         }
     }
 
-    // Pengaturan fitur pengajuan tambahan kuota
-    $pengajuanCfg = \App\PengajuanHelper::getSettings($pdo);
-    $pengajuanAktifInt = $pengajuanCfg['aktif'] ? 1 : 0;
-    $pengajuanPersen = (int)$pengajuanCfg['persen'];
-
     // Kumpulkan semua unit yang pernah menolak mahasiswa ini pada periode aktif
     $rejectedUppIds = [];
     if ($mhsId) {
         $stmtRej = $pdo->prepare("
             SELECT unit_pelaksana_periode_id FROM pendaftaran
-            WHERE mahasiswa_id = ? AND periode_id = ? AND status = 'ditolak'
+            WHERE mahasiswa_id = ? AND periode_id = ? AND status = 'ditolak' AND unit_pelaksana_periode_id IS NOT NULL
             UNION
             SELECT unit_pelaksana_periode_id FROM pendaftaran_histori_penolakan
-            WHERE mahasiswa_id = ? AND periode_id = ?
+            WHERE mahasiswa_id = ? AND periode_id = ? AND unit_pelaksana_periode_id IS NOT NULL
         ");
         $stmtRej->execute([$mhsId, $periodeId, $mhsId, $periodeId]);
         $rejectedUppIds = array_map('intval', $stmtRej->fetchAll(PDO::FETCH_COLUMN));
@@ -111,12 +106,6 @@ try {
         ':lng'           => $lng,
         ':periode_id'    => $periodeId,
         ':mhs_jurusan_id'=> $mhsJurusanId,
-        ':mhs_jur_p1'    => $mhsJurusanId,
-        ':mhs_jur_p2'    => $mhsJurusanId,
-        ':mhs_jur_r1'    => $mhsJurusanId,
-        ':peng_aktif'    => $pengajuanAktifInt,
-        ':peng_persen1'  => $pengajuanPersen,
-        ':peng_persen2'  => $pengajuanPersen,
     ];
     $countParams = [];
 
@@ -180,13 +169,6 @@ try {
             upj.kuota_tersisa AS kuota_prodi_tersisa,
             upj.kuota_total   AS kuota_prodi_total,
 
-            COALESCE(pp.used_all, 0)   AS peng_used_all,
-            COALESCE(pp.acc_all, 0)    AS peng_acc_all,
-            COALESCE(pp.used_prodi, 0) AS peng_used_prodi,
-            COALESCE(pp.acc_prodi, 0)  AS peng_acc_prodi,
-            COALESCE(rp.res_all, 0)    AS peng_res_all,
-            COALESCE(rp.res_prodi, 0)  AS peng_res_prodi,
-
             CASE WHEN e.latitude IS NOT NULL AND e.longitude IS NOT NULL THEN
                 6371 * ACOS(LEAST(1.0, GREATEST(-1.0,
                     COS(RADIANS(:lat1)) * COS(RADIANS(e.latitude)) *
@@ -237,27 +219,9 @@ try {
                          END
                      ) > 0
                 THEN 1
-                WHEN :peng_aktif = 1
-                     AND upp.id IS NOT NULL
-                     AND upp.aktif = 1
-                     AND e.aktif = 1
-                     AND upp.kuota_total > 0
-                     AND (
-                         GREATEST(1, FLOOR(GREATEST(0, upp.kuota_total - COALESCE(pp.acc_all, 0)) * :peng_persen1 / 100))
-                         - (COALESCE(pp.used_all, 0) + COALESCE(rp.res_all, 0))
-                     ) > 0
-                     AND (
-                         upp.tipe_kuota != 'breakdown'
-                         OR upj.jurusan_id IS NULL
-                         OR (
-                             GREATEST(1, FLOOR(GREATEST(0, IFNULL(upj.kuota_total, 0) - COALESCE(pp.acc_prodi, 0)) * :peng_persen2 / 100))
-                             - (COALESCE(pp.used_prodi, 0) + COALESCE(rp.res_prodi, 0))
-                         ) > 0
-                     )
-                THEN 2
                 WHEN upp.id IS NOT NULL AND upp.aktif = 1 AND upp.kuota_total > 0
-                THEN 3
-                ELSE 4
+                THEN 2
+                ELSE 3
             END AS sort_tier
 
         FROM entitas_perusahaan e
@@ -268,28 +232,6 @@ try {
         LEFT JOIN unit_periode_jurusan upj
             ON upj.unit_pelaksana_periode_id = upp.id
             AND upj.jurusan_id = :mhs_jurusan_id
-        LEFT JOIN (
-            SELECT
-                p.unit_pelaksana_periode_id AS upp_id,
-                COUNT(*) AS used_all,
-                SUM(CASE WHEN p.status != 'pengajuan' THEN 1 ELSE 0 END) AS acc_all,
-                SUM(CASE WHEN m.jurusan_id = :mhs_jur_p1 THEN 1 ELSE 0 END) AS used_prodi,
-                SUM(CASE WHEN m.jurusan_id = :mhs_jur_p2 AND p.status != 'pengajuan' THEN 1 ELSE 0 END) AS acc_prodi
-            FROM pendaftaran p
-            JOIN mahasiswa m ON p.mahasiswa_id = m.id
-            WHERE p.is_pengajuan = 1 AND p.status != 'ditolak'
-            GROUP BY p.unit_pelaksana_periode_id
-        ) pp ON pp.upp_id = upp.id
-        LEFT JOIN (
-            SELECT
-                r.unit_pelaksana_periode_id AS upp_id,
-                COUNT(*) AS res_all,
-                SUM(CASE WHEN IFNULL(r.jurusan_id, m.jurusan_id) = :mhs_jur_r1 THEN 1 ELSE 0 END) AS res_prodi
-            FROM reservasi r
-            LEFT JOIN mahasiswa m ON r.mahasiswa_id = m.id
-            WHERE r.is_pengajuan = 1 AND r.status = 'ditahan' AND r.expired_at > NOW()
-            GROUP BY r.unit_pelaksana_periode_id
-        ) rp ON rp.upp_id = upp.id
 
         WHERE e.aktif = 1 {$searchWhere}
 
@@ -334,46 +276,18 @@ try {
             $sisaEfektif  = 0;
         }
 
-        // Hitung kuota pengajuan 50% berbasis kuota asli
-        $maxPengajuan = 0;
-        $sisaPengajuan = 0;
-        if ($unitMenerima && $pengajuanCfg['aktif']) {
-            $kuotaAsliUnit = max(0, $u['kuota_total'] - (int)$u['peng_acc_all']);
-            $maxUnit = \App\PengajuanHelper::computeMaxPengajuan($kuotaAsliUnit, $pengajuanPersen);
-            $usedUnit = (int)$u['peng_used_all'] + (int)$u['peng_res_all'];
-            $sisaUnit = max(0, $maxUnit - $usedUnit);
-
-            if ($u['tipe_kuota'] === 'breakdown' && $hasProdi) {
-                $kuotaAsliProdi = max(0, ($prodiTotal ?? 0) - (int)$u['peng_acc_prodi']);
-                $maxProdi = \App\PengajuanHelper::computeMaxPengajuan($kuotaAsliProdi, $pengajuanPersen);
-                $usedProdi = (int)$u['peng_used_prodi'] + (int)$u['peng_res_prodi'];
-                $sisaProdi = max(0, $maxProdi - $usedProdi);
-                $maxPengajuan = min($maxProdi, $maxUnit);
-                $sisaPengajuan = min($sisaProdi, $sisaUnit);
-            } else {
-                $maxPengajuan = $maxUnit;
-                $sisaPengajuan = $sisaUnit;
-            }
-        }
-
-        $canPengajuan = (!$canSelect && !$isRejectedBefore && $unitMenerima && $pengajuanCfg['aktif'] && $sisaPengajuan > 0);
-
         if ($isRejectedBefore) {
             $statusKuota = 'ditolak_sebelumnya';
         } elseif ($canSelect) {
             $statusKuota = 'tersedia';
         } elseif (!$unitMenerima) {
             $statusKuota = 'tidak_menerima';
-        } elseif ($canPengajuan) {
-            $statusKuota = 'bisa_pengajuan';
-        } elseif ($pengajuanCfg['aktif']) {
-            $statusKuota = 'pengajuan_penuh';
         } else {
             $statusKuota = $hasProdi ? 'penuh' : 'prodi_tidak_sesuai';
         }
 
         $u['can_select']          = $canSelect ? 1 : 0;
-        $u['can_pengajuan']       = $canPengajuan ? 1 : 0;
+        $u['can_pengajuan']       = 0;
         $u['is_prodi_luar']       = ($unitMenerima && !$hasProdi);
         $u['is_rejected_before']  = $isRejectedBefore;
         $u['unit_menerima']       = $unitMenerima;
@@ -381,21 +295,16 @@ try {
         $u['total_kuota_efektif'] = $totalEfektif;
         $u['status_kuota']        = $statusKuota;
 
-        $showMeta = ($canSelect || $canPengajuan);
-        $u['jarak'] = ($showMeta && $u['jarak'] !== null) ? round((float)$u['jarak'], 2) : null;
-        $u['kecocokan'] = $showMeta ? (int)($u['kecocokan'] ?? 0) : 0;
+        $u['jarak'] = ($canSelect && $u['jarak'] !== null) ? round((float)$u['jarak'], 2) : null;
+        $u['kecocokan'] = $canSelect ? (int)($u['kecocokan'] ?? 0) : 0;
 
-        unset(
-            $u['upp_aktif'], $u['peng_used_all'], $u['peng_acc_all'],
-            $u['peng_used_prodi'], $u['peng_acc_prodi'], $u['peng_res_all'],
-            $u['peng_res_prodi'], $u['sort_tier']
-        );
+        unset($u['upp_aktif'], $u['sort_tier']);
     }
     unset($u);
 
     $payload = [
         'ok' => true,
-        'pengajuan_config' => ['aktif' => (bool)$pengajuanCfg['aktif']],
+        'pengajuan_config' => ['aktif' => \App\PengajuanHelper::getSettings($pdo)['aktif']],
         'data' => $units,
         'pagination' => [
             'current_page' => $page,

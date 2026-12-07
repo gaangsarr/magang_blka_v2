@@ -13,40 +13,146 @@ class PengajuanHelper
 {
     /**
      * Ambil konfigurasi global fitur pengajuan dari tabel pengaturan.
-     * @return array{aktif: bool, persen: int}
+     * @return array{aktif: bool}
      */
     public static function getSettings(PDO $pdo): array
     {
         $stmt = $pdo->query("
             SELECT kunci, nilai
             FROM pengaturan
-            WHERE kunci IN ('pengajuan_kuota_aktif', 'pengajuan_kuota_persen')
+            WHERE kunci = 'pengajuan_kuota_aktif'
         ");
         $map = $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
 
         $aktifRaw = strtolower(trim((string)($map['pengajuan_kuota_aktif'] ?? '1')));
         $aktif = in_array($aktifRaw, ['1', 'true', 'yes', 'on'], true);
 
-        $persen = isset($map['pengajuan_kuota_persen']) ? (int)$map['pengajuan_kuota_persen'] : 50;
-        $persen = max(0, min(100, $persen));
-
-        if ($persen === 0) {
-            $aktif = false;
-        }
-
-        return ['aktif' => $aktif, 'persen' => $persen];
+        return ['aktif' => $aktif];
     }
 
     /**
-     * Hitung batas maksimal slot pengajuan dari kuota asli.
-     * Minimal 1 slot jika kuota asli = 1 (dan persen > 0).
+     * Hitung ulang kuota_tersisa unit (dan per-prodi jika breakdown) berdasarkan pemakaian aktual.
+     * Aman terhadap kondisi Over Kuota (kuota_tersisa tidak pernah negatif dan tidak bocor slot palsu
+     * saat pendaftar reguler dipindahkan atau ditolak).
+     *
+     * @return array{kuota_total: int, kuota_tersisa: int, total_used: int, over_kuota: int}
      */
-    public static function computeMaxPengajuan(int $kuotaAsli, int $persen): int
+    public static function recalculateUnitQuota(PDO $pdo, int $uppId): array
     {
-        if ($kuotaAsli <= 0 || $persen <= 0) {
-            return 0;
+        $stmtUpp = $pdo->prepare("
+            SELECT id, tipe_kuota, kuota_total, kuota_tersisa
+            FROM unit_pelaksana_periode
+            WHERE id = ?
+            FOR UPDATE
+        ");
+        $stmtUpp->execute([$uppId]);
+        $upp = $stmtUpp->fetch(PDO::FETCH_ASSOC);
+        if (!$upp) {
+            return ['kuota_total' => 0, 'kuota_tersisa' => 0, 'total_used' => 0, 'over_kuota' => 0];
         }
-        return max(1, (int)floor($kuotaAsli * $persen / 100));
+
+        // Pastikan reservasi kadaluarsa di unit ini ditandai dulu agar tidak dihitung aktif
+        $pdo->prepare("
+            UPDATE reservasi
+            SET status = 'kadaluarsa'
+            WHERE unit_pelaksana_periode_id = ?
+              AND status = 'ditahan'
+              AND expired_at <= NOW()
+        ")->execute([$uppId]);
+
+        // 1. Pendaftaran aktif (bukan ditolak & bukan pengajuan menunggu)
+        $stmtP = $pdo->prepare("
+            SELECT m.jurusan_id, COUNT(*) AS cnt
+            FROM pendaftaran p
+            JOIN mahasiswa m ON p.mahasiswa_id = m.id
+            WHERE p.unit_pelaksana_periode_id = ?
+              AND p.status NOT IN ('ditolak', 'pengajuan')
+            GROUP BY m.jurusan_id
+        ");
+        $stmtP->execute([$uppId]);
+        $usedByProdi = [];
+        $totalUsed = 0;
+        foreach ($stmtP->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $cnt = (int)$r['cnt'];
+            $jid = (int)$r['jurusan_id'];
+            $usedByProdi[$jid] = ($usedByProdi[$jid] ?? 0) + $cnt;
+            $totalUsed += $cnt;
+        }
+
+        // 2. Reservasi reguler yang masih aktif ditahan
+        $stmtR = $pdo->prepare("
+            SELECT IFNULL(r.jurusan_id, m.jurusan_id) AS eff_jurusan_id, COUNT(*) AS cnt
+            FROM reservasi r
+            JOIN mahasiswa m ON r.mahasiswa_id = m.id
+            WHERE r.unit_pelaksana_periode_id = ?
+              AND r.is_pengajuan = 0
+              AND r.status = 'ditahan'
+              AND r.expired_at > NOW()
+            GROUP BY eff_jurusan_id
+        ");
+        $stmtR->execute([$uppId]);
+        foreach ($stmtR->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $cnt = (int)$r['cnt'];
+            $jid = (int)$r['eff_jurusan_id'];
+            $usedByProdi[$jid] = ($usedByProdi[$jid] ?? 0) + $cnt;
+            $totalUsed += $cnt;
+        }
+
+        // 3. Pemindahan keluar yang masih menunggu approval perusahaan tujuan (masih menahan slot unit asal)
+        $stmtPem = $pdo->prepare("
+            SELECT m.jurusan_id, COUNT(*) AS cnt
+            FROM pemindahan_peserta pp
+            JOIN mahasiswa m ON pp.mahasiswa_id = m.id
+            WHERE pp.unit_asal_id = ?
+              AND pp.status_approval = 'menunggu_approval'
+            GROUP BY m.jurusan_id
+        ");
+        $stmtPem->execute([$uppId]);
+        foreach ($stmtPem->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $cnt = (int)$r['cnt'];
+            $jid = (int)$r['jurusan_id'];
+            $usedByProdi[$jid] = ($usedByProdi[$jid] ?? 0) + $cnt;
+            $totalUsed += $cnt;
+        }
+
+        $kuotaTotal = max(0, (int)$upp['kuota_total']);
+        $kuotaTersisa = max(0, $kuotaTotal - $totalUsed);
+        $overKuota = max(0, $totalUsed - $kuotaTotal);
+
+        $pdo->prepare("
+            UPDATE unit_pelaksana_periode
+            SET kuota_tersisa = ?, updated_at = NOW()
+            WHERE id = ?
+        ")->execute([$kuotaTersisa, $uppId]);
+
+        if (($upp['tipe_kuota'] ?? 'keseluruhan') === 'breakdown') {
+            $stmtUpj = $pdo->prepare("
+                SELECT jurusan_id, kuota_total
+                FROM unit_periode_jurusan
+                WHERE unit_pelaksana_periode_id = ?
+                FOR UPDATE
+            ");
+            $stmtUpj->execute([$uppId]);
+            $stmtUpdUpj = $pdo->prepare("
+                UPDATE unit_periode_jurusan
+                SET kuota_tersisa = ?
+                WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?
+            ");
+            foreach ($stmtUpj->fetchAll(PDO::FETCH_ASSOC) as $upj) {
+                $jid = (int)$upj['jurusan_id'];
+                $prodiTotal = max(0, (int)($upj['kuota_total'] ?? 0));
+                $prodiUsed = $usedByProdi[$jid] ?? 0;
+                $prodiTersisa = max(0, $prodiTotal - $prodiUsed);
+                $stmtUpdUpj->execute([$prodiTersisa, $uppId, $jid]);
+            }
+        }
+
+        return [
+            'kuota_total'   => $kuotaTotal,
+            'kuota_tersisa' => $kuotaTersisa,
+            'total_used'    => $totalUsed,
+            'over_kuota'    => $overKuota,
+        ];
     }
 
     /**
@@ -85,144 +191,28 @@ class PengajuanHelper
     }
 
     /**
-     * Hitung kuota pengajuan & sisa pengajuan real-time untuk 1 unit & 1 prodi mahasiswa.
-     * Dipakai saat reservasi (dengan $forUpdate = true) agar tidak race condition.
+     * ACC pengajuan mandiri oleh Admin BLKA:
+     * - Jika unit baru: wajib $resolvedEntitasId (ditautkan ke entitas existing atau baru dibuat admin)
+     * - Jika unit belum punya UPP atau kuota_total = 0 / nonaktif: buat/aktifkan UPP kuota_total = 1, kuota_tersisa = 0
+     * - Jika unit punya kuota_tersisa > 0: potong kuota_tersisa - 1 (kuota_total tetap)
+     * - Jika unit sudah penuh (kuota_tersisa = 0): kuota_total tetap -> tercatat Over Kuota (terisi > kuota_total)
+     * - status -> 'diterima' (ikut pengumuman serentak)
      */
-    public static function getUnitPengajuanQuota(PDO $pdo, int $uppId, int $jurusanId, bool $forUpdate = false): array
-    {
-        $lock = $forUpdate ? ' FOR UPDATE' : '';
-
-        // Kunci baris unit lebih dulu sebelum query non-locking agar snapshot baca selalu mutakhir
-        $stmtUpp = $pdo->prepare("
-            SELECT id, tipe_kuota, kuota_total, kuota_tersisa, aktif
-            FROM unit_pelaksana_periode
-            WHERE id = ?
-            {$lock}
-        ");
-        $stmtUpp->execute([$uppId]);
-        $upp = $stmtUpp->fetch(PDO::FETCH_ASSOC);
-
-        $settings = self::getSettings($pdo);
-
-        if (!$upp || (int)$upp['aktif'] !== 1 || (int)$upp['kuota_total'] <= 0) {
-            return [
-                'aktif'          => $settings['aktif'],
-                'persen'         => $settings['persen'],
-                'unit_menerima'  => false,
-                'max_pengajuan'  => 0,
-                'used_pengajuan' => 0,
-                'sisa_pengajuan' => 0,
-                'is_prodi_luar'  => false,
-            ];
-        }
-
-        // Ambil baris aktif dengan current read (FOR UPDATE saat reservasi) agar kebal snapshot lama di REPEATABLE READ
-        $stmtP = $pdo->prepare("
-            SELECT p.status, m.jurusan_id
-            FROM pendaftaran p
-            JOIN mahasiswa m ON p.mahasiswa_id = m.id
-            WHERE p.unit_pelaksana_periode_id = ?
-              AND p.is_pengajuan = 1
-              AND p.status != 'ditolak'
-            {$lock}
-        ");
-        $stmtP->execute([$uppId]);
-        $usedAllP = 0;
-        $accUnit = 0;
-        $usedProdiP = 0;
-        $accProdi = 0;
-        foreach ($stmtP->fetchAll(PDO::FETCH_ASSOC) as $pr) {
-            $usedAllP++;
-            $isAcc = ($pr['status'] !== 'pengajuan');
-            if ($isAcc) {
-                $accUnit++;
-            }
-            if ((int)$pr['jurusan_id'] === $jurusanId) {
-                $usedProdiP++;
-                if ($isAcc) {
-                    $accProdi++;
-                }
-            }
-        }
-
-        $stmtR = $pdo->prepare("
-            SELECT IFNULL(r.jurusan_id, m.jurusan_id) AS eff_jurusan_id
-            FROM reservasi r
-            JOIN mahasiswa m ON r.mahasiswa_id = m.id
-            WHERE r.unit_pelaksana_periode_id = ?
-              AND r.is_pengajuan = 1
-              AND r.status = 'ditahan'
-              AND r.expired_at > NOW()
-            {$lock}
-        ");
-        $stmtR->execute([$uppId]);
-        $resAll = 0;
-        $resProdi = 0;
-        foreach ($stmtR->fetchAll(PDO::FETCH_ASSOC) as $rr) {
-            $resAll++;
-            if ((int)$rr['eff_jurusan_id'] === $jurusanId) {
-                $resProdi++;
-            }
-        }
-
-        $usedUnit = $usedAllP + $resAll;
-        $kuotaAsliUnit = max(0, (int)$upp['kuota_total'] - $accUnit);
-        $maxUnit = $settings['aktif'] ? self::computeMaxPengajuan($kuotaAsliUnit, $settings['persen']) : 0;
-        $sisaUnit = max(0, $maxUnit - $usedUnit);
-
-        $stmtUpj = $pdo->prepare("
-            SELECT jurusan_id, kuota_total, kuota_tersisa
-            FROM unit_periode_jurusan
-            WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?
-            {$lock}
-        ");
-        $stmtUpj->execute([$uppId, $jurusanId]);
-        $upj = $stmtUpj->fetch(PDO::FETCH_ASSOC) ?: null;
-        $isProdiLuar = ($upj === null);
-
-        if (($upp['tipe_kuota'] ?? 'keseluruhan') === 'breakdown' && !$isProdiLuar) {
-            $usedProdi = $usedProdiP + $resProdi;
-            $kuotaAsliProdi = max(0, (int)($upj['kuota_total'] ?? 0) - $accProdi);
-            $maxProdi = $settings['aktif'] ? self::computeMaxPengajuan($kuotaAsliProdi, $settings['persen']) : 0;
-            $sisaProdi = max(0, $maxProdi - $usedProdi);
-
-            return [
-                'aktif'          => $settings['aktif'],
-                'persen'         => $settings['persen'],
-                'unit_menerima'  => true,
-                'max_pengajuan'  => min($maxProdi, $maxUnit),
-                'used_pengajuan' => $usedProdi,
-                'sisa_pengajuan' => min($sisaProdi, $sisaUnit),
-                'is_prodi_luar'  => false,
-            ];
-        }
-
-        return [
-            'aktif'          => $settings['aktif'],
-            'persen'         => $settings['persen'],
-            'unit_menerima'  => true,
-            'max_pengajuan'  => $maxUnit,
-            'used_pengajuan' => $usedUnit,
-            'sisa_pengajuan' => $sisaUnit,
-            'is_prodi_luar'  => $isProdiLuar,
-        ];
-    }
-
-    /**
-     * ACC pengajuan oleh Admin BLKA:
-     * - status -> 'diterima' (ikut pengumuman serentak, tanpa email instan)
-     * - unit_pelaksana_periode.kuota_total + 1 (dan unit_periode_jurusan jika breakdown)
-     */
-    public static function accPengajuan(PDO $pdo, int $pendaftaranId, int $adminId, string $catatan = ''): array
-    {
+    public static function accPengajuan(
+        PDO $pdo,
+        int $pendaftaranId,
+        int $adminId,
+        string $catatan = '',
+        ?int $resolvedEntitasId = null
+    ): array {
         $stmt = $pdo->prepare("
             SELECT p.id, p.mahasiswa_id, p.periode_id, p.unit_pelaksana_periode_id,
+                   p.pengajuan_entitas_id, p.pengajuan_unit_baru_nama,
                    p.status, p.is_pengajuan, p.nama_snapshot, m.jurusan_id,
-                   upp.tipe_kuota, upp.kuota_total, upp.entitas_id, e.nama AS nama_unit
+                   upp.entitas_id AS upp_entitas_id
             FROM pendaftaran p
             JOIN mahasiswa m ON p.mahasiswa_id = m.id
-            JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-            JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
             WHERE p.id = ?
             FOR UPDATE
         ");
@@ -236,50 +226,106 @@ class PengajuanHelper
             throw new UserException("Pengajuan ini sudah diproses sebelumnya (status saat ini: {$row['status']}).");
         }
 
-        $uppId = (int)$row['unit_pelaksana_periode_id'];
+        $periodeId = (int)$row['periode_id'];
         $jurusanId = (int)$row['jurusan_id'];
-        $tipeKuota = (string)($row['tipe_kuota'] ?? 'keseluruhan');
 
-        // Kunci baris kuota unit & tambah kuota_total + 1 (kuota_tersisa tetap karena langsung terpakai)
-        $pdo->prepare("SELECT id FROM unit_pelaksana_periode WHERE id = ? FOR UPDATE")->execute([$uppId]);
-        $pdo->prepare("
-            UPDATE unit_pelaksana_periode
-            SET kuota_total = kuota_total + 1, updated_at = NOW()
-            WHERE id = ?
-        ")->execute([$uppId]);
+        // 1. Tentukan entitas_id final
+        $entitasId = 0;
+        if ($resolvedEntitasId !== null && $resolvedEntitasId > 0) {
+            $entitasId = $resolvedEntitasId;
+        } elseif (!empty($row['pengajuan_entitas_id'])) {
+            $entitasId = (int)$row['pengajuan_entitas_id'];
+        } elseif (!empty($row['upp_entitas_id'])) {
+            $entitasId = (int)$row['upp_entitas_id'];
+        }
 
-        if ($tipeKuota === 'breakdown' && $jurusanId > 0) {
+        if ($entitasId <= 0) {
+            throw new UserException('Unit tujuan belum tertaut ke master entitas PLN. Tautkan ke unit yang sudah ada atau buat entitas baru terlebih dahulu sebelum ACC.');
+        }
+
+        $stmtEnt = $pdo->prepare("SELECT id, nama, aktif FROM entitas_perusahaan WHERE id = ? LIMIT 1");
+        $stmtEnt->execute([$entitasId]);
+        $entitasRow = $stmtEnt->fetch(PDO::FETCH_ASSOC);
+        if (!$entitasRow) {
+            throw new UserException('Entitas PLN tujuan tidak ditemukan di master data.');
+        }
+        $namaUnitFinal = (string)$entitasRow['nama'];
+
+        // 2. Cari atau buat unit_pelaksana_periode untuk (periode_id, entitas_id)
+        $stmtUpp = $pdo->prepare("
+            SELECT id, tipe_kuota, kuota_total, kuota_tersisa, aktif
+            FROM unit_pelaksana_periode
+            WHERE periode_id = ? AND entitas_id = ?
+            LIMIT 1
+            FOR UPDATE
+        ");
+        $stmtUpp->execute([$periodeId, $entitasId]);
+        $upp = $stmtUpp->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $unitAutoActivated = false;
+        if (!$upp) {
+            $pdo->prepare("
+                INSERT INTO unit_pelaksana_periode (periode_id, entitas_id, tipe_kuota, kuota_total, kuota_tersisa, aktif)
+                VALUES (?, ?, 'keseluruhan', 1, 0, 1)
+            ")->execute([$periodeId, $entitasId]);
+            $uppId = (int)$pdo->lastInsertId();
+            $tipeKuota = 'keseluruhan';
+            $unitAutoActivated = true;
+        } else {
+            $uppId = (int)$upp['id'];
+            $tipeKuota = (string)($upp['tipe_kuota'] ?? 'keseluruhan');
+            $existingTotal = (int)$upp['kuota_total'];
+            $existingAktif = (int)$upp['aktif'];
+
+            if ($existingTotal <= 0 || $existingAktif !== 1) {
+                $newTotal = max(1, $existingTotal);
+                $pdo->prepare("
+                    UPDATE unit_pelaksana_periode
+                    SET kuota_total = ?, aktif = 1, updated_at = NOW()
+                    WHERE id = ?
+                ")->execute([$newTotal, $uppId]);
+                $unitAutoActivated = true;
+            }
+        }
+
+        // Pastikan prodi mahasiswa terdaftar di unit_periode_jurusan jika mode breakdown / unit baru diaktifkan
+        if ($jurusanId > 0) {
             $stmtUpj = $pdo->prepare("
                 SELECT jurusan_id FROM unit_periode_jurusan
                 WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?
                 FOR UPDATE
             ");
             $stmtUpj->execute([$uppId, $jurusanId]);
-            if ($stmtUpj->fetch()) {
-                $pdo->prepare("
-                    UPDATE unit_periode_jurusan
-                    SET kuota_total = COALESCE(kuota_total, 0) + 1
-                    WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?
-                ")->execute([$uppId, $jurusanId]);
-            } else {
-                // Prodi luar yang disetujui lewat pengajuan
-                $pdo->prepare("
-                    INSERT INTO unit_periode_jurusan (unit_pelaksana_periode_id, jurusan_id, kuota_total, kuota_tersisa)
-                    VALUES (?, ?, 1, 0)
-                ")->execute([$uppId, $jurusanId]);
+            if (!$stmtUpj->fetch()) {
+                if ($tipeKuota === 'breakdown') {
+                    $pdo->prepare("
+                        INSERT INTO unit_periode_jurusan (unit_pelaksana_periode_id, jurusan_id, kuota_total, kuota_tersisa)
+                        VALUES (?, ?, 1, 0)
+                    ")->execute([$uppId, $jurusanId]);
+                } elseif ($unitAutoActivated) {
+                    $pdo->prepare("
+                        INSERT INTO unit_periode_jurusan (unit_pelaksana_periode_id, jurusan_id)
+                        VALUES (?, ?)
+                    ")->execute([$uppId, $jurusanId]);
+                }
             }
         }
 
-        $finalCatatan = trim($catatan) !== '' ? trim($catatan) : 'Pengajuan tambahan kuota disetujui BLKA.';
+        $finalCatatan = trim($catatan) !== '' ? trim($catatan) : 'Pengajuan mandiri disetujui BLKA.';
         $pdo->prepare("
             UPDATE pendaftaran
-            SET status = 'diterima',
+            SET unit_pelaksana_periode_id = ?,
+                pengajuan_entitas_id = ?,
+                status = 'diterima',
                 catatan_admin = ?,
                 pengajuan_diproses_oleh = ?,
                 pengajuan_diproses_at = NOW(),
                 updated_at = NOW()
             WHERE id = ?
-        ")->execute([$finalCatatan, $adminId, $pendaftaranId]);
+        ")->execute([$uppId, $entitasId, $finalCatatan, $adminId, $pendaftaranId]);
+
+        // Hitung ulang kuota_tersisa aktual (memotong -1 jika tersedia, atau menjaga 0 & deteksi Over Kuota)
+        $quotaStats = self::recalculateUnitQuota($pdo, $uppId);
 
         $pdo->prepare("
             INSERT INTO log_aktivitas (admin_id, aksi, entitas_tipe, entitas_id, detail_json, ip_address)
@@ -288,11 +334,16 @@ class PengajuanHelper
             $adminId,
             $pendaftaranId,
             json_encode([
-                'upp_id'         => $uppId,
-                'nama_unit'      => $row['nama_unit'],
-                'mahasiswa'      => $row['nama_snapshot'],
-                'kuota_total_baru' => (int)$row['kuota_total'] + 1,
-                'catatan'        => $finalCatatan,
+                'upp_id'              => $uppId,
+                'entitas_id'          => $entitasId,
+                'nama_unit'           => $namaUnitFinal,
+                'mahasiswa'           => $row['nama_snapshot'],
+                'unit_auto_activated' => $unitAutoActivated,
+                'kuota_total'         => $quotaStats['kuota_total'],
+                'kuota_tersisa'       => $quotaStats['kuota_tersisa'],
+                'total_used'          => $quotaStats['total_used'],
+                'over_kuota'          => $quotaStats['over_kuota'],
+                'catatan'             => $finalCatatan,
             ], JSON_UNESCAPED_UNICODE),
             Auth::getClientIp(),
         ]);
@@ -304,16 +355,23 @@ class PengajuanHelper
         }
 
         return [
-            'pendaftaran_id'   => $pendaftaranId,
-            'status'           => 'diterima',
-            'kuota_total_baru' => (int)$row['kuota_total'] + 1,
+            'pendaftaran_id'      => $pendaftaranId,
+            'upp_id'              => $uppId,
+            'entitas_id'          => $entitasId,
+            'nama_unit'           => $namaUnitFinal,
+            'status'              => 'diterima',
+            'unit_auto_activated' => $unitAutoActivated,
+            'kuota_total'         => $quotaStats['kuota_total'],
+            'kuota_tersisa'       => $quotaStats['kuota_tersisa'],
+            'total_used'          => $quotaStats['total_used'],
+            'over_kuota'          => $quotaStats['over_kuota'],
         ];
     }
 
     /**
      * Tolak pengajuan oleh Admin BLKA:
-     * - status -> 'ditolak' (slot pengajuan otomatis kembali, tidak menyentuh kuota_tersisa reguler)
-     * - antrekan email penolakan instan agar mahasiswa bisa daftar ulang ke unit lain
+     * - status -> 'ditolak' (tidak menyentuh kuota reguler)
+     * - antrekan email penolakan instan agar mahasiswa bisa daftar ulang
      */
     public static function tolakPengajuan(PDO $pdo, int $pendaftaranId, int $adminId, string $alasan): array
     {
@@ -323,10 +381,12 @@ class PengajuanHelper
         }
 
         $stmt = $pdo->prepare("
-            SELECT p.id, p.status, p.unit_pelaksana_periode_id, p.nama_snapshot, e.nama AS nama_unit
+            SELECT p.id, p.status, p.unit_pelaksana_periode_id, p.nama_snapshot,
+                   COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Usulan') AS nama_unit
             FROM pendaftaran p
-            JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-            JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+            LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+            LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
             WHERE p.id = ?
             FOR UPDATE
         ");
@@ -357,7 +417,7 @@ class PengajuanHelper
             $adminId,
             $pendaftaranId,
             json_encode([
-                'upp_id'    => (int)$row['unit_pelaksana_periode_id'],
+                'upp_id'    => !empty($row['unit_pelaksana_periode_id']) ? (int)$row['unit_pelaksana_periode_id'] : null,
                 'nama_unit' => $row['nama_unit'],
                 'mahasiswa' => $row['nama_snapshot'],
                 'alasan'    => $alasanClean,

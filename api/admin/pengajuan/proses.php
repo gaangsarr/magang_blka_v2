@@ -33,6 +33,9 @@ if (!is_array($body)) {
 $pendaftaranId = (int)($body['pendaftaran_id'] ?? 0);
 $aksi = strtolower(trim((string)($body['aksi'] ?? '')));
 $catatan = trim((string)($body['catatan'] ?? ''));
+$resolvedEntitasId = isset($body['resolved_entitas_id']) && (int)$body['resolved_entitas_id'] > 0
+    ? (int)$body['resolved_entitas_id']
+    : null;
 
 if ($pendaftaranId <= 0 || !in_array($aksi, ['acc', 'tolak'], true)) {
     http_response_code(400);
@@ -43,16 +46,29 @@ if ($pendaftaranId <= 0 || !in_array($aksi, ['acc', 'tolak'], true)) {
 $adminId = Auth::getAdminId();
 
 try {
-    $result = Database::transaction(function (PDO $pdo) use ($pendaftaranId, $aksi, $catatan, $adminId) {
+    $result = Database::transaction(function (PDO $pdo) use ($pendaftaranId, $aksi, $catatan, $adminId, $resolvedEntitasId) {
         if ($aksi === 'acc') {
-            return PengajuanHelper::accPengajuan($pdo, $pendaftaranId, $adminId, $catatan);
+            return PengajuanHelper::accPengajuan($pdo, $pendaftaranId, $adminId, $catatan, $resolvedEntitasId);
         }
         return PengajuanHelper::tolakPengajuan($pdo, $pendaftaranId, $adminId, $catatan);
     });
 
-    $message = $aksi === 'acc'
-        ? 'Pengajuan disetujui. Status peserta menjadi Diterima dan kuota unit bertambah +1.'
-        : 'Pengajuan ditolak. Email pemberitahuan diantrekan dan mahasiswa dapat mendaftar ke unit lain.';
+    if ($aksi === 'acc') {
+        $totalUsed = (int)($result['total_used'] ?? 0);
+        $kuotaTotal = (int)($result['kuota_total'] ?? 0);
+        $kuotaTersisa = (int)($result['kuota_tersisa'] ?? 0);
+        $overKuota = (int)($result['over_kuota'] ?? 0);
+
+        if (!empty($result['unit_auto_activated'])) {
+            $message = "Pengajuan disetujui. Status peserta menjadi Diterima dan unit diaktifkan pada periode ini (Terisi {$totalUsed}/{$kuotaTotal}).";
+        } elseif ($overKuota > 0) {
+            $message = "Pengajuan disetujui. Status peserta menjadi Diterima. Perhatian: Unit kini Over Kuota (Terisi {$totalUsed}/{$kuotaTotal}, Over +{$overKuota}); pendaftar reguler dapat dipindahkan melalui menu Penetapan.";
+        } else {
+            $message = "Pengajuan disetujui. Status peserta menjadi Diterima (Sisa kuota unit: {$kuotaTersisa}/{$kuotaTotal}).";
+        }
+    } else {
+        $message = 'Pengajuan ditolak. Email pemberitahuan diantrekan dan mahasiswa dapat mendaftar kembali selama periode dibuka.';
+    }
 
     echo json_encode([
         'ok'      => true,

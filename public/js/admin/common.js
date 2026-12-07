@@ -1,4 +1,4 @@
-import { initSidebar, updateSidebarProfile } from '/js/admin/sidebar.js?v=20261206_nav';
+import { initSidebar, updateSidebarProfile } from '/js/admin/sidebar.js?v=20261207_mandiri';
 
 let profileInFlightPromise = null;
 

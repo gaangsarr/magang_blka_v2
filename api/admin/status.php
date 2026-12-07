@@ -10,8 +10,8 @@ $root = dirname(__DIR__, 2);
 Dotenv::createImmutable($root)->safeLoad();
 
 header('Content-Type: application/json; charset=utf-8');
-
-$csrfToken = Auth::generateCsrfToken();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 // Jika sesi saat ini masih berstatus mahasiswa, periksa apakah akunnya telah didaftarkan sebagai Admin
 if (!Auth::isLoggedInAdmin() && Auth::isLoggedInMahasiswa()) {
@@ -19,7 +19,7 @@ if (!Auth::isLoggedInAdmin() && Auth::isLoggedInMahasiswa()) {
     $mid = Auth::getMahasiswaId();
     $pdo = App\Database::getInstance();
     $stmtCheckAdmin = $pdo->prepare(
-        "SELECT id, nama, email, username, role, entitas_id, force_password_change, aktif 
+        "SELECT id, nama, email, username, role, entitas_id, jurusan_id, force_password_change, aktif 
          FROM admin 
          WHERE (LOWER(TRIM(email)) = :email OR (mahasiswa_id IS NOT NULL AND mahasiswa_id = :mid)) 
            AND aktif = 1 
@@ -36,10 +36,13 @@ if (!Auth::isLoggedInAdmin() && Auth::isLoggedInMahasiswa()) {
             $adminFound['nama'] ?: ($mahasiswa['nama'] ?? 'Admin'),
             $adminFound['role'] ?? 'admin_blka',
             !empty($adminFound['entitas_id']) ? (int)$adminFound['entitas_id'] : null,
-            (bool)($adminFound['force_password_change'] ?? false)
+            (bool)($adminFound['force_password_change'] ?? false),
+            !empty($adminFound['jurusan_id']) ? (int)$adminFound['jurusan_id'] : null
         );
     }
 }
+
+$csrfToken = Auth::generateCsrfToken();
 
 if (Auth::isLoggedInAdmin()) {
     $admin = Auth::getAdmin();

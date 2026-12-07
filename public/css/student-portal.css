@@ -724,6 +724,52 @@ body.sp-drawer-open {
   display: none !important;
 }
 
+/* Callout Pengajuan Mandiri di Dashboard */
+.sp-pengajuan-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-left: 4px solid #00A2B9;
+  border-radius: 14px;
+}
+
+.sp-pengajuan-callout.hidden {
+  display: none !important;
+}
+
+.sp-pengajuan-callout-body {
+  min-width: 0;
+}
+
+.sp-pengajuan-callout-title {
+  margin: 0 0 3px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #0B192C;
+  line-height: 1.35;
+}
+
+.sp-pengajuan-callout-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.sp-pengajuan-callout-desc strong {
+  color: #0B192C;
+}
+
+.sp-pengajuan-callout-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* 4-Stage Journey Stepper */
 .sp-stepper-grid {
   display: grid;
@@ -1378,19 +1424,34 @@ body.sp-drawer-open {
     margin-bottom: 14px;
   }
 
-  .sp-dash-stepper-sec {
+  .sp-dash-pengajuan-sec {
     order: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .sp-pengajuan-callout-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .sp-dash-stepper-sec {
+    order: 3;
     margin-bottom: 14px;
   }
 
   .sp-dash-main-grid {
-    order: 3;
+    order: 4;
     gap: 14px;
     margin-bottom: 14px;
   }
 
   .sp-dash-doc-sec {
-    order: 4;
+    order: 5;
   }
 
   .sp-stepper-grid {

@@ -33,6 +33,13 @@
             icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
         },
         {
+            id: 'pengajuan',
+            label: 'Pengajuan Mandiri',
+            href: '/pengajuan.html',
+            badgeId: 'spSidebarPengajuanBadge',
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>',
+        },
+        {
             id: 'status',
             label: 'Riwayat',
             href: '/status.html',
@@ -84,6 +91,7 @@
         if (p.includes('profil')) return 'profil';
         if (p.includes('unit')) return 'unit';
         if (p.includes('daftar')) return 'daftar';
+        if (p.includes('pengajuan')) return 'pengajuan';
         if (p.includes('status')) return 'status';
         if (p.includes('notifikasi')) return 'notifikasi';
         return 'dashboard';
@@ -400,6 +408,28 @@
             } else {
                 daftarBadge.textContent = '';
                 daftarBadge.className = 'sp-nav-badge hidden';
+            }
+        }
+
+        // Badge di menu Pengajuan Mandiri: tampil "Buka" (atau "Ulang") saat periode dibuka, eligible, fitur pengajuan aktif, & belum terdaftar aktif
+        const pengajuanBadge = document.getElementById('spSidebarPengajuanBadge');
+        if (pengajuanBadge) {
+            const canSubmitPengajuan = statusData.ada_periode_dibuka === true
+                && statusData.is_eligible_pendaftaran_aktif !== false
+                && statusData.sudah_mendaftar !== true
+                && statusData.pengajuan_aktif !== false;
+
+            if (canSubmitPengajuan) {
+                if (statusData.bisa_daftar_ulang === true) {
+                    pengajuanBadge.textContent = 'Ulang';
+                    pengajuanBadge.className = 'sp-nav-badge badge-warn';
+                } else {
+                    pengajuanBadge.textContent = 'Buka';
+                    pengajuanBadge.className = 'sp-nav-badge badge-open';
+                }
+            } else {
+                pengajuanBadge.textContent = '';
+                pengajuanBadge.className = 'sp-nav-badge hidden';
             }
         }
 

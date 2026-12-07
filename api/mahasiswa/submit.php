@@ -255,7 +255,7 @@ try {
                 throw new UserException("Anda sudah terdaftar pada periode ini.");
             }
             // Mahasiswa berstatus ditolak tidak boleh mendaftar kembali ke unit yang sama yang menolaknya
-            if ((int)$existingPendaftaran['unit_pelaksana_periode_id'] === $uppId) {
+            if (!empty($existingPendaftaran['unit_pelaksana_periode_id']) && (int)$existingPendaftaran['unit_pelaksana_periode_id'] === $uppId) {
                 throw new UserException("Anda telah ditolak dari unit ini. Silakan pilih unit pelaksana lain yang tersedia.");
             }
             $isReRegistration = true;
@@ -321,22 +321,24 @@ try {
         if ($isReRegistration) {
             $pendaftaranId = (int)$existingPendaftaran['id'];
 
-            // 3a. Arsipkan data penolakan lama ke pendaftaran_histori_penolakan
-            $stmtLogHistori = $pdo->prepare("
-                INSERT INTO pendaftaran_histori_penolakan (
-                    pendaftaran_id, mahasiswa_id, periode_id, unit_pelaksana_periode_id, catatan_admin, ditolak_pada, created_at
-                ) VALUES (
-                    :p_id, :mid, :pid, :old_upp_id, :catatan, :ditolak_pada, NOW()
-                )
-            ");
-            $stmtLogHistori->execute([
-                ':p_id'         => $pendaftaranId,
-                ':mid'          => $mahasiswaId,
-                ':pid'          => $periodeId,
-                ':old_upp_id'   => (int)$existingPendaftaran['unit_pelaksana_periode_id'],
-                ':catatan'      => $existingPendaftaran['catatan_admin'],
-                ':ditolak_pada' => $existingPendaftaran['submitted_at'] ?? date('Y-m-d H:i:s'),
-            ]);
+            // 3a. Arsipkan data penolakan lama ke pendaftaran_histori_penolakan (jika sebelumnya sudah punya UPP)
+            if (!empty($existingPendaftaran['unit_pelaksana_periode_id'])) {
+                $stmtLogHistori = $pdo->prepare("
+                    INSERT INTO pendaftaran_histori_penolakan (
+                        pendaftaran_id, mahasiswa_id, periode_id, unit_pelaksana_periode_id, catatan_admin, ditolak_pada, created_at
+                    ) VALUES (
+                        :p_id, :mid, :pid, :old_upp_id, :catatan, :ditolak_pada, NOW()
+                    )
+                ");
+                $stmtLogHistori->execute([
+                    ':p_id'         => $pendaftaranId,
+                    ':mid'          => $mahasiswaId,
+                    ':pid'          => $periodeId,
+                    ':old_upp_id'   => (int)$existingPendaftaran['unit_pelaksana_periode_id'],
+                    ':catatan'      => $existingPendaftaran['catatan_admin'],
+                    ':ditolak_pada' => $existingPendaftaran['submitted_at'] ?? date('Y-m-d H:i:s'),
+                ]);
+            }
 
             // 3b. Update baris pendaftaran eksisting dengan unit baru, reset status ke 'diajukan'
             $stmtUpdate = $pdo->prepare("
@@ -375,6 +377,9 @@ try {
                     pengajuan_pic_jabatan = :peng_pic_jabatan,
                     pengajuan_bukti_link = :peng_bukti_link,
                     pengajuan_catatan = :peng_catatan,
+                    pengajuan_entitas_id = NULL,
+                    pengajuan_unit_baru_nama = NULL,
+                    pengajuan_unit_baru_alamat = NULL,
                     pengajuan_diproses_oleh = NULL,
                     pengajuan_diproses_at = NULL,
                     submitted_at = NOW()

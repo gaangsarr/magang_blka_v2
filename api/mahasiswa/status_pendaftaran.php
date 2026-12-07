@@ -46,11 +46,13 @@ try {
             p.pengajuan_pic_jabatan,
             p.pengajuan_bukti_link,
             p.pengajuan_catatan,
+            p.pengajuan_unit_baru_nama,
+            p.pengajuan_unit_baru_alamat,
             p.catatan_admin,
             upp.kuota_tersisa,
-            upp.entitas_id,
-            e.nama AS nama_unit,
-            e.alamat AS alamat_unit,
+            COALESCE(upp.entitas_id, p.pengajuan_entitas_id) AS entitas_id,
+            COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Usulan') AS nama_unit,
+            COALESCE(e.alamat, e_peng.alamat, p.pengajuan_unit_baru_alamat) AS alamat_unit,
             e_asal.nama AS nama_unit_asal,
             e_asal.alamat AS alamat_unit_asal,
             pr.id AS periode_id,
@@ -61,8 +63,9 @@ try {
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
         JOIN periode pr ON p.periode_id = pr.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         LEFT JOIN unit_pelaksana_periode upp_asal ON p.unit_pelaksana_periode_asal_id = upp_asal.id
         LEFT JOIN entitas_perusahaan e_asal ON upp_asal.entitas_id = e_asal.id
         WHERE p.mahasiswa_id = :mid
@@ -100,7 +103,7 @@ try {
 
         // Resolusi PIC Narahubung jika pengumuman dibuka dan diterima / dipindahkan
         $picNarahubung = null;
-        if ($isPengumumanBuka && ($row['status'] === 'diterima' || $row['status'] === 'dipindahkan' || (bool)$row['is_dipindahkan'])) {
+        if ($isPengumumanBuka && !empty($row['entitas_id']) && ($row['status'] === 'diterima' || $row['status'] === 'dipindahkan' || (bool)$row['is_dipindahkan'])) {
             $picData = PicNarahubung::resolveForUnit((int)$row['entitas_id']);
             if ($picData) {
                 $picNarahubung = [
@@ -135,11 +138,12 @@ try {
             'is_dipindahkan'    => $isPengumumanBuka ? (bool)$row['is_dipindahkan'] : false,
             'is_pengajuan'      => (bool)($row['is_pengajuan'] ?? false),
             'pengajuan_info'    => !empty($row['is_pengajuan']) ? [
-                'pic_nama'    => $row['pengajuan_pic_nama'] ?? null,
-                'pic_kontak'  => $row['pengajuan_pic_kontak'] ?? null,
-                'pic_jabatan' => $row['pengajuan_pic_jabatan'] ?? null,
-                'bukti_link'  => $row['pengajuan_bukti_link'] ?? null,
-                'catatan'     => $row['pengajuan_catatan'] ?? null,
+                'pic_nama'     => $row['pengajuan_pic_nama'] ?? null,
+                'pic_kontak'   => $row['pengajuan_pic_kontak'] ?? null,
+                'pic_jabatan'  => $row['pengajuan_pic_jabatan'] ?? null,
+                'bukti_link'   => $row['pengajuan_bukti_link'] ?? null,
+                'catatan'      => $row['pengajuan_catatan'] ?? null,
+                'is_unit_baru' => !empty($row['pengajuan_unit_baru_nama']) && empty($row['entitas_id']),
             ] : null,
             'catatan_admin'     => ($isDitolak || $isPengumumanBuka) ? $row['catatan_admin'] : null,
             'pic_narahubung'    => $picNarahubung,

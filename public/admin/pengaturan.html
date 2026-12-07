@@ -69,30 +69,24 @@
                     </form>
                 </div>
 
-                <!-- Pengaturan Pengajuan Tambahan Kuota Card -->
+                <!-- Pengaturan Pengajuan Mandiri Card -->
                 <div class="admin-card" id="card-pengajuan-kuota">
                     <div class="admin-card-header">
                         <div>
-                            <h3 class="admin-card-title">Pengajuan Tambahan Kuota Mahasiswa</h3>
-                            <span style="font-size: 0.825rem; color: #64748b;">Atur apakah mahasiswa dapat mengajukan tambahan kuota pada unit yang kuotanya habis atau prodi belum tercantum (khusus unit yang membuka magang), serta persentase batas maksimal dari kuota asli unit.</span>
+                            <h3 class="admin-card-title">Halaman Pengajuan Mandiri Mahasiswa</h3>
+                            <span style="font-size: 0.825rem; color: #64748b;">Aktifkan atau nonaktifkan halaman Pengajuan Mandiri bagi mahasiswa yang sudah memperoleh persetujuan dari unit PLN terkait (hanya aktif saat ada periode berstatus dibuka).</span>
                         </div>
                     </div>
 
                     <form id="form-pengajuan-kuota" style="padding: 0 24px 24px;">
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 8px; align-items: start;">
+                        <div style="margin-top: 8px; max-width: 560px;">
                             <div class="admin-input-group" style="margin-bottom: 0;">
-                                <label class="admin-input-label" for="pengajuan_kuota_aktif">Status Fitur Pengajuan</label>
+                                <label class="admin-input-label" for="pengajuan_kuota_aktif">Status Halaman Pengajuan Mandiri</label>
                                 <label style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer;">
                                     <input type="checkbox" id="pengajuan_kuota_aktif" checked style="width: 18px; height: 18px; accent-color: #0B192C; cursor: pointer;">
-                                    <span id="label-pengajuan-aktif" style="font-weight: 700; color: #0B192C; font-size: 0.9rem;">Aktif (Tombol Ajukan tampil di mahasiswa)</span>
+                                    <span id="label-pengajuan-aktif" style="font-weight: 700; color: #0B192C; font-size: 0.9rem;">Aktif (Mahasiswa dapat mengakses halaman Pengajuan Mandiri saat periode dibuka)</span>
                                 </label>
-                                <span style="font-size: 0.775rem; color: #64748b; margin-top: 6px; display: block;">Jika dinonaktifkan, unit penuh hanya menampilkan status Penuh tanpa opsi pengajuan.</span>
-                            </div>
-
-                            <div class="admin-input-group" style="margin-bottom: 0;">
-                                <label class="admin-input-label" for="pengajuan_kuota_persen">Persentase Maksimal Pengajuan (%)</label>
-                                <input type="number" id="pengajuan_kuota_persen" class="admin-input-field tabular-nums" style="padding-left: 14px;" min="0" max="100" step="1" value="50" required>
-                                <span id="preview-pengajuan-rumus" class="tabular-nums" style="font-size: 0.775rem; color: #475569; margin-top: 6px; display: block;">Simulasi 50%: Kuota 1 -> 1 slot | Kuota 2 -> 1 slot | Kuota 5 -> 2 slot | Kuota 10 -> 5 slot</span>
+                                <span style="font-size: 0.775rem; color: #64748b; margin-top: 6px; display: block;">Jika dinonaktifkan, formulir Pengajuan Mandiri ditutup sementara untuk mahasiswa.</span>
                             </div>
                         </div>
 
@@ -567,7 +561,7 @@
         </main>
     </div>
 
-    <script type="module" src="/js/admin/common.js"></script>
-    <script type="module" src="/js/admin/pengaturan.js"></script>
+    <script type="module" src="/js/admin/common.js?v=20261207_mandiri"></script>
+    <script type="module" src="/js/admin/pengaturan.js?v=20261207_mandiri"></script>
 </body>
 </html>

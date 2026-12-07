@@ -25,7 +25,8 @@ $dotenv = Dotenv::createImmutable($root);
 $dotenv->safeLoad();
 
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 Auth::startSession(startPHP: true);
 $csrfToken = Auth::generateCsrfToken();
@@ -88,11 +89,16 @@ if (Auth::isLoggedInMahasiswa()) {
 
     // 1. Cek apakah ada pendaftaran di periode dibuka
     $stmt = $pdo->prepare(
-        "SELECT p.id, p.status, p.unit_pelaksana_periode_id, p.catatan_admin, upp.entitas_id, e.nama AS nama_unit, pr.nama AS nama_periode
+        "SELECT p.id, p.status, p.is_pengajuan, p.program, p.unit_pelaksana_periode_id, p.catatan_admin,
+                COALESCE(upp.entitas_id, p.pengajuan_entitas_id) AS entitas_id,
+                COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Tujuan') AS nama_unit,
+                pr.nama AS nama_periode,
+                pr.pengumuman_dibuka
          FROM pendaftaran p
          JOIN periode pr ON p.periode_id = pr.id
-         JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-         JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+         LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+         LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+         LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
          WHERE p.mahasiswa_id = :mid AND pr.status = 'dibuka'
          LIMIT 1"
     );
@@ -102,6 +108,41 @@ if (Auth::isLoggedInMahasiswa()) {
     $isDitolakPeriodeAktif = ($pendaftaranAktif && $pendaftaranAktif['status'] === 'ditolak');
     // Jika ditolak, mahasiswa TIDAK dianggap sudah terkunci mendaftar (bisa mendaftar ulang)
     $sudahMendaftar = ($pendaftaranAktif && $pendaftaranAktif['status'] !== 'ditolak');
+
+    $pendaftaranAktifSummary = null;
+    if ($sudahMendaftar && $pendaftaranAktif) {
+        $stRaw = (string)$pendaftaranAktif['status'];
+        $isPub = (int)($pendaftaranAktif['pengumuman_dibuka'] ?? 0) === 1;
+        $isPeng = (int)($pendaftaranAktif['is_pengajuan'] ?? 0) === 1;
+
+        if ($stRaw === 'pengajuan') {
+            $statusLabel = 'Menunggu Verifikasi Pengajuan Mandiri';
+            $statusTone = 'wait';
+        } elseif (!$isPub) {
+            $statusLabel = 'Dalam Proses Seleksi / Menunggu Pengumuman';
+            $statusTone = 'wait';
+        } elseif ($stRaw === 'diterima') {
+            $statusLabel = 'Diterima Magang';
+            $statusTone = 'open';
+        } elseif ($stRaw === 'dipindahkan') {
+            $statusLabel = 'Diterima (Dipindahkan)';
+            $statusTone = 'open';
+        } else {
+            $statusLabel = 'Menunggu Penetapan';
+            $statusTone = 'wait';
+        }
+
+        $pendaftaranAktifSummary = [
+            'id'           => (int)$pendaftaranAktif['id'],
+            'nama_periode' => (string)$pendaftaranAktif['nama_periode'],
+            'nama_unit'    => (string)$pendaftaranAktif['nama_unit'],
+            'program'      => (string)($pendaftaranAktif['program'] ?? ''),
+            'is_pengajuan' => $isPeng,
+            'status'       => $stRaw,
+            'status_label' => $statusLabel,
+            'status_tone'  => $statusTone,
+        ];
+    }
 
     // 1b. Cek apakah pernah mendaftar di periode manapun (riwayat) & apakah ada pengumuman hasil dibuka
     $stmtRiwayat = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE mahasiswa_id = :mid");
@@ -189,6 +230,7 @@ if (Auth::isLoggedInMahasiswa()) {
             'nama' => $activePeriode['nama'],
         ] : null,
         'sudah_mendaftar'        => $sudahMendaftar,
+        'pendaftaran_aktif'      => $pendaftaranAktifSummary,
         'is_ditolak_periode_aktif' => $isDitolakPeriodeAktif,
         'bisa_daftar_ulang'      => $isDitolakPeriodeAktif && (bool)$activePeriode,
         'unit_ditolak_sebelumnya_upp_id' => $isDitolakPeriodeAktif ? (int)$pendaftaranAktif['unit_pelaksana_periode_id'] : null,
@@ -203,6 +245,7 @@ if (Auth::isLoggedInMahasiswa()) {
         'angkatan_eligible'      => $angkatanEligibleText,
         'mhs_angkatan'           => $fullAngkatan,
 
+        'pengajuan_aktif'        => \App\PengajuanHelper::getSettings($pdo)['aktif'],
         'active_reservasi'       => $activeReservasi,
         'draft_data'             => $draftData,
         'reservation_minutes'    => \App\ReservasiHelper::getReservationMinutes(),

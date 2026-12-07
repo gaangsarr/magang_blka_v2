@@ -393,7 +393,14 @@ function renderKuotaTable(dataArray) {
         }
 
         const totalK = isAssigned ? `<span style="font-weight: 700; color: #0f172a; font-size: 0.8125rem;">${u.kuota_total}</span> <span style="font-size: 0.75rem; color: #64748b;">slot</span>` : '<span style="color: #94a3b8; font-size: 0.8rem;">-</span>';
-        const sisaK = isAssigned ? `<span style="font-weight: 700; color: ${u.kuota_tersisa > 0 ? '#10b981' : '#ef4444'}; font-size: 0.8125rem;">${u.kuota_tersisa}</span> <span style="font-size: 0.75rem; color: #64748b;">slot</span>` : '<span style="color: #94a3b8; font-size: 0.8rem;">-</span>';
+        const overKuota = parseInt(u.over_kuota || 0, 10);
+        const terisiAktual = parseInt(u.terisi_aktual || 0, 10);
+        const overBadge = (isAssigned && overKuota > 0)
+            ? `<div style="margin-top: 4px;"><span class="badge-status" style="background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; font-size: 0.7rem; font-weight: 700; white-space: nowrap;" title="Terisi ${terisiAktual} dari ${u.kuota_total} kuota karena persetujuan pengajuan mandiri. Pindahkan pendaftar reguler bila diperlukan.">Over +${overKuota} (${terisiAktual}/${u.kuota_total})</span></div>`
+            : '';
+        const sisaK = isAssigned
+            ? `<span style="font-weight: 700; color: ${u.kuota_tersisa > 0 ? '#10b981' : '#ef4444'}; font-size: 0.8125rem;">${u.kuota_tersisa}</span> <span style="font-size: 0.75rem; color: #64748b;">slot</span>${overBadge}`
+            : '<span style="color: #94a3b8; font-size: 0.8rem;">-</span>';
 
         // Mode Kuota Badge
         const isBreakdown = (u.tipe_kuota === 'breakdown');

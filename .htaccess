@@ -44,4 +44,17 @@ Options -Indexes
 
     # BLOCKER-06: Permissions Policy — batasi akses browser ke hardware sensitif
     Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+
+    # 4. Cache Control: pastikan deploy HTML/JS/CSS langsung berlaku (revalidasi ETag)
+    #    dan API PHP tidak pernah di-cache oleh browser maupun Cloudflare.
+    <FilesMatch "\.(html|htm|js|css)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "\.php$">
+        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+        Header set Pragma "no-cache"
+    </FilesMatch>
+    <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
 </IfModule>

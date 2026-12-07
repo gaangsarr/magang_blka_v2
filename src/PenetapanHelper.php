@@ -125,36 +125,11 @@ class PenetapanHelper
         $currentUppId = (int)$pdft['unit_pelaksana_periode_id'];
         $jurusanId = (int)$pdft['jurusan_id'];
 
-        // Jika sebelumnya bukan 'ditolak', kembalikan kuota sesuai sumbernya
-        $stmtPFlag = $pdo->prepare("SELECT is_pengajuan FROM pendaftaran WHERE id = ?");
-        $stmtPFlag->execute([$pendaftaranId]);
-        $isPengajuan = (int)$stmtPFlag->fetchColumn() === 1;
-
         if ($pdft['status'] === 'pengajuan') {
             throw new RuntimeException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
         }
 
-        if ($pdft['status'] !== 'ditolak') {
-            if ($isPengajuan) {
-                $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_total = GREATEST(kuota_tersisa, kuota_total - 1) WHERE id = :id")
-                    ->execute([':id' => $currentUppId]);
-
-                if ($pdft['tipe_kuota'] === 'breakdown') {
-                    $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_total = GREATEST(COALESCE(kuota_tersisa, 0), COALESCE(kuota_total, 1) - 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid")
-                        ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
-                }
-            } else {
-                $stmtFree = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = LEAST(kuota_total, kuota_tersisa + 1) WHERE id = :id");
-                $stmtFree->execute([':id' => $currentUppId]);
-
-                if ($pdft['tipe_kuota'] === 'breakdown') {
-                    $stmtFreeJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = LEAST(kuota_total, kuota_tersisa + 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                    $stmtFreeJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
-                }
-            }
-        }
-
-        // Update status pendaftaran
+        // Update status pendaftaran terlebih dahulu, lalu hitung ulang kuota aktual (aman untuk Over Kuota)
         $stmtUpd = $pdo->prepare("
             UPDATE pendaftaran
             SET status = 'ditolak',
@@ -167,6 +142,10 @@ class PenetapanHelper
             ':catatan' => $catatan ?: 'Formasi Anda belum memenuhi kebutuhan kami',
             ':id'      => $pendaftaranId
         ]);
+
+        if ($pdft['status'] !== 'ditolak' && $currentUppId > 0) {
+            PengajuanHelper::recalculateUnitQuota($pdo, $currentUppId);
+        }
 
         // Antrekan email notifikasi penolakan ke antrean pengiriman
         try {
@@ -283,15 +262,12 @@ class PenetapanHelper
         $stmtPending->execute([':pid' => $pendaftaranId]);
         $pendings = $stmtPending->fetchAll(PDO::FETCH_ASSOC);
 
+        $affectedUppIds = [$currentUppId, $newUppId];
+
         foreach ($pendings as $pend) {
             $pTujuanId = (int)$pend['unit_tujuan_id'];
-            $stmtUppTuj = $pdo->prepare("SELECT tipe_kuota FROM unit_pelaksana_periode WHERE id = ?");
-            $stmtUppTuj->execute([$pTujuanId]);
-            $tujTipe = $stmtUppTuj->fetchColumn();
-
-            $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = kuota_tersisa + 1 WHERE id = ?")->execute([$pTujuanId]);
-            if ($tujTipe === 'breakdown') {
-                $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = kuota_tersisa + 1 WHERE unit_pelaksana_periode_id = ? AND jurusan_id = ?")->execute([$pTujuanId, $jurusanId]);
+            if ($pTujuanId > 0) {
+                $affectedUppIds[] = $pTujuanId;
             }
 
             $pdo->prepare("
@@ -303,31 +279,11 @@ class PenetapanHelper
             ")->execute([(int)$pend['id']]);
         }
 
-        // Cadangkan 1 kuota di unit tujuan
-        $stmtDeductNew = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE id = :id");
-        $stmtDeductNew->execute([':id' => $newUppId]);
-
-        if ($newUpp['tipe_kuota'] === 'breakdown') {
-            $stmtDeductNewJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-            $stmtDeductNewJ->execute([':upp_id' => $newUppId, ':jid' => $jurusanId]);
-        }
-
         $asalToSave = $pdft['unit_pelaksana_periode_asal_id'] ? (int)$pdft['unit_pelaksana_periode_asal_id'] : $currentUppId;
 
         // Tentukan status approval pemindahan
         $isForceBlka = ($role === 'admin_blka');
         $statusApproval = $isForceBlka ? 'force_blka' : 'menunggu_approval';
-
-        // Jika diajukan langsung oleh BLKA, pemindahan bersifat mutlak -> bebaskan kuota unit asal langsung
-        if ($role === 'admin_blka' && $pdft['status'] !== 'ditolak') {
-            $stmtFreeOld = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = kuota_tersisa + 1 WHERE id = :id");
-            $stmtFreeOld->execute([':id' => $currentUppId]);
-
-            if ($pdft['tipe_kuota'] === 'breakdown') {
-                $stmtFreeOldJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = kuota_tersisa + 1 WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                $stmtFreeOldJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
-            }
-        }
 
         // Buat record audit pemindahan_peserta
         $stmtAudit = $pdo->prepare("
@@ -375,6 +331,11 @@ class PenetapanHelper
             ':catatan'  => $alasan ?: 'Pemindahan unit dalam proses verifikasi.',
             ':id'       => $pendaftaranId
         ]);
+
+        // Hitung ulang kuota aktual pada seluruh unit terdampak (aman untuk Over Kuota)
+        foreach (array_unique(array_filter($affectedUppIds)) as $uidRecalc) {
+            PengajuanHelper::recalculateUnitQuota($pdo, (int)$uidRecalc);
+        }
 
         // Jika relokasi paksa BLKA terjadi saat pengumuman sudah dibuka, langsung kirim notifikasi pembaruan
         if ($isForceBlka) {
@@ -452,15 +413,6 @@ class PenetapanHelper
                 ':id'       => $pemindahanId
             ]);
 
-            // Bebaskan kuota unit asal
-            $stmtFreeAsal = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = kuota_tersisa + 1 WHERE id = :id");
-            $stmtFreeAsal->execute([':id' => $unitAsalId]);
-
-            if ($pem['asal_tipe_kuota'] === 'breakdown') {
-                $stmtFreeAsalJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = kuota_tersisa + 1 WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                $stmtFreeAsalJ->execute([':upp_id' => $unitAsalId, ':jid' => $jurusanId]);
-            }
-
             // Update status pendaftaran menjadi 'diajukan' agar masuk ke antrean verifikasi unit penerima
             $stmtUpdP = $pdo->prepare("
                 UPDATE pendaftaran
@@ -473,6 +425,10 @@ class PenetapanHelper
                 ':catatan' => $catatan ?: 'Pemindahan resmi disetujui oleh unit penerima.',
                 ':id'      => $pendaftaranId
             ]);
+
+            // Hitung ulang kuota aktual unit asal & tujuan (aman untuk Over Kuota)
+            PengajuanHelper::recalculateUnitQuota($pdo, $unitAsalId);
+            PengajuanHelper::recalculateUnitQuota($pdo, $unitTujuanId);
 
         } else {
             // 2. TOLAK PEMINDAHAN (Kembalikan mahasiswa ke unit asal)
@@ -492,15 +448,6 @@ class PenetapanHelper
                 ':id'       => $pemindahanId
             ]);
 
-            // Kembalikan kuota yang tadi dicadangkan di unit tujuan
-            $stmtFreeTujuan = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = kuota_tersisa + 1 WHERE id = :id");
-            $stmtFreeTujuan->execute([':id' => $unitTujuanId]);
-
-            if ($pem['tujuan_tipe_kuota'] === 'breakdown') {
-                $stmtFreeTujuanJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = kuota_tersisa + 1 WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                $stmtFreeTujuanJ->execute([':upp_id' => $unitTujuanId, ':jid' => $jurusanId]);
-            }
-
             // Kembalikan pendaftaran ke unit asal
             $stmtRestore = $pdo->prepare("
                 UPDATE pendaftaran
@@ -517,6 +464,10 @@ class PenetapanHelper
                 ':catatan' => $alasanTolak,
                 ':id'      => $pendaftaranId
             ]);
+
+            // Hitung ulang kuota aktual unit tujuan & asal
+            PengajuanHelper::recalculateUnitQuota($pdo, $unitTujuanId);
+            PengajuanHelper::recalculateUnitQuota($pdo, $unitAsalId);
         }
     }
 

@@ -384,6 +384,7 @@ async function uploadTtdFile(file) {
     try {
         const res = await fetch('/api/admin/surat_pengantar/upload_ttd.php', {
             method: 'POST',
+            headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
             body: formData
         });
         const data = await res.json();

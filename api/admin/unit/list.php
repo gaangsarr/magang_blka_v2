@@ -142,12 +142,24 @@ try {
         }
     }
 
-    // Map Periode Snapshot
+    // Map Periode Snapshot & Terisi Aktual (deteksi Over Kuota)
     $periodeJurusanByUpp = [];
     $periodeJurusanDetailsByUpp = [];
     $periodePeminatanByUpp = [];
+    $terisiAktualByUpp = [];
     if (!empty($uppIds)) {
         $inUpp = implode(',', $uppIds);
+        $stmtUsed = $pdo->query("
+            SELECT unit_pelaksana_periode_id, COUNT(*) AS terisi_aktual
+            FROM pendaftaran
+            WHERE unit_pelaksana_periode_id IN ($inUpp)
+              AND status NOT IN ('ditolak', 'pengajuan')
+            GROUP BY unit_pelaksana_periode_id
+        ");
+        while ($row = $stmtUsed->fetch(PDO::FETCH_ASSOC)) {
+            $terisiAktualByUpp[(int)$row['unit_pelaksana_periode_id']] = (int)$row['terisi_aktual'];
+        }
+
         $stmtUpj = $pdo->query("SELECT unit_pelaksana_periode_id, jurusan_id, kuota_total, kuota_tersisa FROM unit_periode_jurusan WHERE unit_pelaksana_periode_id IN ($inUpp)");
         while ($row = $stmtUpj->fetch(PDO::FETCH_ASSOC)) {
             $uppKey = (int)$row['unit_pelaksana_periode_id'];
@@ -210,6 +222,13 @@ try {
         $u['prodi_details'] = $prodiDetails;
         $u['peminatan_ids'] = $peminatanIds;
         $u['peminatan_details'] = $peminatanDetails;
+
+        $terisiAktual = $uppId !== null ? ($terisiAktualByUpp[$uppId] ?? 0) : 0;
+        $kuotaTotalInt = $u['kuota_total'] !== null ? (int)$u['kuota_total'] : 0;
+        $u['terisi_aktual'] = $terisiAktual;
+        $u['over_kuota'] = ($uppId !== null && $kuotaTotalInt > 0 && $terisiAktual > $kuotaTotalInt)
+            ? ($terisiAktual - $kuotaTotalInt)
+            : 0;
     }
     unset($u);
 

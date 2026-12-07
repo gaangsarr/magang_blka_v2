@@ -19,6 +19,18 @@ server {
         try_files $uri $uri/ /public/index.html;
     }
 
+    # 1b. Cache Control: HTML/JS/CSS selalu revalidasi ETag (deploy langsung berlaku, tanpa tunggu cache)
+    #     Memakai `expires` agar tidak menimpa `add_header` security di level server.
+    location ~* \.(html|htm|js|css)$ {
+        root /var/www/magang_blka/v2/public;
+        expires -1;
+    }
+
+    location ~* \.(png|jpe?g|gif|webp|svg|ico|woff2?)$ {
+        root /var/www/magang_blka/v2/public;
+        expires 7d;
+    }
+
     # 2. Routing API Backend
     location /api/ {
         try_files $uri $uri/ =404;
@@ -31,6 +43,7 @@ server {
             fastcgi_buffer_size 128k;
             fastcgi_buffers 4 256k;
             fastcgi_busy_buffers_size 256k;
+            expires -1;
         }
     }
 

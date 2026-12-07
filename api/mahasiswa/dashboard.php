@@ -89,14 +89,15 @@ try {
         SELECT p.id, p.periode_id, p.status, p.is_dipindahkan, p.is_pengajuan, p.program,
                p.catatan_admin, p.submitted_at,
                pr.nama AS periode_nama, pr.status AS periode_status, pr.pengumuman_dibuka,
-               e.nama AS unit_nama,
-               e.alamat AS unit_alamat,
+               COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Usulan') AS unit_nama,
+               COALESCE(e.alamat, e_peng.alamat, p.pengajuan_unit_baru_alamat) AS unit_alamat,
                e_asal.nama AS unit_asal_nama,
                e_asal.alamat AS unit_asal_alamat
         FROM pendaftaran p
         JOIN periode pr ON p.periode_id = pr.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         LEFT JOIN unit_pelaksana_periode upp_asal ON p.unit_pelaksana_periode_asal_id = upp_asal.id
         LEFT JOIN entitas_perusahaan e_asal ON upp_asal.entitas_id = e_asal.id
         WHERE p.mahasiswa_id = ?
@@ -245,6 +246,7 @@ try {
             'is_pengajuan' => (int)($activeReservasi['is_pengajuan'] ?? 0) === 1,
         ] : null,
         'pendaftaran_terbaru' => $regForDashboard,
+        'pengajuan_aktif'     => \App\PengajuanHelper::getSettings($pdo)['aktif'],
         'show_stepper'        => $showStepper,
         'stepper'             => $stepper,
         'notifikasi'          => [

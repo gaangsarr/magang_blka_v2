@@ -59,13 +59,14 @@ try {
         exit;
     }
 
-    // Cek apakah ada reservasi aktif pada alokasi kuota entitas ini
+    // Cek apakah ada reservasi aktif yang sedang ditahan pada alokasi kuota entitas ini
     $stmtReservasi = $pdo->prepare("
         SELECT COUNT(*) 
         FROM unit_pelaksana_periode upp
-        JOIN reservasi r ON r.upp_id = upp.id
+        JOIN reservasi r ON r.unit_pelaksana_periode_id = upp.id
         WHERE upp.entitas_id = ?
-          AND r.status = 'aktif'
+          AND r.status = 'ditahan'
+          AND r.expired_at > NOW()
     ");
     $stmtReservasi->execute([$id]);
     $reservasiAktif = (int)$stmtReservasi->fetchColumn();

@@ -64,15 +64,16 @@ try {
             j.nama_jurusan AS jurusan,
             p.program,
             p.linkedin_link,
-            e.nama AS unit_nama,
+            COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, '-') AS unit_nama,
             p.status,
             CONCAT_WS(', ', p.alamat, CONCAT('RT ', p.rt, '/RW ', p.rw), p.kelurahan, p.kecamatan, p.kota_kabupaten, p.provinsi) AS alamat_domisili,
             p.submitted_at
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
-        JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-        JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
+        LEFT JOIN entitas_perusahaan e ON upp.entitas_id = e.id
+        LEFT JOIN entitas_perusahaan e_peng ON p.pengajuan_entitas_id = e_peng.id
         {$whereSql}
         ORDER BY p.id DESC
     ";
