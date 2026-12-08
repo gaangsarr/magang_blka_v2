@@ -195,7 +195,7 @@ try {
             SELECT uppem.peminatan_id, p.nama AS nama_peminatan
             FROM unit_periode_peminatan uppem
             JOIN peminatan p ON uppem.peminatan_id = p.id
-            WHERE uppem.unit_pelaksana_periode_id = ?
+            WHERE uppem.unit_pelaksana_periode_id = ? AND p.aktif = 1
         ");
         $stmtOldUppem->execute([$uppId]);
         $oldPemRows = $stmtOldUppem->fetchAll(PDO::FETCH_ASSOC);
@@ -272,6 +272,21 @@ try {
         ");
         $stmtUsedR->execute([$uppId]);
         foreach ($stmtUsedR->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $jid = (int)$row['jurusan_id'];
+            $usedPerJurusan[$jid] = ($usedPerJurusan[$jid] ?? 0) + (int)$row['jml'];
+            $totalUsed += (int)$row['jml'];
+        }
+
+        // Pemindahan keluar yang masih menunggu approval tetap menahan slot unit asal
+        $stmtUsedPem = $pdo->prepare("
+            SELECT m.jurusan_id, COUNT(*) as jml
+            FROM pemindahan_peserta pp
+            JOIN mahasiswa m ON pp.mahasiswa_id = m.id
+            WHERE pp.unit_asal_id = ? AND pp.status_approval = 'menunggu_approval'
+            GROUP BY m.jurusan_id
+        ");
+        $stmtUsedPem->execute([$uppId]);
+        foreach ($stmtUsedPem->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $jid = (int)$row['jurusan_id'];
             $usedPerJurusan[$jid] = ($usedPerJurusan[$jid] ?? 0) + (int)$row['jml'];
             $totalUsed += (int)$row['jml'];

@@ -69,6 +69,24 @@ class KuotaExcelHelperTest extends TestCase
         $this->assertEmpty($res['errors']);
     }
 
+    public function testParseProdiAndPeminatanPlaceholderValuesOpenAll(): void
+    {
+        foreach (['-', '/', 'N/A', 'Bebas', 'Semua Jurusan'] as $val) {
+            $prodiRes = KuotaExcelHelper::parseProdiCell($val, 3, $this->sampleJurusan);
+            $this->assertSame('keseluruhan', $prodiRes['tipe_kuota'], "Failed for prodi={$val}");
+            $this->assertTrue($prodiRes['is_all_prodi'], "Failed for prodi={$val}");
+            $this->assertCount(6, $prodiRes['prodi_ids'], "Failed for prodi={$val}");
+            $this->assertEmpty($prodiRes['errors'], "Failed for prodi={$val}");
+        }
+
+        foreach (['-', '/', 'N/A', 'Bebas', 'Umum'] as $val) {
+            $pemRes = KuotaExcelHelper::parsePeminatanCell($val, [1, 2, 8, 9, 12, 14], true, $this->samplePeminatan);
+            $this->assertTrue($pemRes['is_auto'], "Failed for pem={$val}");
+            $this->assertSame([1, 2, 5], $pemRes['peminatan_ids'], "Failed for pem={$val}");
+            $this->assertEmpty($pemRes['errors'], "Failed for pem={$val}");
+        }
+    }
+
     public function testParseProdiKeseluruhanByNameAndCode(): void
     {
         $res = KuotaExcelHelper::parseProdiCell('Teknik Informatika, 32, D3 Teknik Mesin', 8, $this->sampleJurusan);

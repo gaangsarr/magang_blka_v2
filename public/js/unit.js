@@ -4,6 +4,8 @@ let wilayahLoaded = false;
 let searchTimer = null;
 let latestRequestId = 0;
 let authUserState = null;
+let hasOpenPeriode = false;
+let directoryPollTimer = null;
 
 const TIPE_LABELS = {
     holding: 'Holding / Pusat',
@@ -159,11 +161,12 @@ function renderPeriodeBanner(periodeAktif) {
         if (statusFilterEl) statusFilterEl.disabled = false;
 
         const canRegister = authUserState && !authUserState.sudah_mendaftar && authUserState.is_eligible_pendaftaran_aktif !== false;
+        const mhsProdi = authUserState?.user?.jurusan ? ` untuk Program Studi <strong>${escapeHtml(authUserState.user.jurusan)}</strong>` : '';
         banner.innerHTML = `
             <div style="flex: 1; min-width: 240px;">
                 <div style="font-size: 0.9rem; font-weight: 700; color: #0B192C;">Periode Aktif: ${escapeHtml(periodeAktif.nama)}</div>
                 <p style="margin: 3px 0 0; font-size: 0.825rem; color: #475569; line-height: 1.45;">
-                    Status menunjukkan ketersediaan umum unit. Ketersediaan kuota detail dan kecocokan peminatan dihitung saat tahap Pendaftaran.
+                    Sisa kuota ditampilkan secara live${mhsProdi} dan disinkronkan otomatis setiap 10 detik, mengikuti kondisi di halaman pendaftaran.
                 </p>
             </div>
             ${canRegister ? '<a href="/daftar.html" class="btn-cta-daftar">Lanjut ke Pendaftaran &rarr;</a>' : ''}
@@ -189,38 +192,68 @@ function renderPeriodeBanner(periodeAktif) {
     }
 }
 
-function renderStatusCell(u) {
-    if (u.status_periode === 'membuka') {
-        const prodiNote = u.hanya_prodi_lain
-            ? '<div class="status-sub-note note-amber">Hanya Prodi Tertentu</div>'
-            : '';
+function renderKuotaCell(u) {
+    const statusKuota = u.status_kuota || u.status_periode || 'tidak_menerima';
+
+    if (statusKuota === 'belum_ada_periode') {
+        return '<div style="text-align: right;"><span class="badge-result netral">Belum Ada Periode</span></div>';
+    }
+
+    const sisaEfektif = parseInt(u.sisa_kuota_efektif, 10) || 0;
+    const totalEfektif = parseInt(u.total_kuota_efektif, 10) || 0;
+    const unitMenerima = u.unit_menerima !== false;
+
+    if (statusKuota === 'tersedia') {
         return `
-            <span class="badge-result diterima">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Membuka Magang</span>
-            </span>
-            ${prodiNote}
+            <div style="text-align: right;">
+                <span class="tabular-nums" style="font-weight: 700; color: #047857; font-family: var(--font-mono, monospace); font-size: 0.95rem;">
+                    ${String(sisaEfektif).padStart(2, '0')} / ${String(totalEfektif).padStart(2, '0')}
+                </span>
+                <div style="font-size: 0.7rem; color: #047857; font-weight: 600; margin-top: 1px;">Tersedia</div>
+            </div>
         `;
     }
 
-    if (u.status_periode === 'penuh') {
-        const pengNote = u.bisa_pengajuan
-            ? '<div class="status-sub-note note-amber">Tersedia opsi Pengajuan</div>'
-            : '';
+    if (statusKuota === 'ditolak_sebelumnya' || u.is_rejected_before) {
+        const sisaText = u.is_prodi_luar ? '-' : String(sisaEfektif).padStart(2, '0');
         return `
-            <span class="badge-result pengajuan">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                <span>Kuota Penuh</span>
-            </span>
-            ${pengNote}
+            <div style="text-align: right;">
+                <span class="tabular-nums" style="font-weight: 700; color: #64748b; font-family: var(--font-mono, monospace); font-size: 0.95rem;">
+                    ${sisaText} / ${String(totalEfektif).padStart(2, '0')}
+                </span>
+                <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Ditolak Sebelumnya</div>
+            </div>
         `;
     }
 
-    if (u.status_periode === 'belum_ada_periode') {
-        return '<span class="badge-result netral">Belum Ada Periode</span>';
+    if (statusKuota === 'tidak_menerima' || !unitMenerima) {
+        return `
+            <div style="text-align: right;">
+                <span class="tabular-nums" style="font-weight: 700; color: #64748b; font-family: var(--font-mono, monospace); font-size: 0.9rem;">00 / 00</span>
+                <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; margin-top: 1px;">Tidak Menerima Magang</div>
+            </div>
+        `;
     }
 
-    return '<span class="badge-result netral">Tidak Menerima</span>';
+    if (statusKuota === 'penuh') {
+        return `
+            <div style="text-align: right;">
+                <span class="tabular-nums" style="font-weight: 700; color: #991b1b; font-family: var(--font-mono, monospace); font-size: 0.95rem;">
+                    00 / ${String(totalEfektif).padStart(2, '0')}
+                </span>
+                <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Kuota Penuh</div>
+            </div>
+        `;
+    }
+
+    return `
+        <div style="text-align: right;">
+            <span class="tabular-nums" style="font-weight: 700; color: #64748b; font-family: var(--font-mono, monospace); font-size: 0.95rem;">
+                - / ${String(totalEfektif).padStart(2, '0')}
+            </span>
+            <div style="font-size: 0.7rem; color: #64748b; font-weight: 500; margin-top: 1px;">Prodi Tidak Buka</div>
+        </div>
+    `;
 }
 
 function formatEstimasiJarak(km) {
@@ -288,21 +321,38 @@ function renderTableRows(rows, hasDomisili = false) {
                 <td data-label="Estimasi Jarak">
                     <div class="history-cell-value">${renderJarakCell(u, hasDomisili)}</div>
                 </td>
-                <td data-label="Status Periode">
-                    <div class="history-cell-value">${renderStatusCell(u)}</div>
+                <td data-label="Sisa Kuota">
+                    <div class="history-cell-value">${renderKuotaCell(u)}</div>
                 </td>
             </tr>
         `;
     }).join('');
 }
 
-async function loadDirectory(page = 1, shouldScroll = false) {
+function startDirectoryPolling() {
+    stopDirectoryPolling();
+    if (!hasOpenPeriode) return;
+    directoryPollTimer = setInterval(() => {
+        if (hasOpenPeriode && !document.hidden) {
+            loadDirectory(currentPage, false, true);
+        }
+    }, 10000);
+}
+
+function stopDirectoryPolling() {
+    if (directoryPollTimer) {
+        clearInterval(directoryPollTimer);
+        directoryPollTimer = null;
+    }
+}
+
+async function loadDirectory(page = 1, shouldScroll = false, isSilent = false) {
     currentPage = page;
     const reqId = ++latestRequestId;
     updateResetButtonState();
 
     const tbody = document.getElementById('tbody-unit-directory');
-    if (tbody) {
+    if (tbody && !isSilent) {
         tbody.innerHTML = '<tr class="state-row"><td colspan="5" style="text-align: center; color: #64748b; padding: 36px 16px;">Memuat data unit PLN...</td></tr>';
     }
 
@@ -330,9 +380,20 @@ async function loadDirectory(page = 1, shouldScroll = false) {
             throw new Error(json.error || 'Gagal memuat direktori unit PLN.');
         }
 
+        const prevOpenPeriode = hasOpenPeriode;
+        hasOpenPeriode = Boolean(json.periode_aktif);
+
         if (!wilayahLoaded && Array.isArray(json.wilayah_options)) {
             populateWilayahDropdown(json.wilayah_options);
             renderPeriodeBanner(json.periode_aktif);
+        } else if (prevOpenPeriode !== hasOpenPeriode) {
+            renderPeriodeBanner(json.periode_aktif);
+        }
+
+        if (hasOpenPeriode && !directoryPollTimer) {
+            startDirectoryPolling();
+        } else if (!hasOpenPeriode && directoryPollTimer) {
+            stopDirectoryPolling();
         }
 
         const hasDomisili = Boolean(json.has_domisili);
@@ -354,7 +415,9 @@ async function loadDirectory(page = 1, shouldScroll = false) {
             if (pag.total_items === 0) {
                 subtitleEl.textContent = 'Tidak ada unit yang cocok dengan filter saat ini.';
             } else {
-                const sortNote = hasDomisili ? ' • Diurutkan dari jarak terdekat' : '';
+                const sortNote = hasDomisili
+                    ? ' • Diurutkan dari unit tersedia & jarak terdekat'
+                    : (hasOpenPeriode ? ' • Diurutkan dari unit tersedia' : '');
                 subtitleEl.textContent = `Menampilkan ${start}-${end} dari ${pag.total_items.toLocaleString('id-ID')} kantor PLN${sortNote}`;
             }
         }
@@ -377,7 +440,7 @@ async function loadDirectory(page = 1, shouldScroll = false) {
             document.getElementById('unit-directory-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     } catch (err) {
-        if (reqId !== latestRequestId) return;
+        if (reqId !== latestRequestId || isSilent) return;
         if (tbody) {
             tbody.innerHTML = `
                 <tr class="state-row">
@@ -423,6 +486,12 @@ function bindFilterEvents() {
     });
     document.getElementById('btn-dir-next')?.addEventListener('click', () => {
         if (currentPage < totalPages) loadDirectory(currentPage + 1, true);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && hasOpenPeriode) {
+            loadDirectory(currentPage, false, true);
+        }
     });
 }
 

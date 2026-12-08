@@ -1536,7 +1536,7 @@ function renderUnitsTable() {
             actionHtml = `<button type="button" class="btn btn-primary btn-pilih-unit" style="padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600;" onclick="window.pilihUnit(${u.upp_id}, '${escapeHtml(u.nama_unit).replace(/'/g, "\\'")}')">Pilih</button>`;
         } else if (statusKuota === 'tidak_menerima' || !unitMenerima) {
             actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.75rem; font-size: 0.74rem; font-weight: 600; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; cursor: not-allowed;" title="Unit ini tidak membuka penerimaan magang pada periode ini">Tidak Menerima</button>`;
-        } else if (statusKuota === 'penuh' || (sisaEfektif <= 0 && u.has_prodi !== false)) {
+        } else if (statusKuota === 'penuh') {
             actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; cursor: not-allowed;" title="Kuota untuk unit / program studi ini sudah penuh">Penuh</button>`;
         } else {
             actionHtml = `<button type="button" class="btn btn-secondary" disabled style="padding: 0.35rem 0.9rem; font-size: 0.75rem; font-weight: 600; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; cursor: not-allowed;" title="Unit ini tidak membuka kuota untuk Program Studi Anda">Prodi Tidak Sesuai</button>`;
@@ -1553,6 +1553,16 @@ function renderUnitsTable() {
                     </span>
                 </div>
             `;
+        } else if (isRejectedPrevUnit || statusKuota === 'ditolak_sebelumnya') {
+            const sisaText = u.is_prodi_luar ? '-' : String(sisaEfektif).padStart(2, '0');
+            kuotaCellHtml = `
+                <div style="text-align: right;">
+                    <span style="font-weight: 700; color: #64748b; font-family: monospace; font-size: 0.95rem; font-variant-numeric: tabular-nums;">
+                        ${sisaText} / ${String(totalEfektif).padStart(2, '0')}
+                    </span>
+                    <div style="font-size: 0.7rem; color: #991b1b; font-weight: 600; margin-top: 1px;">Ditolak Sebelumnya</div>
+                </div>
+            `;
         } else if (statusKuota === 'tidak_menerima' || !unitMenerima) {
             kuotaCellHtml = `
                 <div style="text-align: right;">
@@ -1560,7 +1570,7 @@ function renderUnitsTable() {
                     <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; margin-top: 1px;">Tidak Menerima Magang</div>
                 </div>
             `;
-        } else if (statusKuota === 'penuh' || (sisaEfektif <= 0 && u.has_prodi !== false)) {
+        } else if (statusKuota === 'penuh') {
             kuotaCellHtml = `
                 <div style="text-align: right;">
                     <span style="font-weight: 700; color: #991b1b; font-family: monospace; font-size: 0.95rem; font-variant-numeric: tabular-nums;">

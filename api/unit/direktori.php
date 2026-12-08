@@ -7,11 +7,14 @@ use Dotenv\Dotenv;
 use App\Database;
 use App\Auth;
 use App\PengajuanHelper;
+use App\PeriodeHelper;
+use App\ReservasiHelper;
 
 $root = dirname(__DIR__, 2);
 Dotenv::createImmutable($root)->safeLoad();
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 Auth::requireMahasiswaApi();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -23,7 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 try {
     $pdo = Database::getInstance();
     $mhs = Auth::getMahasiswa();
+    $mhsId = (int)(Auth::getMahasiswaId() ?? 0);
     $mhsJurusanId = (int)($mhs['jurusan_id'] ?? 0);
+    if (!$mhsJurusanId && $mhsId > 0) {
+        $stmtM = $pdo->prepare("SELECT jurusan_id FROM mahasiswa WHERE id = ?");
+        $stmtM->execute([$mhsId]);
+        $mhsJurusanId = (int)$stmtM->fetchColumn();
+    }
 
     $hasDomisili = isset($mhs['latitude'], $mhs['longitude'])
         && $mhs['latitude'] !== '' && $mhs['longitude'] !== ''
@@ -32,16 +41,44 @@ try {
     $mhsLat = $hasDomisili ? (float)$mhs['latitude'] : null;
     $mhsLng = $hasDomisili ? (float)$mhs['longitude'] : null;
 
-    // 1. Hanya gunakan periode yang benar-benar sedang 'dibuka' (jangan bocorkan draft 'persiapan')
+    // 1. Hanya gunakan periode yang benar-benar sedang 'dibuka' dan belum kedaluwarsa (jangan bocorkan draft 'persiapan')
     $stmtPeriode = $pdo->query("
-        SELECT id, nama, status, tanggal_mulai, tanggal_selesai
+        SELECT id, nama, status, tanggal_mulai, tanggal_selesai, jam_selesai
         FROM periode
         WHERE status = 'dibuka'
         ORDER BY id DESC
         LIMIT 1
     ");
     $periodeAktif = $stmtPeriode->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ($periodeAktif && PeriodeHelper::isPeriodeExpired([
+        'tanggal_selesai' => $periodeAktif['tanggal_selesai'] ?? null,
+        'jam_selesai'     => $periodeAktif['jam_selesai'] ?? null,
+    ])) {
+        PeriodeHelper::closeExpiredPeriodes($pdo);
+        $periodeAktif = null;
+    }
     $periodeId = $periodeAktif ? (int)$periodeAktif['id'] : 0;
+
+    // Bersihkan reservasi kadaluarsa (maks 1x tiap 15 detik) agar sisa kuota live akurat
+    if ($periodeId > 0) {
+        try {
+            ReservasiHelper::cleanupExpiredIfDue($pdo, 15);
+        } catch (\Throwable $_) {}
+    }
+
+    // Kumpulkan unit yang pernah menolak mahasiswa ini pada periode aktif
+    $rejectedUppIds = [];
+    if ($periodeId > 0 && $mhsId > 0) {
+        $stmtRej = $pdo->prepare("
+            SELECT unit_pelaksana_periode_id FROM pendaftaran
+            WHERE mahasiswa_id = ? AND periode_id = ? AND status = 'ditolak' AND unit_pelaksana_periode_id IS NOT NULL
+            UNION
+            SELECT unit_pelaksana_periode_id FROM pendaftaran_histori_penolakan
+            WHERE mahasiswa_id = ? AND periode_id = ? AND unit_pelaksana_periode_id IS NOT NULL
+        ");
+        $stmtRej->execute([$mhsId, $periodeId, $mhsId, $periodeId]);
+        $rejectedUppIds = array_map('intval', $stmtRej->fetchAll(PDO::FETCH_COLUMN));
+    }
 
     $pengajuanSettings = PengajuanHelper::getSettings($pdo);
     $pengajuanAktif = (bool)$pengajuanSettings['aktif'];
@@ -92,11 +129,17 @@ try {
         $params[':tipe'] = $tipe;
     }
 
+    $sisaEfektifExpr = "CASE WHEN upp.tipe_kuota = 'breakdown'
+        THEN LEAST(IFNULL(upj.kuota_tersisa, 0), IFNULL(upp.kuota_tersisa, 0))
+        ELSE IFNULL(upp.kuota_tersisa, 0) END";
+
     if ($periodeId > 0) {
-        if ($statusPeriode === 'membuka') {
-            $where[] = '(upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa > 0)';
+        if ($statusPeriode === 'tersedia' || $statusPeriode === 'membuka') {
+            $where[] = "(upp.id IS NOT NULL AND upp.kuota_total > 0 AND upj.jurusan_id IS NOT NULL AND ({$sisaEfektifExpr}) > 0)";
         } elseif ($statusPeriode === 'penuh') {
-            $where[] = '(upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa <= 0)';
+            $where[] = "(upp.id IS NOT NULL AND upp.kuota_total > 0 AND upj.jurusan_id IS NOT NULL AND ({$sisaEfektifExpr}) <= 0)";
+        } elseif ($statusPeriode === 'prodi_tidak_sesuai') {
+            $where[] = '(upp.id IS NOT NULL AND upp.kuota_total > 0 AND upj.jurusan_id IS NULL)';
         } elseif ($statusPeriode === 'tidak_menerima') {
             $where[] = '(upp.id IS NULL OR upp.kuota_total <= 0)';
         }
@@ -138,8 +181,8 @@ try {
             1 AS jarak_null_rank,";
 
     $orderBySql = $hasDomisili
-        ? "ORDER BY status_rank ASC, jarak_null_rank ASC, jarak_km ASC, e.nama ASC"
-        : "ORDER BY status_rank ASC, e.nama ASC";
+        ? "ORDER BY status_rank ASC, jarak_null_rank ASC, jarak_km ASC, sisa_efektif_sort DESC, e.nama ASC"
+        : "ORDER BY status_rank ASC, sisa_efektif_sort DESC, e.nama ASC";
 
     $sql = "
         SELECT
@@ -152,20 +195,25 @@ try {
             p1.tipe AS parent_tipe,
             p2.nama AS grandparent_nama,
             p2.tipe AS grandparent_tipe,
+            upp.id AS upp_id,
+            upp.tipe_kuota,
+            upp.kuota_total,
+            upp.kuota_tersisa,
+            upj.jurusan_id AS upj_jurusan_id,
+            upj.kuota_total AS kuota_prodi_total,
+            upj.kuota_tersisa AS kuota_prodi_tersisa,
             {$jarakSelectSql}
             CASE
-                WHEN :pid_status = 0 THEN 'belum_ada_periode'
-                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa > 0 THEN 'membuka'
-                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa <= 0 THEN 'penuh'
-                ELSE 'tidak_menerima'
-            END AS status_periode,
-            CASE
                 WHEN :pid_rank = 0 THEN 3
-                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa > 0 THEN 1
-                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upp.kuota_tersisa <= 0 THEN 2
+                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upj.jurusan_id IS NOT NULL AND ({$sisaEfektifExpr}) > 0 THEN 1
+                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 THEN 2
                 ELSE 3
             END AS status_rank,
-            CASE WHEN upj.jurusan_id IS NOT NULL THEN 1 ELSE 0 END AS prodi_cocok
+            CASE
+                WHEN :pid_sort = 0 THEN 0
+                WHEN upp.id IS NOT NULL AND upp.kuota_total > 0 AND upj.jurusan_id IS NOT NULL THEN GREATEST(0, {$sisaEfektifExpr})
+                ELSE 0
+            END AS sisa_efektif_sort
         {$baseJoins}
         WHERE {$whereSql}
         {$orderBySql}
@@ -174,8 +222,8 @@ try {
 
     $stmt = $pdo->prepare($sql);
     $stmt->bindValue(':pid', $periodeId, PDO::PARAM_INT);
-    $stmt->bindValue(':pid_status', $periodeId, PDO::PARAM_INT);
     $stmt->bindValue(':pid_rank', $periodeId, PDO::PARAM_INT);
+    $stmt->bindValue(':pid_sort', $periodeId, PDO::PARAM_INT);
     $stmt->bindValue(':mhs_jur_id', $mhsJurusanId, PDO::PARAM_INT);
     if ($hasDomisili) {
         $stmt->bindValue(':lat1', (string)$mhsLat);
@@ -198,21 +246,81 @@ try {
             $naungan = $r['grandparent_nama'];
         }
 
-        $st = (string)$r['status_periode'];
-        $prodiCocok = ((int)$r['prodi_cocok']) === 1;
+        if ($periodeId === 0) {
+            $formatted[] = [
+                'id'                  => (int)$r['id'],
+                'upp_id'              => null,
+                'nama'                => (string)$r['nama'],
+                'singkatan'           => $r['singkatan'] ?: null,
+                'tipe'                => (string)$r['tipe'],
+                'parent_nama'         => $r['parent_nama'] ?: null,
+                'naungan_nama'        => $naungan,
+                'alamat'              => $r['alamat'] ?: null,
+                'jarak_km'            => ($hasDomisili && $r['jarak_km'] !== null) ? round((float)$r['jarak_km'], 2) : null,
+                'status_periode'      => 'belum_ada_periode',
+                'status_kuota'        => 'belum_ada_periode',
+                'unit_menerima'       => false,
+                'is_prodi_luar'       => false,
+                'is_rejected_before'  => false,
+                'sisa_kuota_efektif'  => null,
+                'total_kuota_efektif' => null,
+            ];
+            continue;
+        }
+
+        $uppIdInt = !empty($r['upp_id']) ? (int)$r['upp_id'] : 0;
+        $kuotaTotal = (int)($r['kuota_total'] ?? 0);
+        $kuotaTersisa = (int)($r['kuota_tersisa'] ?? 0);
+        $tipeKuota = (string)($r['tipe_kuota'] ?? 'keseluruhan');
+        $unitMenerima = ($uppIdInt > 0 && $kuotaTotal > 0);
+        $hasProdi = !empty($r['upj_jurusan_id']);
+        $isRejectedBefore = ($uppIdInt > 0 && in_array($uppIdInt, $rejectedUppIds, true));
+
+        $prodiTotal = $r['kuota_prodi_total'] !== null ? (int)$r['kuota_prodi_total'] : null;
+        $prodiSisa = $r['kuota_prodi_tersisa'] !== null ? (int)$r['kuota_prodi_tersisa'] : null;
+
+        if ($unitMenerima && $hasProdi) {
+            $totalEfektif = ($tipeKuota === 'breakdown' && $prodiTotal !== null) ? $prodiTotal : $kuotaTotal;
+            $sisaEfektif = ($tipeKuota === 'breakdown' && $prodiSisa !== null)
+                ? max(0, min($prodiSisa, $kuotaTersisa))
+                : max(0, $kuotaTersisa);
+        } elseif ($unitMenerima) {
+            $totalEfektif = $kuotaTotal;
+            $sisaEfektif = 0;
+        } else {
+            $totalEfektif = 0;
+            $sisaEfektif = 0;
+        }
+
+        if ($isRejectedBefore) {
+            $statusKuota = 'ditolak_sebelumnya';
+        } elseif (!$unitMenerima) {
+            $statusKuota = 'tidak_menerima';
+        } elseif (!$hasProdi) {
+            $statusKuota = 'prodi_tidak_sesuai';
+        } elseif ($sisaEfektif > 0) {
+            $statusKuota = 'tersedia';
+        } else {
+            $statusKuota = 'penuh';
+        }
 
         $formatted[] = [
-            'id'                => (int)$r['id'],
-            'nama'              => (string)$r['nama'],
-            'singkatan'         => $r['singkatan'] ?: null,
-            'tipe'              => (string)$r['tipe'],
-            'parent_nama'       => $r['parent_nama'] ?: null,
-            'naungan_nama'      => $naungan,
-            'alamat'            => $r['alamat'] ?: null,
-            'jarak_km'          => ($hasDomisili && $r['jarak_km'] !== null) ? round((float)$r['jarak_km'], 2) : null,
-            'status_periode'    => $st,
-            'hanya_prodi_lain'  => ($st === 'membuka' && !$prodiCocok),
-            'bisa_pengajuan'    => ($st === 'penuh' && $pengajuanAktif),
+            'id'                  => (int)$r['id'],
+            'upp_id'              => $uppIdInt > 0 ? $uppIdInt : null,
+            'nama'                => (string)$r['nama'],
+            'singkatan'           => $r['singkatan'] ?: null,
+            'tipe'                => (string)$r['tipe'],
+            'parent_nama'         => $r['parent_nama'] ?: null,
+            'naungan_nama'        => $naungan,
+            'alamat'              => $r['alamat'] ?: null,
+            'jarak_km'            => ($hasDomisili && $r['jarak_km'] !== null) ? round((float)$r['jarak_km'], 2) : null,
+            'status_periode'      => $statusKuota,
+            'status_kuota'        => $statusKuota,
+            'unit_menerima'       => $unitMenerima,
+            'is_prodi_luar'       => ($unitMenerima && !$hasProdi),
+            'is_rejected_before'  => $isRejectedBefore,
+            'sisa_kuota_efektif'  => $sisaEfektif,
+            'total_kuota_efektif' => $totalEfektif,
         ];
     }
 

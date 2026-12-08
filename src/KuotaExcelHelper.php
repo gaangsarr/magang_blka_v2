@@ -820,6 +820,20 @@ class KuotaExcelHelper
             }
 
             foreach ($pdo->query("
+                SELECT pp.unit_asal_id AS upp_id, m.jurusan_id, COUNT(*) AS jml
+                FROM pemindahan_peserta pp
+                JOIN mahasiswa m ON pp.mahasiswa_id = m.id
+                WHERE pp.unit_asal_id IN ({$inUpp}) AND pp.status_approval = 'menunggu_approval'
+                GROUP BY pp.unit_asal_id, m.jurusan_id
+            ")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $uid = (int)$row['upp_id'];
+                $jid = (int)$row['jurusan_id'];
+                $cnt = (int)$row['jml'];
+                $usedByUpp[$uid] = ($usedByUpp[$uid] ?? 0) + $cnt;
+                $usedByUppJurusan[$uid][$jid] = ($usedByUppJurusan[$uid][$jid] ?? 0) + $cnt;
+            }
+
+            foreach ($pdo->query("
                 SELECT unit_pelaksana_periode_id AS upp_id, jurusan_id, kuota_total
                 FROM unit_periode_jurusan
                 WHERE unit_pelaksana_periode_id IN ({$inUpp})
@@ -837,7 +851,12 @@ class KuotaExcelHelper
 
         for ($r = $headerRowIdx + 1; $r <= $highestRow; $r++) {
             $rawNama = trim((string)($sheet->getCell([$colMap['nama'], $r])->getFormattedValue() ?? ''));
-            $rawKuotaVal = $sheet->getCell([$colMap['kuota'], $r])->getValue();
+            $kuotaCell = $sheet->getCell([$colMap['kuota'], $r]);
+            try {
+                $rawKuotaVal = $kuotaCell->getCalculatedValue();
+            } catch (\Throwable $_) {
+                $rawKuotaVal = $kuotaCell->getValue();
+            }
             $rawKuotaStr = is_string($rawKuotaVal) ? trim($rawKuotaVal) : ($rawKuotaVal === null ? '' : (string)$rawKuotaVal);
 
             // Lewati baris kosong atau kuota tidak diisi
@@ -1310,6 +1329,21 @@ class KuotaExcelHelper
                     ");
                     $stmtUsedR->execute([$uppId]);
                     foreach ($stmtUsedR->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                        $jid = (int)$row['jurusan_id'];
+                        $usedPerJurusan[$jid] = ($usedPerJurusan[$jid] ?? 0) + (int)$row['jml'];
+                        $totalUsed += (int)$row['jml'];
+                    }
+
+                    // Pemindahan keluar yang masih menunggu approval tetap menahan slot unit asal
+                    $stmtUsedPem = $pdo->prepare("
+                        SELECT m.jurusan_id, COUNT(*) AS jml
+                        FROM pemindahan_peserta pp
+                        JOIN mahasiswa m ON pp.mahasiswa_id = m.id
+                        WHERE pp.unit_asal_id = ? AND pp.status_approval = 'menunggu_approval'
+                        GROUP BY m.jurusan_id
+                    ");
+                    $stmtUsedPem->execute([$uppId]);
+                    foreach ($stmtUsedPem->fetchAll(PDO::FETCH_ASSOC) as $row) {
                         $jid = (int)$row['jurusan_id'];
                         $usedPerJurusan[$jid] = ($usedPerJurusan[$jid] ?? 0) + (int)$row['jml'];
                         $totalUsed += (int)$row['jml'];
