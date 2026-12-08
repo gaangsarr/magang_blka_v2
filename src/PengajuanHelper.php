@@ -288,6 +288,11 @@ class PengajuanHelper
             }
         }
 
+        // Sinkronkan flag menerima_magang pada master entitas saat unit diaktifkan
+        if ($unitAutoActivated) {
+            $pdo->prepare("UPDATE entitas_perusahaan SET menerima_magang = 1, updated_at = NOW() WHERE id = ?")->execute([$entitasId]);
+        }
+
         // Pastikan prodi mahasiswa terdaftar di unit_periode_jurusan jika mode breakdown / unit baru diaktifkan
         if ($jurusanId > 0) {
             $stmtUpj = $pdo->prepare("

@@ -211,7 +211,7 @@ try {
             SELECT unit_pelaksana_periode_id, COUNT(*) AS cnt
             FROM pendaftaran
             WHERE unit_pelaksana_periode_id IN ({$ph})
-              AND status NOT IN ('ditolak', 'pengajuan')
+              AND status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')
             GROUP BY unit_pelaksana_periode_id
         ");
         $stmtUsed->execute($uppIds);

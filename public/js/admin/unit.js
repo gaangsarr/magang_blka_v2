@@ -14,9 +14,10 @@ let allPeminatanList = [];
 let currentPeriodData = null;
 let isPeriodeSelectPopulated = false;
 
-// State Pagination
+// State Pagination & Filter
 let kuotaCurrentPage = 1;
 let kuotaPerPage = 15;
+let onlyNeedsFix = false;
 let activePopoverEl = null;
 
 function escapeHtml(unsafe) {
@@ -72,7 +73,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (searchParam) {
             searchKuotaInput.value = searchParam;
         }
-        searchKuotaInput.addEventListener('input', applyKuotaFilter);
+        searchKuotaInput.addEventListener('input', () => applyKuotaFilter(true));
+    }
+
+    const btnNeedsFix = document.getElementById('btn-filter-needs-fix');
+    if (btnNeedsFix) {
+        btnNeedsFix.addEventListener('click', () => {
+            onlyNeedsFix = !onlyNeedsFix;
+            updateNeedsFixButton();
+            applyKuotaFilter(true);
+        });
     }
 
     // 3. Periode Select Dropdown
@@ -148,7 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
     document.getElementById('btn-clear-pem')?.addEventListener('click', () => {
-        document.querySelectorAll('.chk-modal-pem').forEach(cb => cb.checked = false);
+        document.querySelectorAll('.chk-modal-pem:not(:disabled)').forEach(cb => cb.checked = false);
     });
 
     // 6. Radio Mode Kuota change listener
@@ -234,6 +244,7 @@ async function loadUnit(targetPeriodeId = null, preservePage = false) {
                 }
             }
 
+            updateNeedsFixButton();
             applyKuotaFilter(!preservePage);
         } else {
             if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #ef4444; padding: 24px;">Gagal memuat data alokasi kuota.</td></tr>';
@@ -243,13 +254,36 @@ async function loadUnit(targetPeriodeId = null, preservePage = false) {
     }
 }
 
+function isUnitNeedsFix(u) {
+    return Boolean(u && (u.prodi_periode_kosong || u.peminatan_periode_kosong));
+}
+
+function updateNeedsFixButton() {
+    const btn = document.getElementById('btn-filter-needs-fix');
+    if (!btn) return;
+    const brokenCount = allUnitKuota.filter(isUnitNeedsFix).length;
+    if (brokenCount === 0) {
+        onlyNeedsFix = false;
+        btn.classList.add('hidden');
+        return;
+    }
+    btn.classList.remove('hidden');
+    btn.textContent = onlyNeedsFix
+        ? `Tampilkan Semua Unit (${brokenCount} Perlu Perbaikan)`
+        : `Perlu Perbaikan Prodi/Peminatan (${brokenCount})`;
+    btn.style.background = onlyNeedsFix ? '#991b1b' : '#fef2f2';
+    btn.style.color = onlyNeedsFix ? '#ffffff' : '#991b1b';
+    btn.style.borderColor = onlyNeedsFix ? '#991b1b' : '#fecaca';
+}
+
 function applyKuotaFilter(resetPage = true) {
     const searchInput = document.getElementById('search-kuota');
     const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    let baseList = onlyNeedsFix ? allUnitKuota.filter(isUnitNeedsFix) : [...allUnitKuota];
     if (!query) {
-        filteredUnitKuota = [...allUnitKuota];
+        filteredUnitKuota = baseList;
     } else {
-        filteredUnitKuota = allUnitKuota.filter(u => 
+        filteredUnitKuota = baseList.filter(u => 
             (u.nama || '').toLowerCase().includes(query) ||
             (u.singkatan || '').toLowerCase().includes(query) ||
             (u.nama_parent || '').toLowerCase().includes(query) ||
@@ -412,8 +446,13 @@ function renderKuotaTable(dataArray) {
         let prodiHtml = '';
         const totalJurusan = allJurusanList.length;
         const selectedJurCount = Array.isArray(u.prodi_details) ? u.prodi_details.length : 0;
+        const isActiveWithQuota = isAssigned && u.aktif == 1 && (parseInt(u.kuota_total, 10) || 0) > 0;
 
-        if (selectedJurCount === 0 || (totalJurusan > 0 && selectedJurCount >= totalJurusan && !isBreakdown)) {
+        if (isActiveWithQuota && selectedJurCount === 0) {
+            prodiHtml = '<span class="badge-status" style="background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; font-size: 0.72rem; font-weight: 700;" title="Unit aktif berkuota ini belum memiliki Program Studi pada periode ini sehingga tidak dapat dipilih oleh mahasiswa. Klik Atur Alokasi untuk melengkapi.">Belum Ada Prodi</span>';
+        } else if (selectedJurCount === 0) {
+            prodiHtml = '<span style="color: #94a3b8; font-size: 0.8rem;">-</span>';
+        } else if (totalJurusan > 0 && selectedJurCount >= totalJurusan && !isBreakdown) {
             prodiHtml = '<span class="badge-status" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; font-size: 0.72rem; font-weight: 600;">Semua Prodi (Umum)</span>';
         } else {
             const fullTooltip = u.prodi_details.map(p => {
@@ -447,6 +486,8 @@ function renderKuotaTable(dataArray) {
         if (Array.isArray(u.peminatan_details) && u.peminatan_details.length > 0) {
             const pemTooltip = u.peminatan_details.map(p => `• ${p.nama}`).join('\n');
             peminatanHtml = `<span class="badge-status" style="background: #fefce8; color: #a16207; border: 1px solid #fef08a; font-size: 0.725rem; font-weight: 700; cursor: default;" title="${escapeHtml(pemTooltip)}">${u.peminatan_details.length} Peminatan</span>`;
+        } else if (isActiveWithQuota) {
+            peminatanHtml = '<span class="badge-status" style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-size: 0.72rem; font-weight: 700;" title="Bidang peminatan periode ini belum diisi. Klik Atur Alokasi untuk melengkapi.">Belum Diisi</span>';
         } else {
             peminatanHtml = '<span style="color: #94a3b8; font-size: 0.8rem;">-</span>';
         }
@@ -619,10 +660,14 @@ function syncPeminatanFilter() {
             wrapper.style.display = 'flex';
             visibleCount++;
         } else {
-            wrapper.style.display = 'none';
-            // Uncheck hidden peminatan to avoid accidental submission
             const cb = wrapper.querySelector('.chk-modal-pem');
-            if (cb) cb.checked = false;
+            if (cb && cb.disabled && cb.checked) {
+                wrapper.style.display = 'flex';
+                visibleCount++;
+            } else {
+                wrapper.style.display = 'none';
+                if (cb) cb.checked = false;
+            }
         }
     });
 
@@ -711,7 +756,8 @@ function openKuotaModal(unit) {
             const jId = parseInt(j.id, 10);
             const isChecked = assignedProdiIds.includes(jId);
             const initialAlloc = existingAllocMap[jId] || (isChecked ? 1 : '');
-            const isAllocatedLocked = isDibuka && hasExistingKuota && isChecked && (existingAllocMap[jId] > 0);
+            const isAllocatedLocked = isDibuka && hasExistingKuota && isChecked;
+            const minProdiAlloc = (isAllocatedLocked && existingAllocMap[jId] > 0) ? existingAllocMap[jId] : 1;
 
             const row = document.createElement('div');
             row.className = 'prodi-row-item';
@@ -719,7 +765,7 @@ function openKuotaModal(unit) {
 
             row.innerHTML = `
                 <label style="display: flex; align-items: center; gap: 10px; font-size: 0.825rem; color: #1e293b; cursor: ${isAllocatedLocked ? 'default' : 'pointer'}; user-select: none; flex: 1; margin: 0;">
-                    <input type="checkbox" value="${jId}" class="chk-modal-prodi" ${isChecked ? 'checked' : ''} ${isAllocatedLocked ? 'disabled title="Prodi sudah dialokasikan kuota pada periode DIBUKA dan tidak dapat dinonaktifkan"' : ''} style="cursor: ${isAllocatedLocked ? 'not-allowed' : 'pointer'}; width: 16px; height: 16px;">
+                    <input type="checkbox" value="${jId}" class="chk-modal-prodi" ${isChecked ? 'checked' : ''} ${isAllocatedLocked ? 'disabled title="Prodi sudah dibuka pada periode DIBUKA dan tidak dapat dihapus"' : ''} style="cursor: ${isAllocatedLocked ? 'not-allowed' : 'pointer'}; width: 16px; height: 16px;">
                     <div>
                         <span style="font-weight: 600;">${escapeHtml(j.nama_jurusan)}</span>
                         <span style="font-size: 0.725rem; color: #64748b; margin-left: 4px;">(${escapeHtml(j.jenjang || 'S1')})</span>
@@ -727,7 +773,7 @@ function openKuotaModal(unit) {
                 </label>
                 <div class="prodi-alloc-box" style="display: ${(isBreakdown && isChecked) ? 'flex' : 'none'}; align-items: center; gap: 6px;">
                     <span style="font-size: 0.75rem; font-weight: 700; color: #4338ca;">Jatah:</span>
-                    <input type="number" class="input-modal-prodi-alloc" data-jid="${jId}" min="${isAllocatedLocked ? existingAllocMap[jId] : 1}" value="${initialAlloc}" placeholder="0" style="width: 70px; padding: 4px 8px; border: 1.5px solid #c7d2fe; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-align: center; color: #1e1b4b;" ${isAllocatedLocked ? `title="Minimal ${existingAllocMap[jId]} saat periode DIBUKA"` : ''}>
+                    <input type="number" class="input-modal-prodi-alloc" data-jid="${jId}" min="${minProdiAlloc}" value="${initialAlloc}" placeholder="0" style="width: 70px; padding: 4px 8px; border: 1.5px solid #c7d2fe; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-align: center; color: #1e1b4b;" ${isAllocatedLocked && existingAllocMap[jId] > 0 ? `title="Minimal ${existingAllocMap[jId]} saat periode DIBUKA"` : ''}>
                     <span style="font-size: 0.75rem; color: #64748b;">Mhs</span>
                 </div>
             `;
@@ -774,8 +820,9 @@ function openKuotaModal(unit) {
             wrapper.setAttribute('data-jurusan-ids', jIds.join(','));
             wrapper.style.cssText = 'display: flex; align-items: flex-start; gap: 8px; font-size: 0.825rem; color: #334155; padding: 6px 8px; border-radius: 6px; background: #ffffff; border: 1px solid #e2e8f0;';
 
+            const isPemLocked = isDibuka && hasExistingKuota && isChecked;
             wrapper.innerHTML = `
-                <input type="checkbox" value="${pId}" class="chk-modal-pem" ${isChecked ? 'checked' : ''} style="cursor: pointer; margin-top: 3px;">
+                <input type="checkbox" value="${pId}" class="chk-modal-pem" ${isChecked ? 'checked' : ''} ${isPemLocked ? 'disabled title="Peminatan sudah dibuka pada periode DIBUKA dan tidak dapat dihapus"' : ''} style="cursor: ${isPemLocked ? 'not-allowed' : 'pointer'}; margin-top: 3px;">
                 <div style="flex: 1;">
                     <div style="font-weight: 600; color: #1e293b; font-size: 0.825rem;">${escapeHtml(p.nama)}</div>
                     <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;">
@@ -817,8 +864,20 @@ async function handleFormKuotaSubmit(e) {
         return;
     }
 
-    // Kumpulkan prodi_ids terpilih
+    // Kumpulkan prodi_ids & peminatan_ids terpilih
     const prodiIds = Array.from(document.querySelectorAll('.chk-modal-prodi:checked')).map(cb => parseInt(cb.value, 10));
+    const peminatanIds = Array.from(document.querySelectorAll('.chk-modal-pem:checked')).map(cb => parseInt(cb.value, 10));
+
+    if (aktif === 1 && kuotaTotal > 0) {
+        if (prodiIds.length === 0) {
+            showAdminAlert('Unit aktif dengan kuota > 0 wajib memilih minimal 1 Program Studi agar dapat dipilih oleh mahasiswa.', 'error');
+            return;
+        }
+        if (peminatanIds.length === 0) {
+            showAdminAlert('Unit aktif dengan kuota > 0 wajib memilih minimal 1 Bidang Peminatan.', 'error');
+            return;
+        }
+    }
 
     // Kumpulkan alokasi breakdown jika mode breakdown
     const prodiAllocations = {};
@@ -846,9 +905,6 @@ async function handleFormKuotaSubmit(e) {
             return;
         }
     }
-
-    // Kumpulkan peminatan_ids terpilih
-    const peminatanIds = Array.from(document.querySelectorAll('.chk-modal-pem:checked')).map(cb => parseInt(cb.value, 10));
 
     const submitBtn = document.getElementById('btn-submit-kuota');
     if (submitBtn) {

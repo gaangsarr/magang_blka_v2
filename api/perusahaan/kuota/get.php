@@ -187,10 +187,10 @@ try {
         ];
     }
 
-    // 6. Hitung jumlah pendaftar
+    // 6. Hitung jumlah pendaftar aktif (kecualikan ditolak, pengajuan menunggu, dan dibatalkan)
     $totalPendaftar = 0;
     if ($uppId > 0) {
-        $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE unit_pelaksana_periode_id = ?");
+        $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE unit_pelaksana_periode_id = ? AND status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')");
         $stmtCount->execute([$uppId]);
         $totalPendaftar = (int)$stmtCount->fetchColumn();
     }

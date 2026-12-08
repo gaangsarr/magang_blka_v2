@@ -65,7 +65,7 @@ try {
         FROM peminatan p
         JOIN peminatan_jurusan pj ON p.id = pj.peminatan_id AND pj.jurusan_id = :jid
         LEFT JOIN pendaftaran_peminatan pp ON p.id = pp.peminatan_id
-        LEFT JOIN pendaftaran pd ON pp.pendaftaran_id = pd.id AND pd.periode_id = :pid
+        LEFT JOIN pendaftaran pd ON pp.pendaftaran_id = pd.id AND pd.periode_id = :pid AND pd.status != 'dibatalkan'
         LEFT JOIN mahasiswa m ON pd.mahasiswa_id = m.id AND m.jurusan_id = :jid2
         GROUP BY p.id, p.nama, p.deskripsi, p.aktif
         ORDER BY p.nama ASC
@@ -96,6 +96,7 @@ try {
         LEFT JOIN unit_periode_jurusan upj ON upp.id = upj.unit_pelaksana_periode_id AND upj.jurusan_id = :jid
         LEFT JOIN pendaftaran p ON upp.id = p.unit_pelaksana_periode_id 
                                 AND p.periode_id = :pid 
+                                AND p.status != 'dibatalkan'
                                 AND p.mahasiswa_id IN (SELECT id FROM mahasiswa WHERE jurusan_id = :jid2)
         WHERE upp.periode_id = :pid2
           AND (

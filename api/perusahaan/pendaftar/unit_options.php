@@ -48,7 +48,8 @@ try {
         LEFT JOIN entitas_perusahaan parent ON ep.parent_id = parent.id
         WHERE upp.periode_id = :pid
           AND upp.aktif = 1
-          AND ep.menerima_magang = 1
+          AND ep.aktif = 1
+          AND upp.kuota_total > 0
         ORDER BY ep.nama ASC
     ");
     $stmt->execute([':pid' => $periodeId]);

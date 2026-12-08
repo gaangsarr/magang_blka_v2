@@ -91,12 +91,12 @@ try {
     $stmtPendaftar->execute([$periodeId]);
     $totalPendaftar = (int)$stmtPendaftar->fetchColumn();
     
-    // 3. Total & Sisa Kuota (Hanya hitung entitas aktif yang menerima magang)
+    // 3. Total & Sisa Kuota (Selaraskan dengan unit yang dibuka ke mahasiswa: upp.aktif = 1, e.aktif = 1, kuota_total > 0)
     $stmtKuota = $pdo->prepare("
         SELECT SUM(upp.kuota_total) as total, SUM(upp.kuota_tersisa) as sisa 
         FROM unit_pelaksana_periode upp
         JOIN entitas_perusahaan e ON upp.entitas_id = e.id
-        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND e.menerima_magang = 1
+        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND upp.kuota_total > 0
     ");
     $stmtKuota->execute([$periodeId]);
     $kuota = $stmtKuota->fetch(PDO::FETCH_ASSOC);
@@ -141,7 +141,7 @@ try {
         SELECT e.nama, e.tipe, upp.kuota_total, upp.kuota_tersisa, (upp.kuota_total - upp.kuota_tersisa) as terisi
         FROM unit_pelaksana_periode upp
         JOIN entitas_perusahaan e ON upp.entitas_id = e.id
-        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND e.menerima_magang = 1 AND upp.kuota_tersisa = 0 AND upp.kuota_total > 0
+        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND upp.kuota_tersisa = 0 AND upp.kuota_total > 0
         ORDER BY upp.kuota_total DESC, e.nama ASC
         LIMIT 5
     ");
@@ -153,7 +153,7 @@ try {
         SELECT e.nama, e.tipe, upp.kuota_total, upp.kuota_tersisa, (upp.kuota_total - upp.kuota_tersisa) as terisi
         FROM unit_pelaksana_periode upp
         JOIN entitas_perusahaan e ON upp.entitas_id = e.id
-        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND e.menerima_magang = 1 AND upp.kuota_tersisa > 0
+        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND upp.kuota_total > 0 AND upp.kuota_tersisa > 0
         ORDER BY upp.kuota_tersisa DESC, terisi ASC, e.nama ASC
         LIMIT 5
     ");
@@ -165,7 +165,7 @@ try {
         SELECT e.tipe, COUNT(upp.id) as jumlah_unit, SUM(upp.kuota_total) as total_kuota, SUM(upp.kuota_total - upp.kuota_tersisa) as total_terisi
         FROM unit_pelaksana_periode upp
         JOIN entitas_perusahaan e ON upp.entitas_id = e.id
-        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND e.menerima_magang = 1
+        WHERE upp.periode_id = ? AND upp.aktif = 1 AND e.aktif = 1 AND upp.kuota_total > 0
         GROUP BY e.tipe
     ");
     $stmtHierarki->execute([$periodeId]);

@@ -1573,7 +1573,7 @@ function renderUnitsTable() {
             kuotaCellHtml = `
                 <div style="text-align: right;">
                     <span style="font-weight: 700; color: #64748b; font-family: monospace; font-size: 0.95rem; font-variant-numeric: tabular-nums;">
-                        00 / ${String(totalEfektif).padStart(2, '0')}
+                        - / ${String(totalEfektif).padStart(2, '0')}
                     </span>
                     <div style="font-size: 0.7rem; color: #64748b; font-weight: 500; margin-top: 1px;">Prodi Tidak Buka</div>
                 </div>

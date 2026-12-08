@@ -135,7 +135,7 @@ try {
 
         foreach ($activeUppIds as $auppId) {
             $auppId = (int)$auppId;
-            if ($hasProdiPayload) {
+            if ($hasProdiPayload && ($menerimaMagang === 0 || !empty($prodiIds))) {
                 $pdo->prepare("DELETE FROM unit_periode_jurusan WHERE unit_pelaksana_periode_id = ?")->execute([$auppId]);
                 if ($menerimaMagang === 1 && !empty($prodiIds)) {
                     $stmtInsUpj = $pdo->prepare("INSERT INTO unit_periode_jurusan (unit_pelaksana_periode_id, jurusan_id) VALUES (?, ?)");
@@ -144,7 +144,7 @@ try {
                     }
                 }
             }
-            if ($hasPeminatanPayload) {
+            if ($hasPeminatanPayload && ($menerimaMagang === 0 || !empty($peminatanIds))) {
                 $pdo->prepare("DELETE FROM unit_periode_peminatan WHERE unit_pelaksana_periode_id = ?")->execute([$auppId]);
                 if ($menerimaMagang === 1 && !empty($peminatanIds)) {
                     $stmtInsUppem = $pdo->prepare("INSERT INTO unit_periode_peminatan (unit_pelaksana_periode_id, peminatan_id) VALUES (?, ?)");

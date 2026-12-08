@@ -469,7 +469,8 @@ class KuotaExcelHelper
         $activeJurusans = array_values(array_filter($allJurusan, static fn(array $j): bool => (int)($j['aktif'] ?? 1) === 1));
         $allActiveIds = array_map(static fn(array $j): int => (int)$j['id'], $activeJurusans);
 
-        if ($trimmed === '' || in_array(self::normalizeText($trimmed), ['semua', 'semua prodi', 'all', 'umum'], true)) {
+        $normTrimmed = self::normalizeText($trimmed);
+        if ($trimmed === '' || $normTrimmed === '' || in_array($normTrimmed, ['semua', 'semua prodi', 'semua jurusan', 'all', 'umum', 'bebas', 'na', 'n a', 'tidak dibatasi'], true)) {
             return [
                 'tipe_kuota'        => 'keseluruhan',
                 'is_all_prodi'      => true,
@@ -577,6 +578,10 @@ class KuotaExcelHelper
             }
         }
 
+        if ($kuotaTotal > 0 && empty($prodiIds) && empty($errors)) {
+            $errors[] = 'Program studi tidak dikenali atau kosong. Kosongkan sel atau isi "Semua Prodi" untuk membuka bagi semua program studi.';
+        }
+
         return [
             'tipe_kuota'        => $tipeKuota,
             'is_all_prodi'      => false,
@@ -597,7 +602,8 @@ class KuotaExcelHelper
         $activePem = array_values(array_filter($allPeminatan, static fn(array $p): bool => (int)($p['aktif'] ?? 1) === 1));
         $allActivePemIds = array_map(static fn(array $p): int => (int)$p['id'], $activePem);
 
-        if ($trimmed === '' || in_array(self::normalizeText($trimmed), ['semua', 'semua peminatan', 'all'], true)) {
+        $normTrimmed = self::normalizeText($trimmed);
+        if ($trimmed === '' || $normTrimmed === '' || in_array($normTrimmed, ['semua', 'semua peminatan', 'all', 'umum', 'bebas', 'na', 'n a', 'tidak dibatasi'], true)) {
             if ($isAllProdi || empty($prodiIds)) {
                 return ['peminatan_ids' => $allActivePemIds, 'is_auto' => true, 'errors' => []];
             }
@@ -1063,6 +1069,22 @@ class KuotaExcelHelper
                 $jurusanNames[(int)$j['id']] = (string)$j['nama_jurusan'];
             }
 
+            $allActivePeminatan = [];
+            foreach ($pdo->query("
+                SELECT p.id, p.nama, p.aktif, GROUP_CONCAT(pj.jurusan_id) AS jids
+                FROM peminatan p
+                LEFT JOIN peminatan_jurusan pj ON p.id = pj.peminatan_id
+                WHERE p.aktif = 1
+                GROUP BY p.id, p.nama, p.aktif
+            ")->fetchAll(PDO::FETCH_ASSOC) as $pmRow) {
+                $allActivePeminatan[] = [
+                    'id'          => (int)$pmRow['id'],
+                    'nama'        => (string)$pmRow['nama'],
+                    'aktif'       => (int)$pmRow['aktif'],
+                    'jurusan_ids' => !empty($pmRow['jids']) ? array_map('intval', explode(',', $pmRow['jids'])) : [],
+                ];
+            }
+
             // Urutkan agar new_entity berhierarki lebih tinggi (mis. Unit Induk -> UP3 -> ULP) dibuat lebih dulu
             $tipeRank = array_flip(self::VALID_TIPES);
             $orderedItems = array_values($items);
@@ -1102,6 +1124,12 @@ class KuotaExcelHelper
 
                 if ($kuotaBaru > 0 && empty($prodiIds)) {
                     throw new UserException("{$rowLabel}: Minimal 1 program studi wajib terpilih.");
+                }
+
+                // Fallback aman: bila kuota > 0 tetapi peminatan_ids kosong, auto-isi dari peminatan yang cocok dengan prodi terpilih
+                if ($kuotaBaru > 0 && empty($peminatanIds) && !empty($allActivePeminatan)) {
+                    $autoPem = self::parsePeminatanCell('', $prodiIds, false, $allActivePeminatan);
+                    $peminatanIds = $autoPem['peminatan_ids'] ?? [];
                 }
 
                 if ($kuotaBaru > 0 && $tipeKuota === 'breakdown') {

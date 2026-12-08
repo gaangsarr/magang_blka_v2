@@ -181,17 +181,23 @@ try {
     foreach ($units as &$u) {
         $eid = (int)$u['entitas_id'];
         $uppId = !empty($u['upp_id']) ? (int)$u['upp_id'] : null;
+        $kuotaTotalInt = $u['kuota_total'] !== null ? (int)$u['kuota_total'] : 0;
+        $isUnitAktifBerkuota = ($uppId !== null && (int)($u['aktif'] ?? 0) === 1 && $kuotaTotalInt > 0);
 
         // Default tipe kuota
         $u['tipe_kuota'] = $u['tipe_kuota'] ?? 'keseluruhan';
 
-        // Tentukan prodi_ids: jika ada di periode snapshot gunakan itu; jika tidak ada upp_id atau snapshot belum ada, gunakan default master
-        $hasCustomProdi = ($uppId !== null && array_key_exists($uppId, $periodeJurusanByUpp));
-        $prodiIds = $hasCustomProdi ? ($periodeJurusanByUpp[$uppId] ?? []) : ($masterJurusanByEntitas[$eid] ?? []);
+        // Untuk unit yang sudah aktif memiliki kuota pada periode ini, tampilkan snapshot periode apa adanya
+        // agar unit yang unit_periode_jurusan / unit_periode_peminatan-nya kosong langsung terlihat oleh Admin.
+        // Fallback ke master template hanya dipakai untuk unit yang belum diset kuotanya di periode ini.
+        $periodeProdiIds = ($uppId !== null && isset($periodeJurusanByUpp[$uppId])) ? $periodeJurusanByUpp[$uppId] : [];
+        $periodePemIds = ($uppId !== null && isset($periodePeminatanByUpp[$uppId])) ? $periodePeminatanByUpp[$uppId] : [];
 
-        // Tentukan peminatan_ids: jika ada di periode snapshot gunakan itu; jika tidak ada, gunakan master
-        $hasCustomPeminatan = ($uppId !== null && array_key_exists($uppId, $periodePeminatanByUpp));
-        $peminatanIds = $hasCustomPeminatan ? ($periodePeminatanByUpp[$uppId] ?? []) : ($masterPeminatanByEntitas[$eid] ?? []);
+        $prodiIds = $isUnitAktifBerkuota ? $periodeProdiIds : (!empty($periodeProdiIds) ? $periodeProdiIds : ($masterJurusanByEntitas[$eid] ?? []));
+        $peminatanIds = $isUnitAktifBerkuota ? $periodePemIds : (!empty($periodePemIds) ? $periodePemIds : ($masterPeminatanByEntitas[$eid] ?? []));
+
+        $u['prodi_periode_kosong'] = ($isUnitAktifBerkuota && empty($periodeProdiIds));
+        $u['peminatan_periode_kosong'] = ($isUnitAktifBerkuota && empty($periodePemIds));
 
         $prodiDetails = [];
         foreach ($prodiIds as $jid) {
@@ -224,7 +230,6 @@ try {
         $u['peminatan_details'] = $peminatanDetails;
 
         $terisiAktual = $uppId !== null ? ($terisiAktualByUpp[$uppId] ?? 0) : 0;
-        $kuotaTotalInt = $u['kuota_total'] !== null ? (int)$u['kuota_total'] : 0;
         $u['terisi_aktual'] = $terisiAktual;
         $u['over_kuota'] = ($uppId !== null && $kuotaTotalInt > 0 && $terisiAktual > $kuotaTotalInt)
             ? ($terisiAktual - $kuotaTotalInt)

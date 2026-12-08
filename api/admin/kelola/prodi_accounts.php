@@ -44,7 +44,7 @@ try {
                     SELECT COUNT(p.id) 
                     FROM pendaftaran p
                     JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                    WHERE m.jurusan_id = j.id
+                    WHERE m.jurusan_id = j.id AND p.status != 'dibatalkan'
                 ) AS total_pendaftar,
                 (
                     SELECT COUNT(p.id) 

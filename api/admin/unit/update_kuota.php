@@ -53,6 +53,26 @@ $peminatanIds = $hasPeminatanPayload
     ? array_values(array_unique(array_filter(array_map('intval', $body['peminatan_ids']))))
     : [];
 
+if ($kuotaBaru < 0) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Kuota total tidak boleh bernilai negatif.']);
+    exit;
+}
+
+if ($aktif === 1 && $kuotaBaru > 0) {
+    if ($hasProdiPayload && empty($prodiIds)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Unit aktif dengan kuota > 0 wajib memilih minimal 1 Program Studi agar dapat dipilih oleh mahasiswa.']);
+        exit;
+    }
+
+    if ($hasPeminatanPayload && empty($peminatanIds)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Unit aktif dengan kuota > 0 wajib memilih minimal 1 Bidang Peminatan.']);
+        exit;
+    }
+}
+
 if ($aktif === 1 && $tipeKuota === 'breakdown') {
     if (empty($prodiIds)) {
         http_response_code(400);
@@ -150,24 +170,43 @@ try {
                     throw new UserException("Unit yang telah memiliki alokasi kuota aktif tidak dapat dinonaktifkan saat periode sedang dibuka.");
                 }
 
-                // 4. Jika mode breakdown, kuota tiap prodi tidak boleh dikurangi dari alokasi sebelumnya
-                if ($tipeKuota === 'breakdown') {
-                    $stmtOldUpj = $pdo->prepare("SELECT jurusan_id, kuota_total FROM unit_periode_jurusan WHERE unit_pelaksana_periode_id = ?");
-                    $stmtOldUpj->execute([$uppId]);
-                    $oldUpjMap = [];
-                    foreach ($stmtOldUpj->fetchAll(PDO::FETCH_ASSOC) as $ou) {
-                        $oldUpjMap[(int)$ou['jurusan_id']] = (int)($ou['kuota_total'] ?? 0);
-                    }
+                // 4. Prodi & peminatan eksisting tidak boleh dihapus saat periode dibuka; pada breakdown kuota tiap prodi tidak boleh dikurangi
+                $stmtOldUpj = $pdo->prepare("
+                    SELECT upj.jurusan_id, upj.kuota_total, j.nama_jurusan
+                    FROM unit_periode_jurusan upj
+                    LEFT JOIN jurusan j ON upj.jurusan_id = j.id
+                    WHERE upj.unit_pelaksana_periode_id = ?
+                ");
+                $stmtOldUpj->execute([$uppId]);
+                $oldUpjRows = $stmtOldUpj->fetchAll(PDO::FETCH_ASSOC);
 
-                    foreach ($oldUpjMap as $oldJid => $oldJQuota) {
-                        if ($oldJQuota > 0) {
-                            $newJQuota = $allocMap[$oldJid] ?? 0;
-                            if (!in_array($oldJid, $prodiIds, true) || $newJQuota < $oldJQuota) {
-                                $stmtJn = $pdo->prepare("SELECT nama_jurusan FROM jurusan WHERE id = ?");
-                                $stmtJn->execute([$oldJid]);
-                                $jName = $stmtJn->fetchColumn() ?: "ID $oldJid";
-                                throw new UserException("Alokasi kuota untuk program studi $jName tidak boleh dikurangi saat periode sedang dibuka (sebelumnya $oldJQuota slot).");
-                            }
+                if ($aktif === 1 && $hasProdiPayload && !empty($oldUpjRows)) {
+                    foreach ($oldUpjRows as $ou) {
+                        $oldJid = (int)$ou['jurusan_id'];
+                        $oldJQuota = (int)($ou['kuota_total'] ?? 0);
+                        $jName = $ou['nama_jurusan'] ?: "ID $oldJid";
+                        if (!in_array($oldJid, $prodiIds, true)) {
+                            throw new UserException("Program studi $jName yang sudah dibuka tidak dapat dihapus saat periode pendaftaran sedang dibuka.");
+                        }
+                        if ($tipeKuota === 'breakdown' && $oldJQuota > 0 && ($allocMap[$oldJid] ?? 0) < $oldJQuota) {
+                            throw new UserException("Alokasi kuota untuk program studi $jName tidak boleh dikurangi saat periode sedang dibuka (sebelumnya $oldJQuota slot).");
+                        }
+                    }
+                }
+
+                if ($aktif === 1 && $hasPeminatanPayload) {
+                    $stmtOldPem = $pdo->prepare("
+                        SELECT uppem.peminatan_id, pm.nama
+                        FROM unit_periode_peminatan uppem
+                        LEFT JOIN peminatan pm ON uppem.peminatan_id = pm.id
+                        WHERE uppem.unit_pelaksana_periode_id = ?
+                    ");
+                    $stmtOldPem->execute([$uppId]);
+                    foreach ($stmtOldPem->fetchAll(PDO::FETCH_ASSOC) as $opm) {
+                        $oldPid = (int)$opm['peminatan_id'];
+                        if (!in_array($oldPid, $peminatanIds, true)) {
+                            $pName = $opm['nama'] ?: "ID $oldPid";
+                            throw new UserException("Bidang peminatan $pName yang sudah dibuka tidak dapat dihapus saat periode pendaftaran sedang dibuka.");
                         }
                     }
                 }
@@ -237,6 +276,11 @@ try {
             $stmtInsert->execute([$entitasId, $periodeId, $tipeKuota, $kuotaBaru, $kuotaBaru, $aktif]);
             $uppId = (int)$pdo->lastInsertId();
             $isNew = true;
+        }
+
+        // Sinkronkan flag menerima_magang di master entitas saat unit dibuka aktif dengan kuota > 0
+        if ($aktif === 1 && $kuotaBaru > 0) {
+            $pdo->prepare("UPDATE entitas_perusahaan SET menerima_magang = 1, updated_at = NOW() WHERE id = ?")->execute([$entitasId]);
         }
 
         // 1. Sync Prodi (unit_periode_jurusan & master unit_jurusan)

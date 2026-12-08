@@ -61,8 +61,11 @@
                                     <option value="">Memuat periode...</option>
                                 </select>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 10px; width: 100%; max-width: 320px;">
-                                <input type="text" id="search-kuota" class="admin-input-field" placeholder="Cari nama kantor / unit..." style="width: 100%; font-size: 0.85rem; padding: 8px 12px; background: #ffffff; margin-bottom: 0;">
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" id="btn-filter-needs-fix" class="hidden" style="padding: 8px 12px; font-size: 0.8rem; font-weight: 700; border-radius: 8px; border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; cursor: pointer; white-space: nowrap;">
+                                    Perlu Perbaikan Prodi/Peminatan
+                                </button>
+                                <input type="text" id="search-kuota" class="admin-input-field" placeholder="Cari nama kantor / unit..." style="width: 260px; max-width: 100%; font-size: 0.85rem; padding: 8px 12px; background: #ffffff; margin-bottom: 0;">
                             </div>
                         </div>
                     </div>
@@ -444,7 +447,7 @@
     <!-- Scripts -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script type="module" src="/js/admin/common.js"></script>
-    <script type="module" src="/js/admin/unit.js?v=20261207_mandiri"></script>
+    <script type="module" src="/js/admin/unit.js?v=20261208_sync"></script>
 </body>
 </html>
 
