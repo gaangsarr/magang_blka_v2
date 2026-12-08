@@ -982,6 +982,13 @@
                                         <div class="pg-field">
                                             <label for="pg-kelurahan">Kelurahan / Desa <span class="pg-req">*</span></label>
                                             <select id="pg-kelurahan" class="form-select" disabled><option value="">Pilih Kelurahan...</option></select>
+                                            <div id="pg-kelurahan-manual-wrap" class="hidden">
+                                                <input type="text" id="pg-kelurahan-manual" class="form-input" maxlength="100" placeholder="Ketik nama kelurahan / desa..." aria-label="Nama Kelurahan Manual">
+                                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; flex-wrap: wrap;">
+                                                    <small id="pg-kelurahan-manual-hint" style="font-size: 0.78rem; color: #64748b;">Ketik nama kelurahan/desa sesuai domisili Anda.</small>
+                                                    <button type="button" id="btn-pg-kelurahan-back" class="hidden" style="background: none; border: none; padding: 0; font-size: 0.78rem; font-weight: 700; color: #0b3d6b; cursor: pointer; text-decoration: underline; font-family: inherit;">Pilih dari daftar</button>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </section>
@@ -1106,6 +1113,6 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="/js/student-shell.js?v=20261208_cancel"></script>
-    <script type="module" src="/js/pengajuan.js?v=20261208_cancel"></script>
+    <script type="module" src="/js/pengajuan.js?v=20261208_wilayah2"></script>
 </body>
 </html>

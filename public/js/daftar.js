@@ -1292,8 +1292,7 @@ function validateStep(step) {
         const wilayahFields = [
             { id: 'provinsi', label: 'Provinsi' },
             { id: 'kota_kabupaten', label: 'Kota/Kabupaten' },
-            { id: 'kecamatan', label: 'Kecamatan' },
-            { id: 'kelurahan', label: 'Kelurahan' }
+            { id: 'kecamatan', label: 'Kecamatan' }
         ];
 
         for (let w of wilayahFields) {
@@ -1302,6 +1301,14 @@ function validateStep(step) {
                 showError(`Mohon pilih ${w.label} domisili Anda.`, w.id, `${w.label} Belum Dipilih`);
                 return false;
             }
+        }
+
+        const kelVal = getDaftarKelurahanValue();
+        if (!kelVal) {
+            const kelSel = document.getElementById('kelurahan');
+            const focusId = (kelSel && kelSel.value === '__MANUAL__') ? 'kelurahan-manual' : 'kelurahan';
+            showError('Mohon pilih atau ketik Kelurahan domisili Anda.', focusId, 'Kelurahan Belum Diisi');
+            return false;
         }
     }
     return true;
@@ -1325,7 +1332,7 @@ function saveFormData(immediateSync = false) {
     if (document.getElementById('lng')) formData.lng = document.getElementById('lng').value;
     if (document.getElementById('rt')) formData.rt = document.getElementById('rt').value;
     if (document.getElementById('rw')) formData.rw = document.getElementById('rw').value;
-    if (document.getElementById('kelurahan')) formData.kelurahan = document.getElementById('kelurahan').value;
+    if (document.getElementById('kelurahan')) formData.kelurahan = getDaftarKelurahanValue();
     if (document.getElementById('kecamatan')) formData.kecamatan = document.getElementById('kecamatan').value;
     if (document.getElementById('kota_kabupaten')) formData.kota_kabupaten = document.getElementById('kota_kabupaten').value;
     if (document.getElementById('provinsi')) formData.provinsi = document.getElementById('provinsi').value;
@@ -2107,6 +2114,53 @@ window.logout = async function() {
 };
 
 // --- API Wilayah Indonesia 2025 (Kepmendagri) Dropdowns ---
+function getDaftarKelurahanValue() {
+    const sel = document.getElementById('kelurahan');
+    const wrap = document.getElementById('kelurahan-manual-wrap');
+    const man = document.getElementById('kelurahan-manual');
+    if ((sel && sel.value === '__MANUAL__') || (wrap && !wrap.classList.contains('hidden'))) {
+        return (man?.value || '').trim();
+    }
+    return (sel?.value || '').trim();
+}
+
+function selectDaftarOptionInsensitive(selectEl, targetValue) {
+    if (!selectEl || !targetValue) return false;
+    const raw = String(targetValue).trim();
+    selectEl.value = raw;
+    if (selectEl.value === raw) return true;
+    const lower = raw.toLowerCase();
+    for (const opt of selectEl.options) {
+        if (opt.value && opt.value !== '__MANUAL__' && opt.value.trim().toLowerCase() === lower) {
+            selectEl.value = opt.value;
+            return true;
+        }
+    }
+    return false;
+}
+
+function toggleDaftarKelurahanManual(show, hintText = '', prefillVal = null, canSwitchBack = true) {
+    const sel = document.getElementById('kelurahan');
+    const wrap = document.getElementById('kelurahan-manual-wrap');
+    const man = document.getElementById('kelurahan-manual');
+    const hint = document.getElementById('kelurahan-manual-hint');
+    const backBtn = document.getElementById('btn-kelurahan-back');
+    if (!wrap || !man) return;
+    wrap.classList.toggle('hidden', !show);
+    if (sel) {
+        sel.classList.toggle('hidden', show);
+        sel.required = !show;
+    }
+    man.required = show;
+    if (hint && hintText) hint.textContent = hintText;
+    if (backBtn) backBtn.classList.toggle('hidden', !(show && canSwitchBack));
+    if (show) {
+        if (prefillVal !== null) man.value = prefillVal;
+    } else {
+        man.value = '';
+    }
+}
+
 async function initWilayahDropdowns(prefillData = null) {
     const provSelect = document.getElementById('provinsi');
     const kotaSelect = document.getElementById('kota_kabupaten');
@@ -2131,7 +2185,7 @@ async function initWilayahDropdowns(prefillData = null) {
 
             // If we have prefill data, select and trigger change cascade
             if (prefillData && prefillData.provinsi) {
-                provSelect.value = prefillData.provinsi;
+                selectDaftarOptionInsensitive(provSelect, prefillData.provinsi);
                 await triggerProvinceChange(prefillData);
             }
         }
@@ -2149,6 +2203,7 @@ async function initWilayahDropdowns(prefillData = null) {
         kecSelect.disabled = true;
         kelSelect.innerHTML = '<option value="">Pilih Kelurahan...</option>';
         kelSelect.disabled = true;
+        toggleDaftarKelurahanManual(false);
 
         if (!code) return;
 
@@ -2166,7 +2221,7 @@ async function initWilayahDropdowns(prefillData = null) {
                 });
 
                 if (prefill && prefill.kota_kabupaten) {
-                    kotaSelect.value = prefill.kota_kabupaten;
+                    selectDaftarOptionInsensitive(kotaSelect, prefill.kota_kabupaten);
                     await triggerKotaChange(prefill);
                 }
             }
@@ -2183,6 +2238,7 @@ async function initWilayahDropdowns(prefillData = null) {
         kecSelect.disabled = true;
         kelSelect.innerHTML = '<option value="">Pilih Kelurahan...</option>';
         kelSelect.disabled = true;
+        toggleDaftarKelurahanManual(false);
 
         if (!code) return;
 
@@ -2200,7 +2256,7 @@ async function initWilayahDropdowns(prefillData = null) {
                 });
 
                 if (prefill && prefill.kecamatan) {
-                    kecSelect.value = prefill.kecamatan;
+                    selectDaftarOptionInsensitive(kecSelect, prefill.kecamatan);
                     await triggerKecamatanChange(prefill);
                 }
             }
@@ -2215,13 +2271,21 @@ async function initWilayahDropdowns(prefillData = null) {
 
         kelSelect.innerHTML = '<option value="">Pilih Kelurahan...</option>';
         kelSelect.disabled = true;
+        toggleDaftarKelurahanManual(false);
 
         if (!code) return;
+
+        const appendManualOpt = () => {
+            const mOpt = document.createElement('option');
+            mOpt.value = '__MANUAL__';
+            mOpt.innerText = 'Kelurahan tidak ada di daftar (ketik manual)';
+            kelSelect.appendChild(mOpt);
+        };
 
         try {
             const res = await fetch(`/api/wilayah.php?endpoint=villages&param=${code}&limit=300`);
             const json = await res.json();
-            if (json.status === 'success' && json.data) {
+            if (res.ok && json.status === 'success' && Array.isArray(json.data) && json.data.length > 0) {
                 kelSelect.disabled = false;
                 json.data.sort((a, b) => a.name.localeCompare(b.name)).forEach(v => {
                     const opt = document.createElement('option');
@@ -2229,17 +2293,46 @@ async function initWilayahDropdowns(prefillData = null) {
                     opt.innerText = v.name;
                     kelSelect.appendChild(opt);
                 });
+                appendManualOpt();
 
                 if (prefill && prefill.kelurahan) {
-                    kelSelect.value = prefill.kelurahan;
+                    if (!selectDaftarOptionInsensitive(kelSelect, prefill.kelurahan)) {
+                        kelSelect.value = '__MANUAL__';
+                        toggleDaftarKelurahanManual(true, 'Kelurahan tersimpan menggunakan input manual.', prefill.kelurahan);
+                    }
                 }
+            } else {
+                kelSelect.disabled = false;
+                appendManualOpt();
+                kelSelect.value = '__MANUAL__';
+                toggleDaftarKelurahanManual(true, 'Daftar kelurahan sedang tidak tersedia. Ketik nama kelurahan Anda secara manual.', prefill?.kelurahan || '', false);
             }
         } catch (e) {
             console.error('Gagal memuat data kelurahan:', e);
+            kelSelect.disabled = false;
+            appendManualOpt();
+            kelSelect.value = '__MANUAL__';
+            toggleDaftarKelurahanManual(true, 'Daftar kelurahan sedang tidak tersedia. Ketik nama kelurahan Anda secara manual.', prefill?.kelurahan || '', false);
         }
     }
 
     provSelect.addEventListener('change', () => triggerProvinceChange());
     kotaSelect.addEventListener('change', () => triggerKotaChange());
     kecSelect.addEventListener('change', () => triggerKecamatanChange());
+    kelSelect.addEventListener('change', () => {
+        if (kelSelect.value === '__MANUAL__') {
+            toggleDaftarKelurahanManual(true, 'Ketik nama kelurahan/desa sesuai domisili Anda.', null, true);
+            document.getElementById('kelurahan-manual')?.focus();
+        } else {
+            toggleDaftarKelurahanManual(false);
+        }
+        saveFormData();
+    });
+    document.getElementById('btn-kelurahan-back')?.addEventListener('click', () => {
+        kelSelect.value = '';
+        toggleDaftarKelurahanManual(false);
+        kelSelect.focus();
+        saveFormData();
+    });
+    document.getElementById('kelurahan-manual')?.addEventListener('input', () => saveFormData());
 }
