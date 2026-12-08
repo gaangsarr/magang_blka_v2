@@ -18,8 +18,12 @@ try {
     $pdo = Database::getInstance();
     
     // 1. Cek apakah ada periode yang sedang DIBUKA saat ini
-    $stmtActive = $pdo->query("SELECT id, nama, status, pengumuman_dibuka, angkatan_eligible FROM periode WHERE status = 'dibuka' LIMIT 1");
+    $stmtActive = $pdo->query("SELECT id, nama, status, pengumuman_dibuka, angkatan_eligible, tanggal_selesai, jam_selesai FROM periode WHERE status = 'dibuka' LIMIT 1");
     $activePeriode = $stmtActive->fetch(PDO::FETCH_ASSOC) ?: null;
+    $isActivePeriodeOpen = $activePeriode && !\App\PeriodeHelper::isPeriodeExpired([
+        'tanggal_selesai' => $activePeriode['tanggal_selesai'] ?? null,
+        'jam_selesai'     => $activePeriode['jam_selesai'] ?? null,
+    ]);
 
     // 2. Ambil seluruh riwayat pendaftaran mahasiswa
     $stmtAllReg = $pdo->prepare("
@@ -76,6 +80,7 @@ try {
 
     $isRegisteredInActive = false;
     $isDitolakInActive = false;
+    $isDibatalkanInActive = false;
     $bisaDaftarUlangActive = false;
     $processedList = [];
 
@@ -83,21 +88,27 @@ try {
         $isPengumumanBuka = (bool)($row['pengumuman_dibuka'] ?? false);
         $isThisPeriodActive = ($activePeriode && (int)$row['periode_id'] === (int)$activePeriode['id']);
         $isDitolak = ($row['status'] === 'ditolak');
+        $isDibatalkan = ($row['status'] === 'dibatalkan');
         $isPengajuanMenunggu = ($row['status'] === 'pengajuan');
+        $bisaDibatalkan = ($isThisPeriodActive && $isActivePeriodeOpen && in_array($row['status'], ['diajukan', 'pengajuan'], true));
 
         if ($isThisPeriodActive) {
             if ($isDitolak) {
                 $isDitolakInActive = true;
-                $bisaDaftarUlangActive = ($activePeriode['status'] === 'dibuka');
+                $bisaDaftarUlangActive = $isActivePeriodeOpen;
                 $isRegisteredInActive = false; // Mahasiswa ditolak bisa mendaftar ulang
+            } elseif ($isDibatalkan) {
+                $isDibatalkanInActive = true;
+                $bisaDaftarUlangActive = $isActivePeriodeOpen;
+                $isRegisteredInActive = false; // Mahasiswa yang membatalkan bisa mendaftar ulang
             } else {
                 $isRegisteredInActive = true;
             }
         }
 
         $displayStatus = $row['status'];
-        // Jika ditolak atau masih menunggu verifikasi pengajuan, langsung tampilkan statusnya
-        if (!$isPengumumanBuka && !$isDitolak && !$isPengajuanMenunggu) {
+        // Jika ditolak, dibatalkan, atau masih menunggu verifikasi pengajuan, langsung tampilkan statusnya
+        if (!$isPengumumanBuka && !$isDitolak && !$isDibatalkan && !$isPengajuanMenunggu) {
             $displayStatus = 'menunggu_pengumuman';
         }
 
@@ -126,13 +137,14 @@ try {
             'pengumuman_dibuka' => $isPengumumanBuka,
             'status'            => $displayStatus,
             'raw_status'        => $displayStatus,
-            'bisa_daftar_ulang' => ($isThisPeriodActive && $isDitolak && (bool)$activePeriode && $activePeriode['status'] === 'dibuka'),
+            'bisa_daftar_ulang' => ($isThisPeriodActive && ($isDitolak || $isDibatalkan) && $isActivePeriodeOpen),
+            'bisa_dibatalkan'   => $bisaDibatalkan,
             'program'           => $row['program'],
             'nama'              => $row['nama'],
             'nim'               => $row['nim'],
             'jurusan'           => $row['jurusan_nama'] ?? '-',
-            'nama_unit'         => ($isPengumumanBuka || $isDitolak) ? $row['nama_unit'] : ($row['nama_unit_asal'] ?: $row['nama_unit']),
-            'alamat_unit'       => ($isPengumumanBuka || $isDitolak) ? ($row['alamat_unit'] ?? null) : (($row['alamat_unit_asal'] ?? null) ?: ($row['alamat_unit'] ?? null)),
+            'nama_unit'         => ($isPengumumanBuka || $isDitolak || $isDibatalkan) ? $row['nama_unit'] : ($row['nama_unit_asal'] ?: $row['nama_unit']),
+            'alamat_unit'       => ($isPengumumanBuka || $isDitolak || $isDibatalkan) ? ($row['alamat_unit'] ?? null) : (($row['alamat_unit_asal'] ?? null) ?: ($row['alamat_unit'] ?? null)),
             'nama_unit_asal'    => ($isPengumumanBuka || $isDitolak) ? $row['nama_unit_asal'] : null,
             'alamat_unit_asal'  => ($isPengumumanBuka || $isDitolak) ? ($row['alamat_unit_asal'] ?? null) : null,
             'is_dipindahkan'    => $isPengumumanBuka ? (bool)$row['is_dipindahkan'] : false,
@@ -145,7 +157,7 @@ try {
                 'catatan'      => $row['pengajuan_catatan'] ?? null,
                 'is_unit_baru' => !empty($row['pengajuan_unit_baru_nama']) && empty($row['entitas_id']),
             ] : null,
-            'catatan_admin'     => ($isDitolak || $isPengumumanBuka) ? $row['catatan_admin'] : null,
+            'catatan_admin'     => ($isDitolak || $isDibatalkan || $isPengumumanBuka) ? $row['catatan_admin'] : null,
             'pic_narahubung'    => $picNarahubung,
             'submitted_at'      => $row['submitted_at'],
             'id'                => (int)$row['pendaftaran_id'],
@@ -170,7 +182,9 @@ try {
         'ada_periode_dibuka'           => (bool)$activePeriode,
         'sudah_mendaftar_periode_aktif'=> $isRegisteredInActive,
         'is_ditolak_periode_aktif'     => $isDitolakInActive,
+        'is_dibatalkan_periode_aktif'  => $isDibatalkanInActive,
         'bisa_daftar_ulang'            => $bisaDaftarUlangActive,
+        'pengajuan_aktif'              => \App\PengajuanHelper::getSettings($pdo)['aktif'],
         'periode_aktif_saat_ini'       => $activePeriode ? [
             'id'   => (int)$activePeriode['id'],
             'nama' => $activePeriode['nama'],

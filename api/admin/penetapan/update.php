@@ -35,7 +35,7 @@ if ($pendaftaranId <= 0 || $statusTarget === '') {
     exit;
 }
 
-$validStatuses = ['diajukan', 'diverifikasi', 'diterima', 'dipindahkan', 'ditolak'];
+$validStatuses = ['diajukan', 'diverifikasi', 'diterima', 'dipindahkan', 'ditolak', 'dibatalkan'];
 if (!in_array($statusTarget, $validStatuses, true)) {
     http_response_code(400);
     echo json_encode(['error' => 'Status tidak valid.']);
@@ -45,8 +45,9 @@ if (!in_array($statusTarget, $validStatuses, true)) {
 try {
     $admin = Auth::getAdmin();
     $adminId = (int)($admin['id'] ?? 0);
+    $actionResult = null;
 
-    Database::transaction(function (PDO $pdo) use ($pendaftaranId, $statusTarget, $newUppId, $catatanAdmin, $adminId) {
+    Database::transaction(function (PDO $pdo) use ($pendaftaranId, $statusTarget, $newUppId, $catatanAdmin, $adminId, &$actionResult) {
         if ($statusTarget === 'diterima') {
             PenetapanHelper::terimaPeserta($pdo, $pendaftaranId, $catatanAdmin, $adminId, 'admin_blka');
         } elseif ($statusTarget === 'ditolak') {
@@ -56,8 +57,12 @@ try {
                 throw new UserException("Unit pelaksana tujuan wajib dipilih untuk pemindahan paksa.");
             }
             PenetapanHelper::ajukanPemindahan($pdo, $pendaftaranId, $newUppId, $catatanAdmin, $adminId, 'admin_blka');
+        } elseif ($statusTarget === 'dibatalkan') {
+            $actionResult = PenetapanHelper::batalkanPendaftaran($pdo, $pendaftaranId, $adminId, 'admin_blka', $catatanAdmin);
+        } elseif ($statusTarget === 'diajukan') {
+            $actionResult = PenetapanHelper::resetStatusKeMenunggu($pdo, $pendaftaranId, $adminId, $catatanAdmin);
         } else {
-            // Status biasa (diajukan / diverifikasi)
+            // Status biasa (diverifikasi)
             $stmtUpd = $pdo->prepare("
                 UPDATE pendaftaran 
                 SET status = :status,
@@ -73,9 +78,19 @@ try {
         }
     });
 
+    $msg = 'Status penetapan berhasil diperbarui.';
+    if ($statusTarget === 'dibatalkan') {
+        $msg = 'Pendaftaran berhasil dibatalkan dan kuota unit telah disinkronkan.';
+    } elseif ($statusTarget === 'diajukan') {
+        $msg = !empty($actionResult['over_kuota'])
+            ? 'Aksi berhasil di-reset ke antrean menunggu. Perhatian: unit terkait saat ini dalam kondisi Over Kuota.'
+            : 'Aksi penetapan berhasil di-reset ke antrean menunggu.';
+    }
+
     echo json_encode([
-        'ok' => true,
-        'message' => 'Status penetapan berhasil diperbarui.'
+        'ok'      => true,
+        'message' => $msg,
+        'data'    => $actionResult,
     ]);
 } catch (UserException $e) {
     http_response_code(400);

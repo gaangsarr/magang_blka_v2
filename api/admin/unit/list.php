@@ -153,7 +153,7 @@ try {
             SELECT unit_pelaksana_periode_id, COUNT(*) AS terisi_aktual
             FROM pendaftaran
             WHERE unit_pelaksana_periode_id IN ($inUpp)
-              AND status NOT IN ('ditolak', 'pengajuan')
+              AND status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')
             GROUP BY unit_pelaksana_periode_id
         ");
         while ($row = $stmtUsed->fetch(PDO::FETCH_ASSOC)) {

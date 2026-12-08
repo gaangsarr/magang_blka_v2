@@ -37,7 +37,11 @@ class PenetapanHelper
         }
 
         if ($pdft['status'] === 'pengajuan') {
-            throw new RuntimeException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
+            throw new UserException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
+        }
+
+        if ($pdft['status'] === 'dibatalkan') {
+            throw new UserException('Pendaftaran ini berstatus dibatalkan dan tidak dapat diterima langsung. Gunakan Reset Aksi terlebih dahulu bila Admin BLKA ingin memulihkannya.');
         }
 
         if ($companyEntitasId !== null && (int)$pdft['entitas_id'] !== $companyEntitasId) {
@@ -48,27 +52,8 @@ class PenetapanHelper
         $jurusanId = (int)$pdft['jurusan_id'];
         $isPengajuan = (int)($pdft['is_pengajuan'] ?? 0) === 1;
 
-        // Jika sebelumnya berstatus 'ditolak', sesuaikan kuota kembali
-        if ($pdft['status'] === 'ditolak') {
-            if ($isPengajuan) {
-                $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_total = kuota_total + 1 WHERE id = :id")
-                    ->execute([':id' => $currentUppId]);
-                if ($pdft['tipe_kuota'] === 'breakdown') {
-                    $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_total = COALESCE(kuota_total, 0) + 1 WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid")
-                        ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
-                }
-            } else {
-                $stmtDeduct = $pdo->prepare("UPDATE unit_pelaksana_periode SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE id = :id");
-                $stmtDeduct->execute([':id' => $currentUppId]);
-
-                if ($pdft['tipe_kuota'] === 'breakdown') {
-                    $stmtDeductJ = $pdo->prepare("UPDATE unit_periode_jurusan SET kuota_tersisa = GREATEST(0, kuota_tersisa - 1) WHERE unit_pelaksana_periode_id = :upp_id AND jurusan_id = :jid");
-                    $stmtDeductJ->execute([':upp_id' => $currentUppId, ':jid' => $jurusanId]);
-                }
-            }
-        }
-
-        // Update status pendaftaran
+        // Update status pendaftaran terlebih dahulu, lalu hitung ulang kuota jika sebelumnya 'ditolak'
+        $prevStatus = (string)$pdft['status'];
         $stmtUpd = $pdo->prepare("
             UPDATE pendaftaran
             SET status = 'diterima',
@@ -80,6 +65,10 @@ class PenetapanHelper
             ':catatan' => $catatan ?: 'Ditetapkan diterima.',
             ':id'      => $pendaftaranId
         ]);
+
+        if ($prevStatus === 'ditolak' && $currentUppId > 0) {
+            PengajuanHelper::recalculateUnitQuota($pdo, $currentUppId);
+        }
 
         // Sinkronisasi notifikasi in-app apabila pengumuman periode sudah dibuka
         try {
@@ -126,7 +115,11 @@ class PenetapanHelper
         $jurusanId = (int)$pdft['jurusan_id'];
 
         if ($pdft['status'] === 'pengajuan') {
-            throw new RuntimeException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
+            throw new UserException('Pendaftaran berstatus pengajuan wajib diproses melalui halaman Tinjauan Pengajuan.');
+        }
+
+        if ($pdft['status'] === 'dibatalkan') {
+            throw new UserException('Pendaftaran ini berstatus dibatalkan dan tidak dapat ditolak.');
         }
 
         // Update status pendaftaran terlebih dahulu, lalu hitung ulang kuota aktual (aman untuk Over Kuota)
@@ -201,7 +194,11 @@ class PenetapanHelper
         $jurusanId = (int)$pdft['jurusan_id'];
 
         if ($pdft['status'] === 'pengajuan') {
-            throw new RuntimeException('Pendaftaran berstatus pengajuan belum dapat dipindahkan sebelum diverifikasi di halaman Tinjauan Pengajuan.');
+            throw new UserException('Pendaftaran berstatus pengajuan belum dapat dipindahkan sebelum diverifikasi di halaman Tinjauan Pengajuan.');
+        }
+
+        if ($pdft['status'] === 'dibatalkan') {
+            throw new UserException('Pendaftaran ini berstatus dibatalkan dan tidak dapat dipindahkan.');
         }
 
         if ($newUppId === $currentUppId) {
@@ -332,9 +329,11 @@ class PenetapanHelper
             ':id'       => $pendaftaranId
         ]);
 
-        // Hitung ulang kuota aktual pada seluruh unit terdampak (aman untuk Over Kuota)
-        foreach (array_unique(array_filter($affectedUppIds)) as $uidRecalc) {
-            PengajuanHelper::recalculateUnitQuota($pdo, (int)$uidRecalc);
+        // Hitung ulang kuota aktual pada seluruh unit terdampak secara terurut (anti-deadlock & aman Over Kuota)
+        $uniqueUpps = array_values(array_unique(array_map('intval', array_filter($affectedUppIds))));
+        sort($uniqueUpps);
+        foreach ($uniqueUpps as $uidRecalc) {
+            PengajuanHelper::recalculateUnitQuota($pdo, $uidRecalc);
         }
 
         // Jika relokasi paksa BLKA terjadi saat pengumuman sudah dibuka, langsung kirim notifikasi pembaruan
@@ -493,5 +492,343 @@ class PenetapanHelper
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Nonaktifkan notifikasi penetapan lama agar kotak masuk mahasiswa tidak kontradiktif saat dibatalkan atau di-reset.
+     */
+    private static function deactivatePenetapanNotifications(PDO $pdo, int $pendaftaranId): void
+    {
+        try {
+            $pdo->prepare("
+                UPDATE notifikasi
+                SET status = 'nonaktif', updated_at = NOW()
+                WHERE ref_tipe = 'pengumuman_penetapan'
+                  AND ref_id = ?
+                  AND status = 'tayang'
+            ")->execute([$pendaftaranId]);
+        } catch (\Throwable $e) {
+            error_log('[PenetapanHelper] Gagal nonaktifkan notifikasi penetapan lama: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Batalkan pendaftaran oleh mahasiswa (saat periode dibuka & status diajukan/pengajuan)
+     * atau oleh Admin BLKA (dari status aktif mana pun selain ditolak/dibatalkan).
+     * Mengembalikan kuota unit secara idempoten melalui PengajuanHelper::recalculateUnitQuota().
+     */
+    public static function batalkanPendaftaran(
+        PDO $pdo,
+        int $pendaftaranId,
+        int $actorId,
+        string $actorRole = 'mahasiswa',
+        ?string $catatan = null
+    ): array {
+        // 1. Kunci baris pendaftaran terlebih dahulu (urutan lock seragam anti-deadlock)
+        $stmt = $pdo->prepare("
+            SELECT p.id, p.mahasiswa_id, p.periode_id, p.unit_pelaksana_periode_id,
+                   p.unit_pelaksana_periode_asal_id, p.status, p.is_dipindahkan,
+                   p.is_pengajuan, p.nama_snapshot,
+                   pr.nama AS periode_nama, pr.status AS periode_status,
+                   pr.tanggal_selesai, pr.jam_selesai, pr.pengumuman_dibuka
+            FROM pendaftaran p
+            JOIN periode pr ON p.periode_id = pr.id
+            WHERE p.id = :id
+            FOR UPDATE
+        ");
+        $stmt->execute([':id' => $pendaftaranId]);
+        $pdft = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pdft) {
+            throw new UserException('Data pendaftaran tidak ditemukan.');
+        }
+
+        $prevStatus = strtolower(trim((string)$pdft['status']));
+        $mahasiswaId = (int)$pdft['mahasiswa_id'];
+        $periodeId = (int)$pdft['periode_id'];
+
+        if ($prevStatus === 'dibatalkan') {
+            throw new UserException('Pendaftaran ini sudah dibatalkan sebelumnya.');
+        }
+
+        if ($actorRole === 'mahasiswa') {
+            if ($mahasiswaId !== $actorId) {
+                throw new UserException('Anda tidak memiliki izin untuk membatalkan pendaftaran ini.');
+            }
+            if (($pdft['periode_status'] ?? '') !== 'dibuka') {
+                throw new UserException('Periode pendaftaran sudah ditutup sehingga pendaftaran tidak dapat dibatalkan.');
+            }
+            if (PeriodeHelper::isPeriodeExpired([
+                'tanggal_selesai' => $pdft['tanggal_selesai'] ?? null,
+                'jam_selesai'     => $pdft['jam_selesai'] ?? null,
+            ])) {
+                PeriodeHelper::closeExpiredPeriodes($pdo);
+                throw new UserException('Batas waktu pendaftaran periode ini telah berakhir.');
+            }
+            if (!in_array($prevStatus, ['diajukan', 'pengajuan'], true)) {
+                throw new UserException('Pendaftaran Anda sudah diproses oleh admin sehingga tidak dapat dibatalkan sendiri. Hubungi BLKA ITPLN bila membutuhkan bantuan.');
+            }
+        } elseif ($actorRole === 'admin_blka') {
+            if ($prevStatus === 'ditolak') {
+                throw new UserException('Pendaftaran berstatus ditolak sudah membuka akses daftar ulang ke unit lain. Gunakan Reset Aksi jika ingin mengembalikannya ke antrean.');
+            }
+        } else {
+            throw new UserException('Peran Anda tidak diizinkan membatalkan pendaftaran.');
+        }
+
+        // 2. Kumpulkan seluruh UPP terdampak & batalkan transfer pending bila ada
+        $affectedUppIds = [];
+        if (!empty($pdft['unit_pelaksana_periode_id'])) {
+            $affectedUppIds[] = (int)$pdft['unit_pelaksana_periode_id'];
+        }
+        if (!empty($pdft['unit_pelaksana_periode_asal_id'])) {
+            $affectedUppIds[] = (int)$pdft['unit_pelaksana_periode_asal_id'];
+        }
+
+        $stmtPending = $pdo->prepare("
+            SELECT id, unit_asal_id, unit_tujuan_id
+            FROM pemindahan_peserta
+            WHERE pendaftaran_id = :pid AND status_approval = 'menunggu_approval'
+            FOR UPDATE
+        ");
+        $stmtPending->execute([':pid' => $pendaftaranId]);
+        foreach ($stmtPending->fetchAll(PDO::FETCH_ASSOC) as $pend) {
+            if (!empty($pend['unit_asal_id'])) {
+                $affectedUppIds[] = (int)$pend['unit_asal_id'];
+            }
+            if (!empty($pend['unit_tujuan_id'])) {
+                $affectedUppIds[] = (int)$pend['unit_tujuan_id'];
+            }
+            $pdo->prepare("
+                UPDATE pemindahan_peserta
+                SET status_approval = 'ditolak',
+                    approval_catatan = 'Dibatalkan karena pendaftaran dibatalkan.',
+                    updated_at = NOW()
+                WHERE id = ?
+            ")->execute([(int)$pend['id']]);
+        }
+
+        // 3. Jika mahasiswa membatalkan, pastikan tidak ada reservasi 'ditahan' & draft tersisa
+        if ($actorRole === 'mahasiswa') {
+            $stmtHeld = $pdo->prepare("
+                SELECT id, unit_pelaksana_periode_id
+                FROM reservasi
+                WHERE mahasiswa_id = ? AND status = 'ditahan'
+                FOR UPDATE
+            ");
+            $stmtHeld->execute([$mahasiswaId]);
+            foreach ($stmtHeld->fetchAll(PDO::FETCH_ASSOC) as $hr) {
+                $pdo->prepare("UPDATE reservasi SET status = 'dibatalkan' WHERE id = ?")->execute([(int)$hr['id']]);
+                if (!empty($hr['unit_pelaksana_periode_id'])) {
+                    $affectedUppIds[] = (int)$hr['unit_pelaksana_periode_id'];
+                }
+            }
+            $pdo->prepare("UPDATE mahasiswa SET draft_data = NULL, updated_at = NOW() WHERE id = ?")
+                ->execute([$mahasiswaId]);
+        }
+
+        $cleanCatatan = trim((string)($catatan ?? ''));
+        if ($cleanCatatan === '') {
+            $cleanCatatan = $actorRole === 'mahasiswa'
+                ? 'Dibatalkan oleh mahasiswa.'
+                : 'Dibatalkan oleh Admin BLKA.';
+        }
+
+        // 4. Ubah status pendaftaran menjadi 'dibatalkan'
+        $pdo->prepare("
+            UPDATE pendaftaran
+            SET status = 'dibatalkan',
+                is_dipindahkan = 0,
+                catatan_admin = :catatan,
+                updated_at = NOW()
+            WHERE id = :id
+        ")->execute([
+            ':catatan' => $cleanCatatan,
+            ':id'      => $pendaftaranId,
+        ]);
+
+        // 5. Nonaktifkan notifikasi penetapan lama (jika sebelumnya sudah terbit)
+        self::deactivatePenetapanNotifications($pdo, $pendaftaranId);
+
+        // 6. Hitung ulang kuota seluruh unit terdampak secara terurut (anti-deadlock & idempoten)
+        $uniqueUpps = array_values(array_unique(array_map('intval', array_filter($affectedUppIds))));
+        sort($uniqueUpps);
+        $quotaMap = [];
+        foreach ($uniqueUpps as $uidRecalc) {
+            $quotaMap[$uidRecalc] = PengajuanHelper::recalculateUnitQuota($pdo, $uidRecalc);
+        }
+
+        // 7. Catat log aktivitas audit
+        try {
+            $aksi = $actorRole === 'mahasiswa' ? 'batal_pendaftaran_mahasiswa' : 'batal_pendaftaran_admin';
+            $stmtLog = $pdo->prepare("
+                INSERT INTO log_aktivitas (admin_id, aksi, entitas_tipe, entitas_id, detail_json, ip_address)
+                VALUES (?, ?, 'pendaftaran', ?, ?, ?)
+            ");
+            $stmtLog->execute([
+                $actorRole === 'admin_blka' ? $actorId : null,
+                $aksi,
+                $pendaftaranId,
+                json_encode([
+                    'pendaftaran_id'    => $pendaftaranId,
+                    'mahasiswa_id'      => $mahasiswaId,
+                    'mahasiswa'         => $pdft['nama_snapshot'],
+                    'periode_id'        => $periodeId,
+                    'status_sebelumnya' => $prevStatus,
+                    'upp_terdampak'     => $uniqueUpps,
+                    'catatan'           => $cleanCatatan,
+                ], JSON_UNESCAPED_UNICODE),
+                Auth::getClientIp(),
+            ]);
+        } catch (\Throwable $e) {
+            error_log('[batalkanPendaftaran] Gagal tulis log_aktivitas: ' . $e->getMessage());
+        }
+
+        return [
+            'pendaftaran_id'    => $pendaftaranId,
+            'status'            => 'dibatalkan',
+            'status_sebelumnya' => $prevStatus,
+            'quota_recalculated'=> $quotaMap,
+        ];
+    }
+
+    /**
+     * Reset aksi penetapan oleh Admin BLKA: mengembalikan status ke antrean menunggu ('diajukan',
+     * atau 'pengajuan' jika Pengajuan Mandiri belum memiliki UPP) beserta sinkronisasi kuota.
+     */
+    public static function resetStatusKeMenunggu(
+        PDO $pdo,
+        int $pendaftaranId,
+        int $adminId,
+        ?string $catatan = null
+    ): array {
+        $stmt = $pdo->prepare("
+            SELECT p.id, p.mahasiswa_id, p.periode_id, p.unit_pelaksana_periode_id,
+                   p.unit_pelaksana_periode_asal_id, p.status, p.is_dipindahkan,
+                   p.is_pengajuan, p.nama_snapshot
+            FROM pendaftaran p
+            WHERE p.id = :id
+            FOR UPDATE
+        ");
+        $stmt->execute([':id' => $pendaftaranId]);
+        $pdft = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pdft) {
+            throw new UserException("Data pendaftaran #{$pendaftaranId} tidak ditemukan.");
+        }
+
+        $prevStatus = strtolower(trim((string)$pdft['status']));
+        if (in_array($prevStatus, ['diajukan', 'pengajuan'], true)) {
+            throw new UserException('Status pendaftaran sudah berada di antrean menunggu verifikasi.');
+        }
+
+        $currentUppId = !empty($pdft['unit_pelaksana_periode_id']) ? (int)$pdft['unit_pelaksana_periode_id'] : null;
+        $asalUppId = !empty($pdft['unit_pelaksana_periode_asal_id']) ? (int)$pdft['unit_pelaksana_periode_asal_id'] : null;
+        $isPengajuan = (int)($pdft['is_pengajuan'] ?? 0) === 1;
+
+        // Guard krusial: Pengajuan Mandiri yang belum punya UPP wajib kembali ke 'pengajuan'
+        $targetStatus = ($isPengajuan && $currentUppId === null) ? 'pengajuan' : 'diajukan';
+
+        $affectedUppIds = [];
+        if ($currentUppId !== null) {
+            $affectedUppIds[] = $currentUppId;
+        }
+        if ($asalUppId !== null) {
+            $affectedUppIds[] = $asalUppId;
+        }
+
+        // Batalkan pemindahan pending jika ada
+        $stmtPending = $pdo->prepare("
+            SELECT id, unit_asal_id, unit_tujuan_id
+            FROM pemindahan_peserta
+            WHERE pendaftaran_id = :pid AND status_approval = 'menunggu_approval'
+            FOR UPDATE
+        ");
+        $stmtPending->execute([':pid' => $pendaftaranId]);
+        foreach ($stmtPending->fetchAll(PDO::FETCH_ASSOC) as $pend) {
+            if (!empty($pend['unit_asal_id'])) {
+                $affectedUppIds[] = (int)$pend['unit_asal_id'];
+            }
+            if (!empty($pend['unit_tujuan_id'])) {
+                $affectedUppIds[] = (int)$pend['unit_tujuan_id'];
+            }
+            $pdo->prepare("
+                UPDATE pemindahan_peserta
+                SET status_approval = 'ditolak',
+                    approval_catatan = 'Dibatalkan oleh Reset Aksi Admin BLKA.',
+                    updated_at = NOW()
+                WHERE id = ?
+            ")->execute([(int)$pend['id']]);
+        }
+
+        // Jika sebelumnya dipindahkan dan punya unit asal, kembalikan ke unit asal
+        $wasMoved = ((int)$pdft['is_dipindahkan'] === 1 || $prevStatus === 'dipindahkan');
+        $finalUppId = ($wasMoved && $asalUppId !== null) ? $asalUppId : $currentUppId;
+        $cleanCatatan = trim((string)($catatan ?? ''));
+
+        $pdo->prepare("
+            UPDATE pendaftaran
+            SET status = :status,
+                unit_pelaksana_periode_id = :upp_id,
+                unit_pelaksana_periode_asal_id = NULL,
+                is_dipindahkan = 0,
+                catatan_admin = :catatan,
+                updated_at = NOW()
+            WHERE id = :id
+        ")->execute([
+            ':status'  => $targetStatus,
+            ':upp_id'  => $finalUppId,
+            ':catatan' => $cleanCatatan !== '' ? $cleanCatatan : null,
+            ':id'      => $pendaftaranId,
+        ]);
+
+        // Nonaktifkan notifikasi penetapan lama
+        self::deactivatePenetapanNotifications($pdo, $pendaftaranId);
+
+        // Hitung ulang kuota seluruh unit terdampak (urut ascending, anti-deadlock)
+        $uniqueUpps = array_values(array_unique(array_map('intval', array_filter($affectedUppIds))));
+        sort($uniqueUpps);
+        $quotaMap = [];
+        $overKuotaDetected = false;
+        foreach ($uniqueUpps as $uidRecalc) {
+            $q = PengajuanHelper::recalculateUnitQuota($pdo, $uidRecalc);
+            $quotaMap[$uidRecalc] = $q;
+            if (($q['over_kuota'] ?? 0) > 0) {
+                $overKuotaDetected = true;
+            }
+        }
+
+        // Catat log aktivitas audit
+        try {
+            $pdo->prepare("
+                INSERT INTO log_aktivitas (admin_id, aksi, entitas_tipe, entitas_id, detail_json, ip_address)
+                VALUES (?, 'reset_penetapan_admin', 'pendaftaran', ?, ?, ?)
+            ")->execute([
+                $adminId,
+                $pendaftaranId,
+                json_encode([
+                    'pendaftaran_id'    => $pendaftaranId,
+                    'mahasiswa_id'      => (int)$pdft['mahasiswa_id'],
+                    'mahasiswa'         => $pdft['nama_snapshot'],
+                    'periode_id'        => (int)$pdft['periode_id'],
+                    'status_sebelumnya' => $prevStatus,
+                    'status_baru'       => $targetStatus,
+                    'upp_terdampak'     => $uniqueUpps,
+                    'over_kuota'        => $overKuotaDetected,
+                    'catatan'           => $cleanCatatan,
+                ], JSON_UNESCAPED_UNICODE),
+                Auth::getClientIp(),
+            ]);
+        } catch (\Throwable $e) {
+            error_log('[resetStatusKeMenunggu] Gagal tulis log_aktivitas: ' . $e->getMessage());
+        }
+
+        return [
+            'pendaftaran_id'     => $pendaftaranId,
+            'status'             => $targetStatus,
+            'status_sebelumnya'  => $prevStatus,
+            'over_kuota'         => $overKuotaDetected,
+            'quota_recalculated' => $quotaMap,
+        ];
     }
 }

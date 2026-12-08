@@ -232,6 +232,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     statusEl.textContent = regInfo?.status_label || 'Menunggu Verifikasi';
                     statusEl.className = `sp-status-pill ${regInfo?.status_tone === 'open' ? 'open' : 'wait'}`;
                 }
+                let cancelHint = document.getElementById('ar-cancel-hint');
+                if (regInfo?.bisa_dibatalkan) {
+                    if (!cancelHint) {
+                        cancelHint = document.createElement('p');
+                        cancelHint.id = 'ar-cancel-hint';
+                        cancelHint.style.cssText = 'margin: 12px 0 0; font-size: 0.84rem; color: #475569; line-height: 1.5;';
+                        alreadyBox.appendChild(cancelHint);
+                    }
+                    cancelHint.innerHTML = 'Ingin mengubah pilihan unit sebelum diproses admin? Anda dapat membatalkan pendaftaran ini melalui halaman <a href="/status.html" style="color: #0b3d6b; font-weight: 700; text-decoration: underline;">Riwayat</a>.';
+                } else if (cancelHint) {
+                    cancelHint.remove();
+                }
                 alreadyBox.classList.remove('hidden');
                 alreadyBox.style.setProperty('display', 'block', 'important');
             }
@@ -274,6 +286,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                 unitStepNotice.innerHTML = `
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
                     <span>Unit <strong>${unitDitolakNama}</strong> telah menolak pengajuan Anda sebelumnya dan dinonaktifkan. Silakan pilih unit lain pada tabel di bawah.</span>
+                `;
+            }
+        } else if (statusData.is_dibatalkan_periode_aktif) {
+            const reregNotice = document.getElementById('reregistration-notice-banner');
+            if (reregNotice) {
+                reregNotice.className = '';
+                reregNotice.style.cssText = 'margin-bottom: 20px; padding: 14px 18px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; display: flex; align-items: flex-start; gap: 12px; color: #334155;';
+                reregNotice.innerHTML = `
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b3d6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 700; font-size: 0.94rem; color: #0b192c; margin-bottom: 2px;">Pendaftaran Ulang Setelah Pembatalan</div>
+                        <div style="font-size: 0.85rem; line-height: 1.5; color: #475569;">
+                            Pendaftaran Anda sebelumnya telah dibatalkan. Silakan pilih kembali unit yang sama (selama kuota masih tersedia) maupun unit PLN lainnya.
+                        </div>
+                    </div>
                 `;
             }
         }

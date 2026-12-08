@@ -251,11 +251,12 @@ try {
 
         $isReRegistration = false;
         if ($existingPendaftaran) {
-            if ($existingPendaftaran['status'] !== 'ditolak') {
+            if (!in_array($existingPendaftaran['status'], ['ditolak', 'dibatalkan'], true)) {
                 throw new UserException("Anda sudah terdaftar pada periode ini.");
             }
             // Mahasiswa berstatus ditolak tidak boleh mendaftar kembali ke unit yang sama yang menolaknya
-            if (!empty($existingPendaftaran['unit_pelaksana_periode_id']) && (int)$existingPendaftaran['unit_pelaksana_periode_id'] === $uppId) {
+            // (status dibatalkan tetap diperbolehkan mendaftar ulang ke unit yang sama)
+            if ($existingPendaftaran['status'] === 'ditolak' && !empty($existingPendaftaran['unit_pelaksana_periode_id']) && (int)$existingPendaftaran['unit_pelaksana_periode_id'] === $uppId) {
                 throw new UserException("Anda telah ditolak dari unit ini. Silakan pilih unit pelaksana lain yang tersedia.");
             }
             $isReRegistration = true;
@@ -321,8 +322,9 @@ try {
         if ($isReRegistration) {
             $pendaftaranId = (int)$existingPendaftaran['id'];
 
-            // 3a. Arsipkan data penolakan lama ke pendaftaran_histori_penolakan (jika sebelumnya sudah punya UPP)
-            if (!empty($existingPendaftaran['unit_pelaksana_periode_id'])) {
+            // 3a. Arsipkan data penolakan lama ke pendaftaran_histori_penolakan HANYA jika sebelumnya ditolak
+            // (pembatalan mandiri tidak memblokir unit yang sama)
+            if ($existingPendaftaran['status'] === 'ditolak' && !empty($existingPendaftaran['unit_pelaksana_periode_id'])) {
                 $stmtLogHistori = $pdo->prepare("
                     INSERT INTO pendaftaran_histori_penolakan (
                         pendaftaran_id, mahasiswa_id, periode_id, unit_pelaksana_periode_id, catatan_admin, ditolak_pada, created_at

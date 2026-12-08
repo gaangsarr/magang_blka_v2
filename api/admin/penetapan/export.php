@@ -43,6 +43,9 @@ try {
     if ($statusFilter) {
         $where[] = "p.status = :status";
         $params[':status'] = $statusFilter;
+    } else {
+        // Default export penetapan mengecualikan peserta yang membatalkan pendaftaran
+        $where[] = "p.status != 'dibatalkan'";
     }
 
     $programFilter = $_GET['program'] ?? null;

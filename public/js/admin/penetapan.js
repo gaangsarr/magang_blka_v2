@@ -95,11 +95,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnTogglePengumuman.addEventListener('click', handleTogglePengumuman);
     }
 
-    // 6. Check All Toggle
+    // 6. Check All Toggle (hanya baris aktif yang tidak disabled)
     document.getElementById('check-all')?.addEventListener('change', (e) => {
         const isChecked = e.target.checked;
         selectedIds.clear();
         document.querySelectorAll('.chk-mhs').forEach(chk => {
+            if (chk.disabled) return;
             chk.checked = isChecked;
             if (isChecked) {
                 selectedIds.add(parseInt(chk.value));
@@ -615,6 +616,9 @@ function renderTable(dataArray) {
         if (p.status === 'ditolak') {
             badgeClass = 'badge-ditutup';
             statusLabel = 'Ditolak';
+        } else if (p.status === 'dibatalkan') {
+            badgeClass = 'badge-dibatalkan';
+            statusLabel = 'Dibatalkan';
         } else if (p.status === 'pengajuan') {
             badgeClass = 'badge-pengajuan';
             statusLabel = 'Menunggu Tinjauan Pengajuan';
@@ -640,15 +644,19 @@ function renderTable(dataArray) {
 
         const unitAwal = p.unit_asal_nama ? p.unit_asal_nama : p.unit_nama;
         const unitHasil = p.unit_nama;
-        const isMoved = (p.is_dipindahkan == 1 || p.status === 'dipindahkan') && p.status !== 'ditolak';
+        const isMoved = (p.is_dipindahkan == 1 || p.status === 'dipindahkan') && p.status !== 'ditolak' && p.status !== 'dibatalkan';
         const isPengajuanPending = p.status === 'pengajuan';
+        const isCancelled = p.status === 'dibatalkan';
+        const isBulkDisabled = isPengajuanPending || isCancelled;
+        const canReset = ['diterima', 'dipindahkan', 'ditolak', 'dibatalkan', 'diverifikasi'].includes(p.status);
+        const canAdminCancel = !isCancelled && p.status !== 'ditolak';
         const isPengajuanRow = Number(p.is_pengajuan) === 1;
-        const isChecked = !isPengajuanPending && selectedIds.has(p.pendaftaran_id);
+        const isChecked = !isBulkDisabled && selectedIds.has(p.pendaftaran_id);
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td style="text-align: center;">
-                <input type="checkbox" class="chk-mhs" value="${p.pendaftaran_id}" ${isChecked ? 'checked' : ''} ${isPengajuanPending ? 'disabled title="Putuskan terlebih dahulu di menu Tinjauan Pengajuan"' : ''} style="width: 18px; height: 18px; accent-color: #0b3d6b; cursor: ${isPengajuanPending ? 'not-allowed' : 'pointer'};" />
+                <input type="checkbox" class="chk-mhs" value="${p.pendaftaran_id}" ${isChecked ? 'checked' : ''} ${isBulkDisabled ? `disabled title="${isCancelled ? 'Pendaftaran dibatalkan tidak masuk aksi massal' : 'Putuskan terlebih dahulu di menu Tinjauan Pengajuan'}"` : ''} style="width: 18px; height: 18px; accent-color: #0b3d6b; cursor: ${isBulkDisabled ? 'not-allowed' : 'pointer'};" />
             </td>
             <td>
                 <div style="font-weight: 700; color: #0f172a;">${escapeHtml(p.nama)}</div>
@@ -708,10 +716,17 @@ function renderTable(dataArray) {
                         ${(!p.transkrip_path && !p.cv_path && !p.porto_path && !p.linkedin_link) ? '<span class="doc-empty-text">Tidak ada dokumen</span>' : ''}
                     </div>
                     <div class="action-row-decision">
-                        ${isPengajuanPending ? `
+                        ${isCancelled ? `
+                            <button type="button" class="btn-action-pill pill-reset" onclick="handleResetAction(${p.pendaftaran_id})" title="Pulihkan pendaftaran kembali ke antrean menunggu">
+                                <span>Reset Aksi</span>
+                            </button>
+                        ` : isPengajuanPending ? `
                             <a href="/admin/pengajuan.html?periode_id=${encodeURIComponent(selectedPeriodeId || '')}&search=${encodeURIComponent(p.nim || '')}" class="btn-action-pill pill-relocate" title="Buka halaman Tinjauan Pengajuan untuk memverifikasi PIC dan memutuskan ACC atau Tolak">
                                 <span>Tinjau di Pengajuan</span>
                             </a>
+                            <button type="button" class="btn-action-pill pill-cancel-admin" onclick="handleAdminCancel(${p.pendaftaran_id})" title="Batalkan pengajuan ini">
+                                <span>Batalkan</span>
+                            </button>
                         ` : `
                             <button type="button" class="btn-action-pill pill-approve" onclick="openApproveModal(${p.pendaftaran_id}, '${escapeHtml(p.nama).replace(/'/g, "\\'")}', '${escapeHtml(p.unit_nama).replace(/'/g, "\\'")}')" title="Setujui dan Tetapkan Unit">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -725,6 +740,16 @@ function renderTable(dataArray) {
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
                                 <span>Tolak</span>
                             </button>
+                            ${canReset ? `
+                                <button type="button" class="btn-action-pill pill-reset" onclick="handleResetAction(${p.pendaftaran_id})" title="Hapus keputusan sebelumnya dan kembalikan ke antrean menunggu">
+                                    <span>Reset Aksi</span>
+                                </button>
+                            ` : ''}
+                            ${canAdminCancel ? `
+                                <button type="button" class="btn-action-pill pill-cancel-admin" onclick="handleAdminCancel(${p.pendaftaran_id})" title="Batalkan pendaftaran mahasiswa ini dan kembalikan kuota +1">
+                                    <span>Batalkan</span>
+                                </button>
+                            ` : ''}
                         `}
                     </div>
                 </div>
@@ -907,4 +932,94 @@ window.openRejectModal = function(id, nama) {
     }
     document.getElementById('reject-catatan').value = '';
     showModal('modal-reject');
+};
+
+window.handleResetAction = async function(id) {
+    const mhsItem = allPenetapanData.find(item => parseInt(item.pendaftaran_id, 10) === parseInt(id, 10));
+    if (!mhsItem) return;
+
+    const isPub = Boolean(currentPeriodeData && Number(currentPeriodeData.pengumuman_dibuka) === 1);
+    const restoresQuota = ['dibatalkan', 'ditolak'].includes(mhsItem.status);
+
+    let msg = `Kembalikan status pendaftaran ${mhsItem.nama} (${mhsItem.nim}) ke antrean menunggu verifikasi?`;
+    if (mhsItem.status === 'dipindahkan' || Number(mhsItem.is_dipindahkan) === 1) {
+        msg += '\n\nPenempatan mahasiswa akan dikembalikan ke unit pilihan awal dan kuota kedua unit akan disinkronkan ulang.';
+    }
+    if (restoresQuota) {
+        msg += '\n\nPERHATIAN: Memulihkan pendaftaran dari status Dibatalkan/Ditolak akan mengambil kembali 1 slot kuota unit dan dapat memicu Over Kuota jika unit sudah penuh.';
+    }
+    if (isPub) {
+        msg += '\n\nPERINGATAN KERAS: Pengumuman periode ini SUDAH DIPUBLIKASIKAN ke mahasiswa. Mengubah status akan menonaktifkan notifikasi penetapan lama dan mencabut akses unduh Surat Pengantar PDF.';
+    }
+
+    const ok = await showAdminConfirm(
+        msg,
+        'Reset Aksi Penetapan',
+        isPub || restoresQuota ? 'warning' : 'info',
+        'Ya, Reset Aksi',
+        'Batal'
+    );
+    if (!ok) return;
+
+    try {
+        const res = await fetch('/api/admin/penetapan/update.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            body: JSON.stringify({
+                pendaftaran_id: Number(id),
+                status: 'diajukan',
+                catatan_admin: ''
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+            showAdminToast(data.message || 'Aksi penetapan berhasil di-reset.', data.data?.over_kuota ? 'warning' : 'success');
+            loadPenetapanData(selectedPeriodeId, currentPage);
+        } else {
+            showAdminAlert(data.error || 'Gagal me-reset aksi penetapan.', 'error');
+        }
+    } catch (_) {
+        showAdminAlert('Terjadi kesalahan jaringan.', 'error');
+    }
+};
+
+window.handleAdminCancel = async function(id) {
+    const mhsItem = allPenetapanData.find(item => parseInt(item.pendaftaran_id, 10) === parseInt(id, 10));
+    if (!mhsItem) return;
+
+    const isPub = Boolean(currentPeriodeData && Number(currentPeriodeData.pengumuman_dibuka) === 1);
+    let msg = `Batalkan pendaftaran ${mhsItem.nama} (${mhsItem.nim}) di ${mhsItem.unit_nama}?\n\nKuota unit akan otomatis dikembalikan (+1 bila reguler) dan mahasiswa diizinkan mendaftar ulang selama periode masih dibuka.`;
+    if (isPub) {
+        msg += '\n\nPERINGATAN KERAS: Pengumuman periode ini SUDAH DIPUBLIKASIKAN ke mahasiswa. Pembatalan akan menonaktifkan notifikasi penetapan lama dan mencabut akses unduh Surat Pengantar PDF.';
+    }
+
+    const ok = await showAdminConfirm(
+        msg,
+        'Batalkan Pendaftaran Mahasiswa',
+        'danger',
+        'Ya, Batalkan Pendaftaran',
+        'Tidak'
+    );
+    if (!ok) return;
+
+    try {
+        const res = await fetch('/api/admin/penetapan/update.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            body: JSON.stringify({
+                pendaftaran_id: Number(id),
+                status: 'dibatalkan',
+                catatan_admin: 'Dibatalkan oleh Admin BLKA.'
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+            showAdminToast(data.message || 'Pendaftaran berhasil dibatalkan.', 'success');
+            loadPenetapanData(selectedPeriodeId, currentPage);
+        } else {
+            showAdminAlert(data.error || 'Gagal membatalkan pendaftaran.', 'error');
+        }
+    } catch (_) {
+        showAdminAlert('Terjadi kesalahan jaringan.', 'error');
+    }
 };

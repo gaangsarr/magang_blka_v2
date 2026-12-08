@@ -69,7 +69,7 @@ try {
             COALESCE(SUM(CASE WHEN status IN ('diterima', 'dipindahkan', 'diverifikasi') THEN 1 ELSE 0 END), 0) AS disetujui,
             COALESCE(SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END), 0) AS ditolak
         FROM pendaftaran
-        WHERE periode_id = ? AND is_pengajuan = 1
+        WHERE periode_id = ? AND is_pengajuan = 1 AND status != 'dibatalkan'
     ");
     $stmtStats->execute([$periodeId]);
     $statsRow = $stmtStats->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -88,7 +88,7 @@ try {
     $statusFilter = trim((string)($_GET['status'] ?? 'pengajuan'));
     $search = trim((string)($_GET['search'] ?? ''));
 
-    $where = ['p.periode_id = :pid', 'p.is_pengajuan = 1'];
+    $where = ['p.periode_id = :pid', 'p.is_pengajuan = 1', "p.status != 'dibatalkan'"];
     $params = [':pid' => $periodeId];
 
     if ($statusFilter === 'pengajuan') {

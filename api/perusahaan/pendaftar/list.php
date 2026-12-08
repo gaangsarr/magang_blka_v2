@@ -93,6 +93,7 @@ try {
     $whereClauses = [
         'p.periode_id = :pid',
         'upp.entitas_id = :eid',
+        "p.status != 'dibatalkan'",
         "p.id NOT IN (
             SELECT pem.pendaftaran_id 
             FROM pemindahan_peserta pem 

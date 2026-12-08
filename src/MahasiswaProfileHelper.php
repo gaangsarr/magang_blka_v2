@@ -337,7 +337,9 @@ class MahasiswaProfileHelper
     ): array {
         $regStatus = $latestReg['status'] ?? null;
         $isDitolak = ($regStatus === 'ditolak');
-        $hasSubmittedActive = ($latestReg !== null && !$isDitolak);
+        $isDibatalkan = ($regStatus === 'dibatalkan');
+        $isReopenable = ($isDitolak || $isDibatalkan);
+        $hasSubmittedActive = ($latestReg !== null && !$isReopenable);
         $isFinalAnnounced = $hasSubmittedActive
             && $isPengumumanDibuka
             && in_array($regStatus, ['diterima', 'dipindahkan'], true);
@@ -347,7 +349,7 @@ class MahasiswaProfileHelper
             $currentStep = 4;
         } elseif ($hasSubmittedActive) {
             $currentStep = 3;
-        } elseif (!empty($readiness['is_complete']) || $isDitolak) {
+        } elseif (!empty($readiness['is_complete']) || $isReopenable) {
             $currentStep = 2;
         }
 
@@ -365,7 +367,9 @@ class MahasiswaProfileHelper
                 'title'  => 'Pendaftaran Unit',
                 'desc'   => $isDitolak
                     ? 'Silakan pilih unit lain'
-                    : ($hasSubmittedActive ? 'Formulir telah dikirim' : 'Pilih program & unit PLN'),
+                    : ($isDibatalkan
+                        ? 'Dibatalkan, silakan daftar ulang'
+                        : ($hasSubmittedActive ? 'Formulir telah dikirim' : 'Pilih program & unit PLN')),
                 'state'  => $hasSubmittedActive ? 'done' : ($currentStep === 2 ? 'active' : 'pending'),
             ],
             [

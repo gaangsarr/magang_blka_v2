@@ -13,8 +13,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     let totalPages = 1;
     let totalRecords = 0;
     let currentSearch = '';
+    let currentFilterStatus = '';
     let searchDebounceTimer = null;
     let selectedPeriodeId = null;
+
+    document.getElementById('filter-status-pendaftar')?.addEventListener('change', (e) => {
+        currentFilterStatus = e.target.value || '';
+        loadPendaftar(selectedPeriodeId, 1);
+    });
 
     async function loadPendaftar(targetPeriodeId = null, page = 1) {
         const tbody = document.getElementById('table-pendaftar');
@@ -32,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             params.set('page', currentPage);
             params.set('per_page', perPage);
             if (currentSearch) params.set('search', currentSearch);
+            if (currentFilterStatus) params.set('filter_status', currentFilterStatus);
 
             const url = `/api/admin/pendaftar/list.php?${params.toString()}`;
             const res = await fetch(url);
@@ -65,7 +72,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const p = data.periode_terpilih;
 
                 if (btnExport && p) {
-                    btnExport.href = `/api/admin/pendaftar/export.php?periode_id=${p.id}`;
+                    const expParams = new URLSearchParams({ periode_id: p.id });
+                    if (currentFilterStatus) expParams.set('status', currentFilterStatus);
+                    btnExport.href = `/api/admin/pendaftar/export.php?${expParams.toString()}`;
                 }
 
                 if (!p) {
@@ -157,6 +166,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 progBadge = '<span style="font-weight: 600; font-size: 0.8rem; color: #1e1b4b; background: #ede9fe; padding: 4px 10px; border-radius: 6px;">4 Bulan</span>';
             }
 
+            const stRow = (p.status_penetapan || '').toLowerCase().trim();
+            let rowStatusPill = '';
+            if (stRow === 'dibatalkan') {
+                rowStatusPill = '<div style="margin-top: 4px;"><span style="display: inline-block; font-size: 0.72rem; font-weight: 700; color: #475569; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 2px 7px; border-radius: 5px;">Dibatalkan</span></div>';
+            } else if (stRow === 'ditolak') {
+                rowStatusPill = '<div style="margin-top: 4px;"><span style="display: inline-block; font-size: 0.72rem; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 2px 7px; border-radius: 5px;">Ditolak</span></div>';
+            } else if (stRow === 'pengajuan') {
+                rowStatusPill = '<div style="margin-top: 4px;"><span style="display: inline-block; font-size: 0.72rem; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; padding: 2px 7px; border-radius: 5px;">Pengajuan Mandiri</span></div>';
+            }
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="font-size: 0.825rem; color: #64748b; font-family: monospace;">${escapeHtml(p.created_at)}</td>
@@ -166,7 +185,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">${escapeHtml(p.email)} • ${escapeHtml(p.no_hp || '-')}</div>
                 </td>
                 <td>${progBadge}</td>
-                <td style="font-weight: 600; color: #0b3d6b;">${escapeHtml(p.unit_nama)}</td>
+                <td style="font-weight: 600; color: #0b3d6b;">
+                    <div>${escapeHtml(p.unit_nama)}</div>
+                    ${rowStatusPill}
+                </td>
                 <td style="text-align: center;">
                     <div style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
                         <button type="button" class="btn-role-action btn-detail-item" data-idx="${idx}" style="padding: 6px 12px; font-size: 0.8rem;">
@@ -263,6 +285,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             statusBadge = '<span class="badge-status" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">Dipindahkan</span>';
         } else if (st === 'ditolak') {
             statusBadge = '<span class="badge-status" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;">Ditolak</span>';
+        } else if (st === 'dibatalkan') {
+            statusBadge = '<span class="badge-status" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;">Dibatalkan</span>';
+        } else if (st === 'pengajuan') {
+            statusBadge = '<span class="badge-status" style="background: #fffbeb; color: #92400e; border: 1px solid #fde68a;">Pengajuan Mandiri</span>';
         }
         badgeContainer.innerHTML = statusBadge;
 

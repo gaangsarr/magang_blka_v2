@@ -29,7 +29,7 @@ try {
             SUM(CASE WHEN p.status IN ('diterima', 'diverifikasi', 'dipindahkan') THEN 1 ELSE 0 END) AS total_diterima,
             SUM(CASE WHEN p.status = 'ditolak' THEN 1 ELSE 0 END) AS total_ditolak
         FROM periode pr
-        LEFT JOIN pendaftaran p ON p.periode_id = pr.id
+        LEFT JOIN pendaftaran p ON p.periode_id = pr.id AND p.status != 'dibatalkan'
         GROUP BY pr.id, pr.nama, pr.status, pr.tanggal_mulai, pr.tanggal_selesai, pr.created_at
         ORDER BY pr.id DESC
     ";

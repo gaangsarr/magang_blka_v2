@@ -185,7 +185,7 @@ try {
                 SELECT m.jurusan_id, COUNT(*) as jml
                 FROM pendaftaran p
                 JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan')
+                WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')
                 GROUP BY m.jurusan_id
             ");
             $stmtUsedP->execute([$uppId]);

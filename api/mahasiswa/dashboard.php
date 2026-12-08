@@ -112,31 +112,38 @@ try {
     if ($latestReg) {
         $isPengumumanBukaReg = (int)($latestReg['pengumuman_dibuka'] ?? 0) === 1;
         $isDitolak = ($latestReg['status'] === 'ditolak');
+        $isDibatalkan = ($latestReg['status'] === 'dibatalkan');
         $isPengMenunggu = ($latestReg['status'] === 'pengajuan');
         $displayStatus = $latestReg['status'];
-        if (!$isPengumumanBukaReg && !$isDitolak && !$isPengMenunggu) {
+        if (!$isPengumumanBukaReg && !$isDitolak && !$isDibatalkan && !$isPengMenunggu) {
             $displayStatus = 'menunggu_pengumuman';
         }
         $isInActivePeriode = ($activePeriode && (int)$latestReg['periode_id'] === (int)$activePeriode['id']);
+        $isPeriodeOpen = $activePeriode && !PeriodeHelper::isPeriodeExpired([
+            'tanggal_selesai' => $activePeriode['tanggal_selesai'] ?? null,
+            'jam_selesai'     => $activePeriode['jam_selesai'] ?? null,
+        ]);
         $canDownloadSurat = $isPengumumanBukaReg && in_array($latestReg['status'], ['diterima', 'dipindahkan'], true);
+        $bisaDibatalkan = ($isInActivePeriode && $isPeriodeOpen && in_array($latestReg['status'], ['diajukan', 'pengajuan'], true));
 
         $regForDashboard = [
             'id'                     => (int)$latestReg['id'],
             'periode_id'             => (int)$latestReg['periode_id'],
             'periode_nama'           => $latestReg['periode_nama'],
             'is_periode_aktif'       => $isInActivePeriode,
-            'is_menunggu_pengumuman' => (!$isPengumumanBukaReg && !$isDitolak),
+            'is_menunggu_pengumuman' => (!$isPengumumanBukaReg && !$isDitolak && !$isDibatalkan),
             'display_status'         => $displayStatus,
             'is_pengajuan'           => (int)($latestReg['is_pengajuan'] ?? 0) === 1,
             'is_dipindahkan'         => $isPengumumanBukaReg && (int)($latestReg['is_dipindahkan'] ?? 0) === 1,
-            'unit_nama'              => ($isPengumumanBukaReg || $isDitolak)
+            'unit_nama'              => ($isPengumumanBukaReg || $isDitolak || $isDibatalkan)
                 ? $latestReg['unit_nama']
                 : ($latestReg['unit_asal_nama'] ?: $latestReg['unit_nama']),
-            'unit_alamat'            => ($isPengumumanBukaReg || $isDitolak)
+            'unit_alamat'            => ($isPengumumanBukaReg || $isDitolak || $isDibatalkan)
                 ? ($latestReg['unit_alamat'] ?? null)
                 : (($latestReg['unit_asal_alamat'] ?? null) ?: ($latestReg['unit_alamat'] ?? null)),
-            'catatan_admin'          => ($isDitolak || $isPengumumanBukaReg) ? $latestReg['catatan_admin'] : null,
-            'bisa_daftar_ulang'      => ($isInActivePeriode && $isDitolak && $activePeriode !== null),
+            'catatan_admin'          => ($isDitolak || $isDibatalkan || $isPengumumanBukaReg) ? $latestReg['catatan_admin'] : null,
+            'bisa_daftar_ulang'      => ($isInActivePeriode && ($isDitolak || $isDibatalkan) && $isPeriodeOpen),
+            'bisa_dibatalkan'        => $bisaDibatalkan,
             'can_download_surat'     => $canDownloadSurat,
             'submitted_at'           => $latestReg['submitted_at'],
         ];

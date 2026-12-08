@@ -93,7 +93,9 @@ if (Auth::isLoggedInMahasiswa()) {
                 COALESCE(upp.entitas_id, p.pengajuan_entitas_id) AS entitas_id,
                 COALESCE(e.nama, e_peng.nama, p.pengajuan_unit_baru_nama, 'Unit Tujuan') AS nama_unit,
                 pr.nama AS nama_periode,
-                pr.pengumuman_dibuka
+                pr.pengumuman_dibuka,
+                pr.tanggal_selesai,
+                pr.jam_selesai
          FROM pendaftaran p
          JOIN periode pr ON p.periode_id = pr.id
          LEFT JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
@@ -106,14 +108,20 @@ if (Auth::isLoggedInMahasiswa()) {
     $pendaftaranAktif = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $isDitolakPeriodeAktif = ($pendaftaranAktif && $pendaftaranAktif['status'] === 'ditolak');
-    // Jika ditolak, mahasiswa TIDAK dianggap sudah terkunci mendaftar (bisa mendaftar ulang)
-    $sudahMendaftar = ($pendaftaranAktif && $pendaftaranAktif['status'] !== 'ditolak');
+    $isDibatalkanPeriodeAktif = ($pendaftaranAktif && $pendaftaranAktif['status'] === 'dibatalkan');
+    // Jika ditolak atau dibatalkan, mahasiswa TIDAK dianggap sudah terkunci mendaftar (bisa mendaftar ulang)
+    $sudahMendaftar = ($pendaftaranAktif && !in_array($pendaftaranAktif['status'], ['ditolak', 'dibatalkan'], true));
 
     $pendaftaranAktifSummary = null;
     if ($sudahMendaftar && $pendaftaranAktif) {
         $stRaw = (string)$pendaftaranAktif['status'];
         $isPub = (int)($pendaftaranAktif['pengumuman_dibuka'] ?? 0) === 1;
         $isPeng = (int)($pendaftaranAktif['is_pengajuan'] ?? 0) === 1;
+        $isPeriodeStillOpen = !\App\PeriodeHelper::isPeriodeExpired([
+            'tanggal_selesai' => $pendaftaranAktif['tanggal_selesai'] ?? null,
+            'jam_selesai'     => $pendaftaranAktif['jam_selesai'] ?? null,
+        ]);
+        $bisaDibatalkan = $isPeriodeStillOpen && in_array($stRaw, ['diajukan', 'pengajuan'], true);
 
         if ($stRaw === 'pengajuan') {
             $statusLabel = 'Menunggu Verifikasi Pengajuan Mandiri';
@@ -133,14 +141,15 @@ if (Auth::isLoggedInMahasiswa()) {
         }
 
         $pendaftaranAktifSummary = [
-            'id'           => (int)$pendaftaranAktif['id'],
-            'nama_periode' => (string)$pendaftaranAktif['nama_periode'],
-            'nama_unit'    => (string)$pendaftaranAktif['nama_unit'],
-            'program'      => (string)($pendaftaranAktif['program'] ?? ''),
-            'is_pengajuan' => $isPeng,
-            'status'       => $stRaw,
-            'status_label' => $statusLabel,
-            'status_tone'  => $statusTone,
+            'id'              => (int)$pendaftaranAktif['id'],
+            'nama_periode'    => (string)$pendaftaranAktif['nama_periode'],
+            'nama_unit'       => (string)$pendaftaranAktif['nama_unit'],
+            'program'         => (string)($pendaftaranAktif['program'] ?? ''),
+            'is_pengajuan'    => $isPeng,
+            'status'          => $stRaw,
+            'status_label'    => $statusLabel,
+            'status_tone'     => $statusTone,
+            'bisa_dibatalkan' => $bisaDibatalkan,
         ];
     }
 
@@ -229,10 +238,11 @@ if (Auth::isLoggedInMahasiswa()) {
             'id'   => (int)$activePeriode['id'],
             'nama' => $activePeriode['nama'],
         ] : null,
-        'sudah_mendaftar'        => $sudahMendaftar,
-        'pendaftaran_aktif'      => $pendaftaranAktifSummary,
+        'sudah_mendaftar'          => $sudahMendaftar,
+        'pendaftaran_aktif'        => $pendaftaranAktifSummary,
         'is_ditolak_periode_aktif' => $isDitolakPeriodeAktif,
-        'bisa_daftar_ulang'      => $isDitolakPeriodeAktif && (bool)$activePeriode,
+        'is_dibatalkan_periode_aktif' => $isDibatalkanPeriodeAktif,
+        'bisa_daftar_ulang'        => ($isDitolakPeriodeAktif || $isDibatalkanPeriodeAktif) && (bool)$activePeriode,
         'unit_ditolak_sebelumnya_upp_id' => $isDitolakPeriodeAktif ? (int)$pendaftaranAktif['unit_pelaksana_periode_id'] : null,
         'unit_ditolak_nama'      => $isDitolakPeriodeAktif ? $pendaftaranAktif['nama_unit'] : null,
         'alasan_penolakan'       => $isDitolakPeriodeAktif ? $pendaftaranAktif['catatan_admin'] : null,

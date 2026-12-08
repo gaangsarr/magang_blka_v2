@@ -284,12 +284,12 @@ try {
         $nowStr = date('Y-m-d H:i:s');
 
         if ($existing) {
-            if ($existing['status'] !== 'ditolak') {
+            if (!in_array($existing['status'], ['ditolak', 'dibatalkan'], true)) {
                 throw new UserException('Anda sudah memiliki pendaftaran atau pengajuan aktif pada periode ini.');
             }
             $pendaftaranId = (int)$existing['id'];
 
-            if (!empty($existing['unit_pelaksana_periode_id'])) {
+            if ($existing['status'] === 'ditolak' && !empty($existing['unit_pelaksana_periode_id'])) {
                 $pdo->prepare("
                     INSERT INTO pendaftaran_histori_penolakan (
                         pendaftaran_id, mahasiswa_id, periode_id, unit_pelaksana_periode_id, catatan_admin, ditolak_pada, created_at

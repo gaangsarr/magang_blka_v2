@@ -60,13 +60,13 @@ class PengajuanHelper
               AND expired_at <= NOW()
         ")->execute([$uppId]);
 
-        // 1. Pendaftaran aktif (bukan ditolak & bukan pengajuan menunggu)
+        // 1. Pendaftaran aktif (bukan ditolak, pengajuan menunggu, atau dibatalkan)
         $stmtP = $pdo->prepare("
             SELECT m.jurusan_id, COUNT(*) AS cnt
             FROM pendaftaran p
             JOIN mahasiswa m ON p.mahasiswa_id = m.id
             WHERE p.unit_pelaksana_periode_id = ?
-              AND p.status NOT IN ('ditolak', 'pengajuan')
+              AND p.status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')
             GROUP BY m.jurusan_id
         ");
         $stmtP->execute([$uppId]);

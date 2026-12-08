@@ -111,11 +111,12 @@ try {
         $existingReg = $stmtCekReg->fetch(PDO::FETCH_ASSOC);
 
         if ($existingReg) {
-            if ($existingReg['status'] !== 'ditolak') {
+            if (!in_array($existingReg['status'], ['ditolak', 'dibatalkan'], true)) {
                 throw new UserException('Anda sudah memiliki pendaftaran aktif pada periode ini.');
             }
             // Mahasiswa berstatus ditolak tidak boleh memilih kembali unit yang sama yang menolaknya
-            if ((int)$existingReg['unit_pelaksana_periode_id'] === $uppId) {
+            // (berbeda dengan status dibatalkan yang tetap diperbolehkan memilih unit yang sama)
+            if ($existingReg['status'] === 'ditolak' && (int)$existingReg['unit_pelaksana_periode_id'] === $uppId) {
                 throw new UserException('Anda telah ditolak dari unit ini. Silakan pilih unit pelaksana lain yang tersedia.');
             }
         }

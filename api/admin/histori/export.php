@@ -50,7 +50,7 @@ try {
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
         JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
         JOIN entitas_perusahaan e ON upp.entitas_id = e.id
-        WHERE p.periode_id = :pid
+        WHERE p.periode_id = :pid AND p.status != 'dibatalkan'
         ORDER BY p.id DESC
     ";
 

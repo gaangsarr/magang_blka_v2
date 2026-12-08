@@ -92,6 +92,8 @@ try {
             $whereClauses[] = 'p.status = :status';
             $params[':status'] = $filterStatus;
         }
+    } else {
+        $whereClauses[] = "p.status != 'dibatalkan'";
     }
 
     if ($filterProgram !== '') {

@@ -118,6 +118,18 @@ function showAlreadyRegisteredState(regInfo, fallbackPeriodeNama) {
         statusEl.textContent = regInfo?.status_label || 'Menunggu Verifikasi';
         statusEl.className = `sp-status-pill ${regInfo?.status_tone === 'open' ? 'open' : 'wait'}`;
     }
+    let cancelHint = document.getElementById('pg-reg-cancel-hint');
+    if (regInfo?.bisa_dibatalkan) {
+        if (!cancelHint) {
+            cancelHint = document.createElement('p');
+            cancelHint.id = 'pg-reg-cancel-hint';
+            cancelHint.style.cssText = 'margin: 12px 0 0; font-size: 0.84rem; color: #475569; line-height: 1.5;';
+            box.appendChild(cancelHint);
+        }
+        cancelHint.innerHTML = 'Ingin membatalkan pendaftaran atau beralih jalur sebelum diproses admin? Batalkan pendaftaran Anda di halaman <a href="/status.html" style="color: #0b3d6b; font-weight: 700; text-decoration: underline;">Riwayat</a>.';
+    } else if (cancelHint) {
+        cancelHint.remove();
+    }
     box.classList.remove('hidden');
 }
 

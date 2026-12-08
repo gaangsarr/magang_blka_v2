@@ -149,11 +149,11 @@ try {
             $stmtPem->execute([$uppId]);
             $selectedPeminatan = $stmtPem->fetchAll(PDO::FETCH_ASSOC);
 
-            // Hitung statistik pendaftar masuk ke unit ini pada periode ini
+            // Hitung statistik pendaftar masuk ke unit ini pada periode ini (kecualikan dibatalkan)
             $stmtStats = $pdo->prepare("
                 SELECT status, COUNT(*) AS jml
                 FROM pendaftaran
-                WHERE unit_pelaksana_periode_id = :upp_id AND periode_id = :pid
+                WHERE unit_pelaksana_periode_id = :upp_id AND periode_id = :pid AND status != 'dibatalkan'
                 GROUP BY status
             ");
             $stmtStats->execute([':upp_id' => $uppId, ':pid' => $periodeId]);

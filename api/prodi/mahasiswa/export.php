@@ -70,6 +70,8 @@ try {
             $where[] = 'p.status = :status';
             $params[':status'] = $statusFilter;
         }
+    } else {
+        $where[] = "p.status != 'dibatalkan'";
     }
 
     $whereSql = implode(' AND ', $where);

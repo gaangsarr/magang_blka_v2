@@ -94,7 +94,7 @@ try {
             SUM(CASE WHEN p.status = 'dipindahkan' THEN 1 ELSE 0 END) AS dipindahkan
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id
+        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id AND p.status != 'dibatalkan'
     ");
     $stmtKpi->execute([
         ':periode_id' => $periodeId,
@@ -125,7 +125,7 @@ try {
             COUNT(*) AS total
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id
+        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id AND p.status != 'dibatalkan'
         GROUP BY p.program
         ORDER BY total DESC
     ");
@@ -147,7 +147,7 @@ try {
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
         JOIN entitas_perusahaan ep ON upp.entitas_id = ep.id
-        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id
+        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id AND p.status != 'dibatalkan'
         GROUP BY ep.id, ep.nama, ep.singkatan
         ORDER BY total_pelamar DESC
         LIMIT 6
@@ -168,7 +168,7 @@ try {
         JOIN peminatan pem ON pp.peminatan_id = pem.id
         JOIN pendaftaran p ON pp.pendaftaran_id = p.id
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id
+        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id AND p.status != 'dibatalkan'
         GROUP BY pem.id, pem.nama
         ORDER BY total_peminat DESC
     ");
@@ -201,7 +201,7 @@ try {
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
         JOIN entitas_perusahaan ep ON upp.entitas_id = ep.id
-        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id
+        WHERE p.periode_id = :periode_id AND m.jurusan_id = :jurusan_id AND p.status != 'dibatalkan'
         ORDER BY p.submitted_at DESC
         LIMIT 5
     ");

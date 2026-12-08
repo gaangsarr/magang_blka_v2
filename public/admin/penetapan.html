@@ -47,6 +47,29 @@
             width: 100%;
             margin-top: 16px;
         }
+        .badge-dibatalkan {
+            background: #f1f5f9 !important;
+            color: #475569 !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        .btn-action-pill.pill-reset {
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-action-pill.pill-reset:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+        .btn-action-pill.pill-cancel-admin {
+            background: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+        }
+        .btn-action-pill.pill-cancel-admin:hover {
+            background: #ffe4e6;
+            color: #9f1239;
+        }
     </style>
 </head>
 <body class="admin-body">
@@ -179,9 +202,11 @@
                                 <select id="filter-status" class="admin-input-field" style="padding-left: 14px; background: #ffffff;">
                                     <option value="">Semua Status</option>
                                     <option value="diajukan">Belum Ditetapkan</option>
+                                    <option value="pengajuan">Pengajuan Mandiri</option>
                                     <option value="diterima">Diterima</option>
                                     <option value="dipindahkan">Dipindahkan Paksa</option>
                                     <option value="ditolak">Ditolak</option>
+                                    <option value="dibatalkan">Dibatalkan</option>
                                 </select>
                             </div>
                         </div>
@@ -432,7 +457,7 @@
     </div>
 
     <script type="module" src="/js/admin/common.js?v=20261018_linkedin"></script>
-    <script type="module" src="/js/admin/penetapan.js?v=20261018_linkedin"></script>
+    <script type="module" src="/js/admin/penetapan.js?v=20261208_cancel"></script>
 </body>
 </html>
 

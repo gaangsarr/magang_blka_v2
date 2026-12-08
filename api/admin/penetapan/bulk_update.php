@@ -34,7 +34,7 @@ if (empty($pendaftaranIds) || !is_array($pendaftaranIds) || $statusTarget === ''
     exit;
 }
 
-$validStatuses = ['diajukan', 'diverifikasi', 'diterima', 'dipindahkan', 'ditolak'];
+$validStatuses = ['diajukan', 'diverifikasi', 'diterima', 'dipindahkan', 'ditolak', 'dibatalkan'];
 if (!in_array($statusTarget, $validStatuses, true)) {
     http_response_code(400);
     echo json_encode(['error' => 'Status tidak valid.']);
@@ -63,6 +63,10 @@ try {
                 PenetapanHelper::tolakPeserta($pdo, $pendaftaranId, $catatanAdmin, $adminId, 'admin_blka');
             } elseif ($statusTarget === 'dipindahkan') {
                 PenetapanHelper::ajukanPemindahan($pdo, $pendaftaranId, (int)$newUppId, $catatanAdmin, $adminId, 'admin_blka');
+            } elseif ($statusTarget === 'dibatalkan') {
+                PenetapanHelper::batalkanPendaftaran($pdo, $pendaftaranId, $adminId, 'admin_blka', $catatanAdmin);
+            } elseif ($statusTarget === 'diajukan') {
+                PenetapanHelper::resetStatusKeMenunggu($pdo, $pendaftaranId, $adminId, $catatanAdmin);
             } else {
                 $stmtUpd = $pdo->prepare("
                     UPDATE pendaftaran 

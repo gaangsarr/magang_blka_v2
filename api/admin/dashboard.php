@@ -6,6 +6,7 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 use Dotenv\Dotenv;
 use App\Database;
 use App\Auth;
+use App\ReservasiHelper;
 
 $root = dirname(__DIR__, 2);
 Dotenv::createImmutable($root)->safeLoad();
@@ -16,6 +17,11 @@ Auth::requireAdminApi(); // QUALITY-01: standardisasi auth guard admin
 
 try {
     $pdo = Database::getInstance();
+
+    // Bersihkan reservasi kadaluarsa (throttled 15 detik) agar angka kuota terisi akurat
+    try {
+        ReservasiHelper::cleanupExpiredIfDue($pdo, 15);
+    } catch (\Throwable $_) {}
     
     // 0. Ambil list periode
     $stmtAllPeriode = $pdo->query("
@@ -80,8 +86,8 @@ try {
         }
     }
     
-    // 2. Total pendaftar
-    $stmtPendaftar = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE periode_id = ?");
+    // 2. Total pendaftar (kecualikan yang sudah dibatalkan)
+    $stmtPendaftar = $pdo->prepare("SELECT COUNT(*) FROM pendaftaran WHERE periode_id = ? AND status != 'dibatalkan'");
     $stmtPendaftar->execute([$periodeId]);
     $totalPendaftar = (int)$stmtPendaftar->fetchColumn();
     
@@ -99,11 +105,11 @@ try {
     $terisiKuota = max(0, $totalKuota - $sisaKuota);
     $persenOkupansi = $totalKuota > 0 ? round(($terisiKuota / $totalKuota) * 100, 1) : 0;
 
-    // 4. Breakdown Status Seleksi
+    // 4. Breakdown Status Seleksi (kecualikan dibatalkan)
     $stmtStatus = $pdo->prepare("
         SELECT status, is_dipindahkan, COUNT(*) as jml 
         FROM pendaftaran 
-        WHERE periode_id = ? 
+        WHERE periode_id = ? AND status != 'dibatalkan'
         GROUP BY status, is_dipindahkan
     ");
     $stmtStatus->execute([$periodeId]);
@@ -198,7 +204,7 @@ try {
         FROM pendaftaran_peminatan pp
         JOIN pendaftaran p ON pp.pendaftaran_id = p.id
         JOIN peminatan pm ON pp.peminatan_id = pm.id
-        WHERE p.periode_id = ?
+        WHERE p.periode_id = ? AND p.status != 'dibatalkan'
         GROUP BY pm.id, pm.nama
         ORDER BY jumlah DESC
         LIMIT 8
@@ -212,7 +218,7 @@ try {
         FROM pendaftaran p
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
-        WHERE p.periode_id = ?
+        WHERE p.periode_id = ? AND p.status != 'dibatalkan'
         GROUP BY j.id, j.nama_jurusan
         ORDER BY jumlah DESC
     ");

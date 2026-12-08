@@ -111,6 +111,15 @@ function renderHeroStatus(data) {
             actionsHtml = `
                 <a href="/status.html?id=${encodeURIComponent(reg.id)}" class="sp-btn-primary">Lihat Hasil &amp; Unduh Surat</a>
             `;
+        } else if (reg.bisa_daftar_ulang && reg.display_status === 'dibatalkan') {
+            pillText = 'Pendaftaran Dibatalkan';
+            pillClass = 'neutral';
+            heading = `Pendaftaran di ${reg.unit_nama} telah dibatalkan`;
+            desc = `Periode ${per ? per.nama : reg.periode_nama} masih dibuka. Anda dapat mendaftar ulang di unit yang sama maupun unit PLN lain.`;
+            actionsHtml = `
+                <a href="/daftar.html" class="sp-btn-primary">Daftar Ulang</a>
+                <a href="/status.html?id=${encodeURIComponent(reg.id)}" class="sp-btn-secondary">Lihat Riwayat</a>
+            `;
         } else if (reg.bisa_daftar_ulang) {
             pillText = 'Perlu Daftar Ulang';
             pillClass = 'danger';

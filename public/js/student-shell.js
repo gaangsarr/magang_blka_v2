@@ -493,6 +493,7 @@
 
     window.StudentShell = {
         setProfile: applyUserProfile,
+        refreshIdentity: fetchStudentIdentity,
         markHasilSeen: function () {
             markHasilAsSeen(latestStatusMeta);
         },

@@ -789,7 +789,7 @@ class KuotaExcelHelper
                 SELECT p.unit_pelaksana_periode_id AS upp_id, m.jurusan_id, COUNT(*) AS jml
                 FROM pendaftaran p
                 JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                WHERE p.unit_pelaksana_periode_id IN ({$inUpp}) AND p.status NOT IN ('ditolak', 'pengajuan')
+                WHERE p.unit_pelaksana_periode_id IN ({$inUpp}) AND p.status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')
                 GROUP BY p.unit_pelaksana_periode_id, m.jurusan_id
             ")->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $uid = (int)$row['upp_id'];
@@ -1264,7 +1264,7 @@ class KuotaExcelHelper
                         SELECT m.jurusan_id, COUNT(*) AS jml
                         FROM pendaftaran p
                         JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                        WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan')
+                        WHERE p.unit_pelaksana_periode_id = ? AND p.status NOT IN ('ditolak', 'pengajuan', 'dibatalkan')
                         GROUP BY m.jurusan_id
                     ");
                     $stmtUsedP->execute([$uppId]);

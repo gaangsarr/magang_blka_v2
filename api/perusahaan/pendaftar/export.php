@@ -98,7 +98,7 @@ try {
         JOIN mahasiswa m ON p.mahasiswa_id = m.id
         JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
         LEFT JOIN jurusan j ON m.jurusan_id = j.id
-        WHERE p.periode_id = :pid AND upp.entitas_id = :eid {$whereStatus}
+        WHERE p.periode_id = :pid AND upp.entitas_id = :eid AND p.status != 'dibatalkan' {$whereStatus}
         ORDER BY p.submitted_at DESC
     ");
     $stmtData->execute($queryParams);

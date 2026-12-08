@@ -335,8 +335,10 @@ class NotifikasiHelper
                 WHERE p_tgt.mahasiswa_id = :vis_mid2
                   AND p_tgt.periode_id = n.periode_id
                   AND (
-                      n.target_nilai IS NULL
-                      OR n.target_nilai NOT LIKE '%\"status_list\":[\"%'
+                      (
+                          (n.target_nilai IS NULL OR n.target_nilai NOT LIKE '%\"status_list\":[\"%')
+                          AND p_tgt.status != 'dibatalkan'
+                      )
                       OR n.target_nilai LIKE CONCAT('%\"', p_tgt.status, '\"%')
                   )
             ))",
@@ -804,6 +806,7 @@ class NotifikasiHelper
             WHERE mahasiswa_id = ?
               AND ref_tipe = 'pengumuman_penetapan'
               AND ref_id = ?
+              AND status = 'tayang'
             ORDER BY id DESC
             LIMIT 1
         ");
