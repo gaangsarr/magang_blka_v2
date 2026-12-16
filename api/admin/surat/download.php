@@ -41,7 +41,7 @@ try {
     if (!$targetUnit) {
         http_response_code(404);
         header('Content-Type: text/plain; charset=utf-8');
-        echo 'Data unit tidak ditemukan atau tidak memiliki mahasiswa berstatus diterima pada periode ini.';
+        echo 'Entitas tujuan surat tidak ditemukan atau tidak memiliki mahasiswa berstatus diterima pada periode ini.';
         exit;
     }
 
@@ -49,7 +49,7 @@ try {
     if (empty($students)) {
         http_response_code(404);
         header('Content-Type: text/plain; charset=utf-8');
-        echo 'Tidak ada data mahasiswa diterima untuk unit ini.';
+        echo 'Tidak ada data mahasiswa diterima untuk entitas tujuan surat ini.';
         exit;
     }
 

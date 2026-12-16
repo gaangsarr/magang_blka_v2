@@ -33,7 +33,7 @@ try {
         exit;
     }
 
-    $downloadFileName = 'Surat_Penempatan_Seluruh_Unit_Periode_' . $periodeId . '_' . date('Ymd_His') . '.zip';
+    $downloadFileName = 'Surat_Penempatan_PLN_Group_Periode_' . $periodeId . '_' . date('Ymd_His') . '.zip';
 
     header('Content-Description: File Transfer');
     header('Content-Type: application/zip');

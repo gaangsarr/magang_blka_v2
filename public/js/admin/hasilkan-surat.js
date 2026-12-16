@@ -115,7 +115,9 @@ async function loadSuratData(periodeId = null) {
         const data = await res.json();
 
         if (!data.ok) {
-            showAdminAlert(data.error || 'Terjadi kesalahan saat memuat data surat.', 'error', 'Gagal Memuat Data');
+            const errMsg = data.error || 'Terjadi kesalahan saat memuat data surat.';
+            renderTableErrorState(errMsg);
+            showAdminAlert(errMsg, 'error', 'Gagal Memuat Data');
             return;
         }
 
@@ -131,7 +133,28 @@ async function loadSuratData(periodeId = null) {
 
     } catch (err) {
         console.error('[hasilkan-surat.js] Error:', err);
+        renderTableErrorState('Gagal menghubungi server untuk memuat konfigurasi surat.');
         showAdminAlert('Gagal menghubungi server untuk memuat konfigurasi surat.', 'error', 'Koneksi Bermasalah');
+    }
+}
+
+function renderTableErrorState(message) {
+    const tbody = document.getElementById('units-table-body');
+    const infoCount = document.getElementById('units-count-info');
+    if (infoCount) {
+        infoCount.innerText = 'Gagal memuat daftar tujuan surat';
+    }
+    if (tbody) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 36px; color: #991b1b;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                        <span style="font-weight: 700;">${escapeHtml(message)}</span>
+                        <span style="font-size: 0.82rem; color: #475569;">Periksa koneksi atau muat ulang halaman ini.</span>
+                    </div>
+                </td>
+            </tr>
+        `;
     }
 }
 
@@ -256,9 +279,9 @@ function renderPeriodSelector(periodes, selectedId, units = []) {
                 ${announcementIcon}
                 <span>${escapeHtml(announcementText)}</span>
             </span>
-            <span class="meta-chip meta-chip-stat">
+            <span class="meta-chip meta-chip-stat tabular-nums">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/></svg>
-                <span>${totalUnitsCount} Unit (${totalMhsAccepted} Mahasiswa)</span>
+                <span>${totalUnitsCount} Surat Tujuan (${totalMhsAccepted} Mahasiswa)</span>
             </span>
         `;
     }
@@ -276,6 +299,10 @@ function populateConfigForm(config, periodeId) {
     document.getElementById('cfg-tanggal-surat').value = config.tanggal_surat || '';
     document.getElementById('cfg-tahun-akademik').value = config.tahun_akademik || '';
     document.getElementById('cfg-perihal').value = config.perihal || '';
+    const jabatanTujuanEl = document.getElementById('cfg-jabatan-tujuan');
+    if (jabatanTujuanEl) {
+        jabatanTujuanEl.value = (config.jabatan_tujuan !== undefined && config.jabatan_tujuan !== null) ? config.jabatan_tujuan : 'General Manager';
+    }
     document.getElementById('cfg-jabatan-ttd').value = config.jabatan_penandatangan || '';
     document.getElementById('cfg-nama-ttd').value = config.nama_penandatangan || '';
     document.getElementById('cfg-tembusan').value = config.tembusan || '1.  HTD PLN Pusat';
@@ -323,10 +350,12 @@ function updateTableNomorSuratPreview() {
     const startNum = parseInt(document.getElementById('cfg-nomor-start').value, 10) || 1;
 
     document.querySelectorAll('.preview-nomor-cell').forEach((cell, idx) => {
-        const curNum = startNum + idx;
+        const seqOffsetAttr = cell.getAttribute('data-seq-index');
+        const seqOffset = seqOffsetAttr !== null ? parseInt(seqOffsetAttr, 10) : idx;
+        const curNum = startNum + (Number.isNaN(seqOffset) ? idx : seqOffset);
         const formatted = formatNomorSuratJs(template, curNum);
         if (formatted === '(Tulis Tangan / Belum Diisi)') {
-            cell.innerHTML = `<span style="font-style: italic; color: #94a3b8; font-weight: 500;">(Tulis Tangan / Belum Diisi)</span>`;
+            cell.innerHTML = `<span style="font-style: italic; color: #64748b; font-weight: 500;">(Tulis Tangan / Belum Diisi)</span>`;
         } else {
             cell.innerText = formatted;
         }
@@ -359,18 +388,30 @@ function renderUnitsTable(units, config, filterText = '') {
                 </td>
             </tr>
         `;
-        if (infoCount) infoCount.innerText = '0 Kantor Unit PLN ditemukan';
+        if (infoCount) infoCount.innerText = '0 Surat Tujuan PLN Group ditemukan';
         renderPaginationNavSurat('pagination-nav-surat', 'pagination-info-surat', 0, 1, pageSizeSurat, (p) => renderUnitsTablePage(p, config));
         return;
     }
 
-    // Filter daftar unit jika ada pencarian
+    // Filter daftar surat tujuan termasuk pencarian nama unit bawahan & lokasi yang tercakup
     let displayUnits = units;
     if (filterText) {
         displayUnits = units.filter(u => {
             const nama = (u.unit_nama || '').toLowerCase();
+            const singkatan = (u.unit_singkatan || '').toLowerCase();
             const alamat = (u.unit_alamat || '').toLowerCase();
-            return nama.includes(filterText) || alamat.includes(filterText);
+            const kategori = (u.kategori_label || '').toLowerCase();
+            if (nama.includes(filterText) || singkatan.includes(filterText) || alamat.includes(filterText) || kategori.includes(filterText)) {
+                return true;
+            }
+            const cakupan = Array.isArray(u.cakupan_unit) ? u.cakupan_unit : [];
+            return cakupan.some(c => {
+                if ((c.nama || '').toLowerCase().includes(filterText) || (c.singkatan || '').toLowerCase().includes(filterText)) {
+                    return true;
+                }
+                const lokasiList = Array.isArray(c.lokasi_list) ? c.lokasi_list : [];
+                return lokasiList.some(loc => (loc || '').toLowerCase().includes(filterText));
+            });
         });
     }
 
@@ -378,15 +419,17 @@ function renderUnitsTable(units, config, filterText = '') {
     currentPageSurat = 1;
 
     let totalMhsDisplay = 0;
+    let totalLokasiDisplay = 0;
     displayUnits.forEach(u => {
         totalMhsDisplay += parseInt(u.total_mahasiswa, 10) || 0;
+        totalLokasiDisplay += parseInt(u.total_lokasi, 10) || 0;
     });
 
     if (infoCount) {
         if (filterText) {
-            infoCount.innerText = `Menampilkan ${displayUnits.length} dari ${units.length} Kantor Unit PLN (${totalMhsDisplay} Mahasiswa Diterima)`;
+            infoCount.innerText = `Menampilkan ${displayUnits.length} dari ${units.length} Surat Tujuan PLN Group (${totalMhsDisplay} Mahasiswa di ${totalLokasiDisplay} Lokasi)`;
         } else {
-            infoCount.innerText = `Menampilkan ${units.length} Kantor Unit PLN (${totalMhsDisplay} Total Mahasiswa Diterima)`;
+            infoCount.innerText = `Menampilkan ${units.length} Surat Tujuan PLN Group (${totalMhsDisplay} Total Mahasiswa di ${totalLokasiDisplay} Lokasi Magang)`;
         }
     }
 
@@ -406,9 +449,9 @@ function renderUnitsTablePage(page = 1, config = null) {
             <tr>
                 <td colspan="6" style="text-align: center; padding: 32px; color: #64748b;">
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                        <span style="font-weight: 600;">Tidak ditemukan unit yang cocok dengan pencarian</span>
-                        <span style="font-size: 0.8rem; color: #94a3b8;">Coba gunakan kata kunci nama kantor atau kota lainnya.</span>
+                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <span style="font-weight: 600; color: #334155;">Tidak ditemukan tujuan surat yang cocok dengan pencarian</span>
+                        <span style="font-size: 0.8rem; color: #475569;">Coba kata kunci nama perusahaan (mis. Indonesia Power) atau unit bawahan (mis. Pusdiklat, UID, UP3).</span>
                     </div>
                 </td>
             </tr>
@@ -431,35 +474,92 @@ function renderUnitsTablePage(page = 1, config = null) {
     pageItems.forEach((u, idx) => {
         const rowNumber = startIdx + idx + 1;
         const origIdx = currentUnits.findIndex(orig => orig.unit_id === u.unit_id);
-        const seq = startNum + (origIdx >= 0 ? origIdx : startIdx + idx);
+        const seqOffset = origIdx >= 0 ? origIdx : (startIdx + idx);
+        const seq = startNum + seqOffset;
         const noSurat = formatNomorSuratJs(template, seq);
         const isTulisTangan = noSurat === '(Tulis Tangan / Belum Diisi)';
         const noSuratHtml = isTulisTangan
-            ? `<span class="preview-nomor-cell" style="font-style: italic; color: #94a3b8; font-weight: 500; font-size: 0.85rem;">(Tulis Tangan / Belum Diisi)</span>`
-            : `<code class="preview-nomor-cell" style="background: #f1f5f9; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; color: #0f172a; white-space: pre;">${escapeHtml(noSurat)}</code>`;
+            ? `<span class="preview-nomor-cell" data-seq-index="${seqOffset}" style="font-style: italic; color: #64748b; font-weight: 500; font-size: 0.85rem;">(Tulis Tangan / Belum Diisi)</span>`
+            : `<code class="preview-nomor-cell tabular-nums" data-seq-index="${seqOffset}" style="background: #f1f5f9; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; color: #0f172a; white-space: pre;">${escapeHtml(noSurat)}</code>`;
         const mhsCount = parseInt(u.total_mahasiswa, 10) || 0;
+        const lokasiCount = parseInt(u.total_lokasi, 10) || 0;
+        const cakupan = Array.isArray(u.cakupan_unit) ? u.cakupan_unit : [];
 
-        const alamat = u.unit_alamat ? escapeHtml(u.unit_alamat) : '<span style="color: #94a3b8; font-style: italic;">Alamat belum diatur di Master Unit</span>';
+        const tipeKey = u.target_tipe || 'other';
+        const catClass = ['holding', 'subholding', 'anak_perusahaan'].includes(tipeKey)
+            ? `surat-cat-${tipeKey}`
+            : 'surat-cat-other';
+        const catLabel = u.kategori_label || 'PLN Group';
+
+        const panelId = `coverage-panel-${escapeHtml(u.unit_id)}`;
+        let coverageHtml = '';
+        if (cakupan.length > 0) {
+            const hasSubUnits = !(cakupan.length === 1 && cakupan[0].is_direct_target);
+            const summaryLabel = hasSubUnits
+                ? `${cakupan.length} Sub-Tabel Induk &middot; ${lokasiCount} Lokasi`
+                : 'Penempatan langsung di kantor induk';
+
+            let itemsHtml = '';
+            cakupan.forEach((cg) => {
+                const label = cg.is_direct_target ? `${cg.nama} (Kantor Pusat)` : cg.nama;
+                const subLocs = Array.isArray(cg.lokasi_list) ? cg.lokasi_list : [];
+                const showSubLocs = subLocs.length > 1 || (subLocs.length === 1 && subLocs[0] !== cg.nama);
+                const subLocsHtml = showSubLocs
+                    ? `<div class="surat-coverage-sublocs">Lokasi: ${escapeHtml(subLocs.join(', '))}</div>`
+                    : '';
+                itemsHtml += `
+                    <li class="surat-coverage-item">
+                        <div class="surat-coverage-item-head">
+                            <strong>${escapeHtml(label)}</strong>
+                            <span class="tabular-nums" style="color: #065f46; font-weight: 700; white-space: nowrap;">${parseInt(cg.jumlah_mahasiswa, 10) || 0} Mhs</span>
+                        </div>
+                        ${subLocsHtml}
+                    </li>
+                `;
+            });
+
+            coverageHtml = `
+                <div class="surat-coverage-meta">
+                    <span class="tabular-nums">${summaryLabel}</span>
+                    ${hasSubUnits ? `
+                        <button type="button" class="surat-coverage-toggle" data-coverage-target="${panelId}" aria-expanded="false" aria-controls="${panelId}">
+                            <span>Lihat rincian</span>
+                        </button>
+                    ` : ''}
+                </div>
+                ${hasSubUnits ? `
+                    <div id="${panelId}" class="surat-coverage-panel" hidden>
+                        <ul class="surat-coverage-list">${itemsHtml}</ul>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        const alamat = u.unit_alamat ? escapeHtml(u.unit_alamat) : '<span style="color: #64748b; font-style: italic;">Alamat belum diatur di Master Unit</span>';
 
         rowsHtml += `
             <tr>
-                <td style="text-align: center; font-weight: 600; color: #64748b;">${rowNumber}</td>
-                <td>
+                <td class="tabular-nums" style="text-align: center; font-weight: 600; color: #475569; vertical-align: top;">${rowNumber}</td>
+                <td style="vertical-align: top;">
                     ${noSuratHtml}
                 </td>
-                <td>
-                    <strong style="color: #0b3d6b; font-size: 0.925rem;">${escapeHtml(u.unit_nama)}</strong>
+                <td style="vertical-align: top;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span class="surat-cat-badge ${catClass}">${escapeHtml(catLabel)}</span>
+                        <strong style="color: #0b3d6b; font-size: 0.925rem;">${escapeHtml(u.unit_nama)}</strong>
+                    </div>
+                    ${coverageHtml}
                 </td>
-                <td style="font-size: 0.825rem; color: #475569; max-width: 320px;">
+                <td style="font-size: 0.825rem; color: #475569; max-width: 300px; vertical-align: top;">
                     ${alamat}
                 </td>
-                <td style="text-align: center;">
-                    <span style="display: inline-block; background: #ecfdf5; color: #065f46; font-weight: 700; padding: 4px 12px; border-radius: 8px; font-size: 0.85rem;">
+                <td style="text-align: center; vertical-align: top;">
+                    <span class="tabular-nums" style="display: inline-block; background: #ecfdf5; color: #065f46; font-weight: 700; padding: 4px 12px; border-radius: 8px; font-size: 0.85rem;">
                         ${mhsCount} Mahasiswa
                     </span>
                 </td>
-                <td style="text-align: center;">
-                    <a href="/api/admin/surat/download.php?periode_id=${encodeURIComponent(currentPeriodeId)}&unit_id=${encodeURIComponent(u.unit_id)}" class="btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 0.8rem; background: #0b3d6b; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(11, 61, 107, 0.15);">
+                <td style="text-align: center; vertical-align: top;">
+                    <a href="/api/admin/surat/download.php?periode_id=${encodeURIComponent(currentPeriodeId)}&unit_id=${encodeURIComponent(u.unit_id)}" class="btn-download-docx">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         <span>Download DOCX</span>
                     </a>
@@ -469,6 +569,25 @@ function renderUnitsTablePage(page = 1, config = null) {
     });
 
     tbody.innerHTML = rowsHtml;
+
+    tbody.querySelectorAll('.surat-coverage-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-coverage-target');
+            const panel = targetId ? document.getElementById(targetId) : null;
+            if (!panel) return;
+            const willOpen = panel.hasAttribute('hidden');
+            if (willOpen) {
+                panel.removeAttribute('hidden');
+                btn.setAttribute('aria-expanded', 'true');
+                btn.querySelector('span').innerText = 'Sembunyikan rincian';
+            } else {
+                panel.setAttribute('hidden', '');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.querySelector('span').innerText = 'Lihat rincian';
+            }
+        });
+    });
+
     renderPaginationNavSurat('pagination-nav-surat', 'pagination-info-surat', totalItems, safePage, pageSizeSurat, (p) => renderUnitsTablePage(p, config));
 }
 
@@ -483,7 +602,7 @@ function renderPaginationNavSurat(containerId, infoId, totalItems, currentPage, 
     const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
     const endIdx = Math.min(safePage * pageSize, totalItems);
 
-    info.innerText = `Menampilkan ${startIdx} - ${endIdx} dari ${totalItems} unit kantor`;
+    info.innerText = `Menampilkan ${startIdx} - ${endIdx} dari ${totalItems} surat tujuan`;
     container.innerHTML = '';
 
     if (totalPages <= 1) return;
@@ -579,6 +698,7 @@ async function saveSuratConfig() {
         tanggal_surat: document.getElementById('cfg-tanggal-surat').value.trim(),
         tahun_akademik: document.getElementById('cfg-tahun-akademik').value.trim(),
         perihal: document.getElementById('cfg-perihal').value.trim(),
+        jabatan_tujuan: (document.getElementById('cfg-jabatan-tujuan')?.value ?? '').trim(),
         jabatan_penandatangan: document.getElementById('cfg-jabatan-ttd').value.trim(),
         nama_penandatangan: document.getElementById('cfg-nama-ttd').value.trim(),
         tembusan: document.getElementById('cfg-tembusan').value.trim(),

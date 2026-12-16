@@ -131,11 +131,11 @@ class SuratGenerator
             $stmtInsert = $pdo->prepare("
                 INSERT INTO konfigurasi_surat (
                     periode_id, public_token, nomor_surat_template, nomor_surat_start,
-                    tanggal_surat, tahun_akademik, perihal, jabatan_penandatangan,
+                    tanggal_surat, tahun_akademik, perihal, jabatan_tujuan, jabatan_penandatangan,
                     nama_penandatangan, tembusan, link_data_publik, updated_at
                 ) VALUES (
                     :pid, :token, :tpl, 1,
-                    :tgl, :thn, :perihal, :jabatan,
+                    :tgl, :thn, :perihal, :jabatan_tujuan, :jabatan,
                     :nama, :tembusan, :link, NOW()
                 )
                 ON DUPLICATE KEY UPDATE
@@ -148,6 +148,7 @@ class SuratGenerator
                 ':tgl' => $tglDefault,
                 ':thn' => $tahunAkademikDefault,
                 ':perihal' => $perihalDefault,
+                ':jabatan_tujuan' => 'General Manager',
                 ':jabatan' => 'Wakil Rektor III Bidang Kemahasiswaan',
                 ':nama' => 'Ir. Purnomo, S.T., M.T.',
                 ':tembusan' => "1.  HTD PLN Pusat",
@@ -161,6 +162,7 @@ class SuratGenerator
                 'nomor_surat_start' => 1,
                 'tanggal_surat' => $tglDefault,
                 'perihal' => $perihalDefault,
+                'jabatan_tujuan' => 'General Manager',
                 'tahun_akademik' => $tahunAkademikDefault,
                 'program_text' => $progText,
                 'jabatan_penandatangan' => 'Wakil Rektor III Bidang Kemahasiswaan',
@@ -174,6 +176,10 @@ class SuratGenerator
         if (empty($cfg['public_token'])) {
             $pdo->prepare("UPDATE konfigurasi_surat SET public_token = :token WHERE periode_id = :pid")->execute([':token' => $token, ':pid' => $periodeId]);
             $cfg['public_token'] = $token;
+        }
+
+        if (!array_key_exists('jabatan_tujuan', $cfg) || $cfg['jabatan_tujuan'] === null) {
+            $cfg['jabatan_tujuan'] = 'General Manager';
         }
 
         // Tautan data publik selalu menggunakan domain statis https://intern.itpln.ac.id
@@ -244,6 +250,7 @@ class SuratGenerator
                 nomor_surat_start,
                 tanggal_surat,
                 perihal,
+                jabatan_tujuan,
                 tahun_akademik,
                 jabatan_penandatangan,
                 nama_penandatangan,
@@ -257,6 +264,7 @@ class SuratGenerator
                 :nomor_surat_start,
                 :tanggal_surat,
                 :perihal,
+                :jabatan_tujuan,
                 :tahun_akademik,
                 :jabatan_penandatangan,
                 :nama_penandatangan,
@@ -270,6 +278,7 @@ class SuratGenerator
                 nomor_surat_start = VALUES(nomor_surat_start),
                 tanggal_surat = VALUES(tanggal_surat),
                 perihal = VALUES(perihal),
+                jabatan_tujuan = VALUES(jabatan_tujuan),
                 tahun_akademik = VALUES(tahun_akademik),
                 jabatan_penandatangan = VALUES(jabatan_penandatangan),
                 nama_penandatangan = VALUES(nama_penandatangan),
@@ -279,6 +288,10 @@ class SuratGenerator
         ";
 
         $stmt = $pdo->prepare($sql);
+        $jabatanTujuan = array_key_exists('jabatan_tujuan', $data)
+            ? trim((string)$data['jabatan_tujuan'])
+            : 'General Manager';
+
         return $stmt->execute([
             ':periode_id' => $periodeId,
             ':public_token' => $token,
@@ -286,6 +299,7 @@ class SuratGenerator
             ':nomor_surat_start' => !empty($data['nomor_surat_start']) ? (int)$data['nomor_surat_start'] : 1,
             ':tanggal_surat' => $data['tanggal_surat'] ?? null,
             ':perihal' => $data['perihal'] ?? null,
+            ':jabatan_tujuan' => $jabatanTujuan,
             ':tahun_akademik' => $data['tahun_akademik'] ?? null,
             ':jabatan_penandatangan' => $data['jabatan_penandatangan'] ?? null,
             ':nama_penandatangan' => $data['nama_penandatangan'] ?? null,
@@ -295,60 +309,367 @@ class SuratGenerator
     }
 
     /**
-     * Ambil daftar unit yang memiliki mahasiswa diterima pada periode ini beserta rekap prodi
+     * Muat seluruh peta entitas_perusahaan dalam satu query ringan untuk resolusi hierarki PLN Group
+     */
+    public static function loadEntitasMap(PDO $pdo): array
+    {
+        $stmt = $pdo->query("SELECT id, tipe, parent_id, nama, singkatan, alamat FROM entitas_perusahaan");
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $id = (int)$row['id'];
+            $map[$id] = [
+                'id' => $id,
+                'tipe' => (string)($row['tipe'] ?? ''),
+                'parent_id' => ($row['parent_id'] !== null && $row['parent_id'] !== '') ? (int)$row['parent_id'] : null,
+                'nama' => (string)($row['nama'] ?? ''),
+                'singkatan' => (string)($row['singkatan'] ?? ''),
+                'alamat' => (string)($row['alamat'] ?? ''),
+            ];
+        }
+        return $map;
+    }
+
+    /**
+     * Temukan entitas kanonik Holding PT PLN (Persero) / PLN Pusat
+     */
+    public static function findCanonicalPlnHolding(array $entitasMap): ?array
+    {
+        foreach ($entitasMap as $entity) {
+            if (($entity['tipe'] ?? '') !== 'holding') {
+                continue;
+            }
+            $singkatan = trim((string)($entity['singkatan'] ?? ''));
+            $nama = trim((string)($entity['nama'] ?? ''));
+            if (strcasecmp($singkatan, 'PLN Pusat') === 0 || strcasecmp($nama, 'PT PLN (Persero)') === 0) {
+                return $entity;
+            }
+        }
+
+        if (isset($entitasMap[1]) && ($entitasMap[1]['tipe'] ?? '') === 'holding') {
+            return $entitasMap[1];
+        }
+
+        foreach ($entitasMap as $entity) {
+            if (($entity['tipe'] ?? '') === 'holding' && preg_match('/^(PT\s+)?PLN\s*\(Persero\)/i', trim((string)($entity['nama'] ?? '')))) {
+                return $entity;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Tentukan apakah sebuah entitas bertipe 'holding' merupakan bagian dari Holding PT PLN (Persero)
+     * (termasuk 5 Pusat: Pusdiklat, Pusertif, Pusharlis, Puslitbang, Pusmanpro yang di DB ber-parent_id NULL)
+     */
+    public static function isPlnHoldingEntity(array $entity, ?array $canonicalPlnHolding = null): bool
+    {
+        if (($entity['tipe'] ?? '') !== 'holding') {
+            return false;
+        }
+        if ($canonicalPlnHolding !== null && (int)$entity['id'] === (int)$canonicalPlnHolding['id']) {
+            return true;
+        }
+
+        $nama = trim((string)($entity['nama'] ?? ''));
+        $singkatan = strtoupper(trim((string)($entity['singkatan'] ?? '')));
+
+        if (preg_match('/^(PT\s+)?PLN(\b|\s)/i', $nama)) {
+            return true;
+        }
+
+        $plnPusatSingkatan = ['PLN PUSAT', 'PUSDIKLAT', 'PUSERTIF', 'PUSHARLIS', 'PUSMANPRO', 'PUSLITBANG'];
+        return in_array($singkatan, $plnPusatSingkatan, true);
+    }
+
+    /**
+     * Metadata kategori dan urutan tampil berdasarkan Struktur PLN Group
+     */
+    public static function getCategoryMeta(string $tipe, bool $isPlnGroup = true): array
+    {
+        if ($tipe === 'holding') {
+            return $isPlnGroup
+                ? ['label' => 'Holding', 'rank' => 1]
+                : ['label' => 'Mitra Lainnya', 'rank' => 4];
+        }
+        if ($tipe === 'subholding') {
+            return ['label' => 'Sub Holding', 'rank' => 2];
+        }
+        if ($tipe === 'anak_perusahaan') {
+            return ['label' => 'Anak Perusahaan', 'rank' => 3];
+        }
+        return ['label' => 'Unit', 'rank' => 4];
+    }
+
+    /**
+     * Petakan sebuah entitas penempatan ke:
+     * 1) target: Entitas penerima surat (PT PLN Persero, Subholding, atau Anak Perusahaan langsung)
+     * 2) lampiran_group: Grup sub-tabel Unit Induk / Divisi di dalam lampiran surat
+     */
+    public static function resolvePlacementHierarchy(int $entitasId, array $entitasMap, ?array $canonicalPlnHolding = null): ?array
+    {
+        if (!isset($entitasMap[$entitasId])) {
+            return null;
+        }
+
+        if ($canonicalPlnHolding === null) {
+            $canonicalPlnHolding = self::findCanonicalPlnHolding($entitasMap);
+        }
+
+        // Telusuri parent_id ke atas sampai root dengan proteksi cycle
+        $chainLeafToRoot = [];
+        $visited = [];
+        $cursorId = $entitasId;
+
+        while ($cursorId !== null && isset($entitasMap[$cursorId]) && !isset($visited[$cursorId])) {
+            $visited[$cursorId] = true;
+            $node = $entitasMap[$cursorId];
+            $chainLeafToRoot[] = $node;
+            $parentId = $node['parent_id'] ?? null;
+            $cursorId = ($parentId !== null && $parentId !== '' && isset($entitasMap[(int)$parentId]))
+                ? (int)$parentId
+                : null;
+        }
+
+        $chainFromRoot = array_reverse($chainLeafToRoot);
+
+        // 1. Cek apakah ada node subholding di dalam chain (menang atas anak_perusahaan seperti NPC di bawah Nusantara Power)
+        $subholdingIdx = null;
+        $anakPerusahaanIdx = null;
+        foreach ($chainFromRoot as $idx => $node) {
+            if ($node['tipe'] === 'subholding' && $subholdingIdx === null) {
+                $subholdingIdx = $idx;
+                break;
+            }
+            if ($node['tipe'] === 'anak_perusahaan' && $anakPerusahaanIdx === null) {
+                $anakPerusahaanIdx = $idx;
+            }
+        }
+
+        $isPlnGroup = true;
+        $isDirectTarget = false;
+
+        if ($subholdingIdx !== null) {
+            $target = $chainFromRoot[$subholdingIdx];
+            if (isset($chainFromRoot[$subholdingIdx + 1])) {
+                $lampiranGroup = $chainFromRoot[$subholdingIdx + 1];
+            } else {
+                $lampiranGroup = $target;
+                $isDirectTarget = true;
+            }
+        } elseif ($anakPerusahaanIdx !== null) {
+            $target = $chainFromRoot[$anakPerusahaanIdx];
+            if (isset($chainFromRoot[$anakPerusahaanIdx + 1])) {
+                $lampiranGroup = $chainFromRoot[$anakPerusahaanIdx + 1];
+            } else {
+                $lampiranGroup = $target;
+                $isDirectTarget = true;
+            }
+        } else {
+            $root = $chainFromRoot[0];
+            $isPlnHolding = ($root['tipe'] === 'holding') && self::isPlnHoldingEntity($root, $canonicalPlnHolding);
+
+            if ($isPlnHolding && $canonicalPlnHolding !== null) {
+                $target = $canonicalPlnHolding;
+                if ((int)$root['id'] !== (int)$canonicalPlnHolding['id']) {
+                    // 5 Pusat (Pusdiklat, Pusertif, Pusharlis, Puslitbang, Pusmanpro) dan turunannya
+                    $lampiranGroup = $root;
+                } elseif (isset($chainFromRoot[1])) {
+                    // Unit Induk (UID, UIW, UIP, UIT, UIP2B, UIP3B, UIK Dwipantara) dan turunannya
+                    $lampiranGroup = $chainFromRoot[1];
+                } else {
+                    // Penempatan langsung di PT PLN (Persero) Kantor Pusat
+                    $lampiranGroup = $canonicalPlnHolding;
+                    $isDirectTarget = true;
+                }
+            } else {
+                $isPlnGroup = false;
+                $target = $root;
+                if (isset($chainFromRoot[1])) {
+                    $lampiranGroup = $chainFromRoot[1];
+                } else {
+                    $lampiranGroup = $root;
+                    $isDirectTarget = true;
+                }
+            }
+        }
+
+        $meta = self::getCategoryMeta((string)$target['tipe'], $isPlnGroup);
+
+        return [
+            'target' => [
+                'id' => (int)$target['id'],
+                'tipe' => (string)$target['tipe'],
+                'nama' => (string)$target['nama'],
+                'singkatan' => (string)($target['singkatan'] ?? ''),
+                'alamat' => (string)($target['alamat'] ?? ''),
+                'kategori_label' => $meta['label'],
+                'sort_rank' => $meta['rank'],
+            ],
+            'lampiran_group' => [
+                'id' => (int)$lampiranGroup['id'],
+                'nama' => (string)$lampiranGroup['nama'],
+                'singkatan' => (string)($lampiranGroup['singkatan'] ?? ''),
+                'is_direct_target' => $isDirectTarget,
+            ],
+        ];
+    }
+
+    /**
+     * Ambil daftar tujuan surat gabungan (Holding PLN Pusat, Sub Holding, Anak Perusahaan)
+     * yang memiliki mahasiswa diterima pada periode ini beserta rekap prodi dan cakupan unit
      */
     public static function getUnitsSummary(PDO $pdo, int $periodeId): array
     {
+        $entitasMap = self::loadEntitasMap($pdo);
+        $canonicalPlnHolding = self::findCanonicalPlnHolding($entitasMap);
+
         $sql = "
-            SELECT 
-                e.id AS unit_id,
-                e.nama AS unit_nama,
-                e.alamat AS unit_alamat,
-                COUNT(p.id) AS total_mahasiswa,
-                COUNT(DISTINCT m.jurusan_id) AS total_prodi
+            SELECT
+                p.id AS pendaftaran_id,
+                upp.entitas_id,
+                e.nama AS lokasi_nama,
+                COALESCE(j.nama_jurusan, 'Program Studi Lain') AS prodi
             FROM pendaftaran p
             JOIN mahasiswa m ON p.mahasiswa_id = m.id
+            LEFT JOIN jurusan j ON m.jurusan_id = j.id
             JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
             JOIN entitas_perusahaan e ON upp.entitas_id = e.id
             WHERE p.periode_id = :pid AND p.status IN ('diterima', 'dipindahkan')
-            GROUP BY e.id, e.nama, e.alamat
-            ORDER BY e.nama ASC
         ";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute([':pid' => $periodeId]);
-        $units = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        foreach ($units as &$u) {
-            $uId = (int)$u['unit_id'];
-            $sqlProdi = "
-                SELECT 
-                    COALESCE(j.nama_jurusan, 'Program Studi Lain') AS prodi,
-                    COUNT(p.id) AS jumlah
-                FROM pendaftaran p
-                JOIN mahasiswa m ON p.mahasiswa_id = m.id
-                LEFT JOIN jurusan j ON m.jurusan_id = j.id
-                JOIN unit_pelaksana_periode upp ON p.unit_pelaksana_periode_id = upp.id
-                WHERE p.periode_id = :pid AND upp.entitas_id = :uid AND p.status IN ('diterima', 'dipindahkan')
-                GROUP BY prodi
-                ORDER BY jumlah DESC, prodi ASC
-            ";
-            $stmtProdi = $pdo->prepare($sqlProdi);
-            $stmtProdi->execute([':pid' => $periodeId, ':uid' => $uId]);
-            $u['prodi_breakdown'] = $stmtProdi->fetchAll(PDO::FETCH_ASSOC);
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $entitasId = (int)$row['entitas_id'];
+            $resolved = self::resolvePlacementHierarchy($entitasId, $entitasMap, $canonicalPlnHolding);
+            if ($resolved === null) {
+                continue;
+            }
+
+            $target = $resolved['target'];
+            $lampiranGroup = $resolved['lampiran_group'];
+            $targetId = $target['id'];
+            $groupId = $lampiranGroup['id'];
+            $prodi = (string)$row['prodi'];
+            $lokasiNama = (string)$row['lokasi_nama'];
+
+            if (!isset($grouped[$targetId])) {
+                $grouped[$targetId] = [
+                    'unit_id' => $targetId,
+                    'unit_nama' => $target['nama'],
+                    'unit_singkatan' => $target['singkatan'],
+                    'unit_alamat' => $target['alamat'],
+                    'target_tipe' => $target['tipe'],
+                    'kategori_label' => $target['kategori_label'],
+                    'sort_rank' => $target['sort_rank'],
+                    'total_mahasiswa' => 0,
+                    'prodi_map' => [],
+                    'lokasi_map' => [],
+                    'sub_groups' => [],
+                ];
+            }
+
+            $grouped[$targetId]['total_mahasiswa']++;
+            $grouped[$targetId]['prodi_map'][$prodi] = ($grouped[$targetId]['prodi_map'][$prodi] ?? 0) + 1;
+            $grouped[$targetId]['lokasi_map'][$entitasId] = $lokasiNama;
+
+            if (!isset($grouped[$targetId]['sub_groups'][$groupId])) {
+                $grouped[$targetId]['sub_groups'][$groupId] = [
+                    'id' => $groupId,
+                    'nama' => $lampiranGroup['nama'],
+                    'singkatan' => $lampiranGroup['singkatan'],
+                    'is_direct_target' => $lampiranGroup['is_direct_target'],
+                    'jumlah_mahasiswa' => 0,
+                    'lokasi_map' => [],
+                ];
+            }
+
+            $grouped[$targetId]['sub_groups'][$groupId]['jumlah_mahasiswa']++;
+            $grouped[$targetId]['sub_groups'][$groupId]['lokasi_map'][$entitasId] = $lokasiNama;
         }
+
+        $units = [];
+        foreach ($grouped as $item) {
+            $prodiBreakdown = [];
+            foreach ($item['prodi_map'] as $prodiName => $jumlah) {
+                $prodiBreakdown[] = [
+                    'prodi' => $prodiName,
+                    'jumlah' => $jumlah,
+                ];
+            }
+            usort($prodiBreakdown, static function (array $a, array $b): int {
+                if ($b['jumlah'] !== $a['jumlah']) {
+                    return $b['jumlah'] <=> $a['jumlah'];
+                }
+                return strcasecmp($a['prodi'], $b['prodi']);
+            });
+
+            $cakupanUnit = [];
+            foreach ($item['sub_groups'] as $sg) {
+                $lokasiList = array_values($sg['lokasi_map']);
+                sort($lokasiList, SORT_NATURAL | SORT_FLAG_CASE);
+                $cakupanUnit[] = [
+                    'id' => $sg['id'],
+                    'nama' => $sg['nama'],
+                    'singkatan' => $sg['singkatan'],
+                    'is_direct_target' => $sg['is_direct_target'],
+                    'jumlah_mahasiswa' => $sg['jumlah_mahasiswa'],
+                    'jumlah_lokasi' => count($lokasiList),
+                    'lokasi_list' => $lokasiList,
+                ];
+            }
+            usort($cakupanUnit, static function (array $a, array $b): int {
+                if ($a['is_direct_target'] !== $b['is_direct_target']) {
+                    return $a['is_direct_target'] ? -1 : 1;
+                }
+                return strcasecmp($a['nama'], $b['nama']);
+            });
+
+            $units[] = [
+                'unit_id' => $item['unit_id'],
+                'unit_nama' => $item['unit_nama'],
+                'unit_singkatan' => $item['unit_singkatan'],
+                'unit_alamat' => $item['unit_alamat'],
+                'target_tipe' => $item['target_tipe'],
+                'kategori_label' => $item['kategori_label'],
+                'sort_rank' => $item['sort_rank'],
+                'total_mahasiswa' => $item['total_mahasiswa'],
+                'total_prodi' => count($prodiBreakdown),
+                'total_sub_unit' => count($cakupanUnit),
+                'total_lokasi' => count($item['lokasi_map']),
+                'prodi_breakdown' => $prodiBreakdown,
+                'cakupan_unit' => $cakupanUnit,
+            ];
+        }
+
+        usort($units, static function (array $a, array $b): int {
+            if ($a['sort_rank'] !== $b['sort_rank']) {
+                return $a['sort_rank'] <=> $b['sort_rank'];
+            }
+            return strcasecmp($a['unit_nama'], $b['unit_nama']);
+        });
 
         return $units;
     }
 
     /**
-     * Ambil daftar detail mahasiswa diterima untuk unit tertentu
+     * Ambil daftar detail mahasiswa diterima untuk satu entitas target surat gabungan
+     * beserta metadata grup sub-tabel Unit Induk untuk lampiran DOCX
      */
-    public static function getStudentsForUnit(PDO $pdo, int $periodeId, int $unitEntitasId): array
+    public static function getStudentsForUnit(PDO $pdo, int $periodeId, int $targetEntitasId): array
     {
+        $entitasMap = self::loadEntitasMap($pdo);
+        $canonicalPlnHolding = self::findCanonicalPlnHolding($entitasMap);
+
         $sql = "
             SELECT 
                 p.id AS pendaftaran_id,
+                upp.entitas_id,
                 m.nim,
                 p.nama_snapshot AS nama,
                 p.jenis_kelamin,
@@ -357,7 +678,7 @@ class SuratGenerator
                 p.ipk,
                 p.jumlah_sks,
                 COALESCE(GROUP_CONCAT(DISTINCT pem.nama SEPARATOR ', '), '-') AS peminatan,
-                j.nama_jurusan AS prodi,
+                COALESCE(j.nama_jurusan, 'Program Studi Lain') AS prodi,
                 e.nama AS lokasi_magang,
                 p.program
             FROM pendaftaran p
@@ -367,14 +688,46 @@ class SuratGenerator
             JOIN entitas_perusahaan e ON upp.entitas_id = e.id
             LEFT JOIN pendaftaran_peminatan pp ON p.id = pp.pendaftaran_id
             LEFT JOIN peminatan pem ON pp.peminatan_id = pem.id
-            WHERE p.periode_id = :pid AND upp.entitas_id = :uid AND p.status IN ('diterima', 'dipindahkan')
-            GROUP BY p.id, m.nim, p.nama_snapshot, p.jenis_kelamin, p.no_hp, p.alamat, p.rt, p.rw, p.kelurahan, p.kecamatan, p.kota_kabupaten, p.provinsi, p.ipk, p.jumlah_sks, j.nama_jurusan, e.nama, p.program
-            ORDER BY j.nama_jurusan ASC, p.nama_snapshot ASC
+            WHERE p.periode_id = :pid AND p.status IN ('diterima', 'dipindahkan')
+            GROUP BY p.id, upp.entitas_id, m.nim, p.nama_snapshot, p.jenis_kelamin, p.no_hp, p.alamat, p.rt, p.rw, p.kelurahan, p.kecamatan, p.kota_kabupaten, p.provinsi, p.ipk, p.jumlah_sks, j.nama_jurusan, e.nama, p.program
         ";
 
         $stmt = $pdo->prepare($sql);
-        $stmt->execute([':pid' => $periodeId, ':uid' => $unitEntitasId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt->execute([':pid' => $periodeId]);
+        $allRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $students = [];
+        foreach ($allRows as $row) {
+            $resolved = self::resolvePlacementHierarchy((int)$row['entitas_id'], $entitasMap, $canonicalPlnHolding);
+            if ($resolved === null || $resolved['target']['id'] !== $targetEntitasId) {
+                continue;
+            }
+            $row['lampiran_group_id'] = $resolved['lampiran_group']['id'];
+            $row['lampiran_group_nama'] = $resolved['lampiran_group']['nama'];
+            $row['lampiran_group_is_direct'] = $resolved['lampiran_group']['is_direct_target'];
+            $students[] = $row;
+        }
+
+        usort($students, static function (array $a, array $b): int {
+            if ($a['lampiran_group_is_direct'] !== $b['lampiran_group_is_direct']) {
+                return $a['lampiran_group_is_direct'] ? -1 : 1;
+            }
+            $cmpGroup = strcasecmp((string)$a['lampiran_group_nama'], (string)$b['lampiran_group_nama']);
+            if ($cmpGroup !== 0) {
+                return $cmpGroup;
+            }
+            $cmpLokasi = strcasecmp((string)$a['lokasi_magang'], (string)$b['lokasi_magang']);
+            if ($cmpLokasi !== 0) {
+                return $cmpLokasi;
+            }
+            $cmpProdi = strcasecmp((string)$a['prodi'], (string)$b['prodi']);
+            if ($cmpProdi !== 0) {
+                return $cmpProdi;
+            }
+            return strcasecmp((string)$a['nama'], (string)$b['nama']);
+        });
+
+        return $students;
     }
 
     /**
@@ -401,7 +754,7 @@ class SuratGenerator
     }
 
     /**
-     * Format Judul Lampiran agar DI PLN tidak turun ke baris baru dan tidak dobel PLN PLN
+     * Format Judul Lampiran agar DI PLN tidak turun ke baris baru dan tidak dobel PLN/PT
      */
     public static function formatLampiranTitle(string $unitNama): array
     {
@@ -411,7 +764,8 @@ class SuratGenerator
         if (preg_match('/^PLN\s+(.+)$/i', $cleanUnit, $m)) {
             $line1 = "DAFTAR NAMA MAHASISWA MAGANG MBKM PLN GROUP DI PLN";
             $line2 = strtoupper($m[1]);
-        } elseif (preg_match('/^PT\s+PLN\s*(.*)$/i', $cleanUnit)) {
+        } elseif (preg_match('/^PT\s+/i', $cleanUnit)) {
+            // Mencakup "PT PLN (Persero)", "PT PLN Indonesia Power", "PT Haleyora Power", "PT Energi Manajemen Indonesia", dll.
             $line1 = "DAFTAR NAMA MAHASISWA MAGANG MBKM PLN GROUP DI";
             $line2 = strtoupper($cleanUnit);
         } else {
@@ -431,7 +785,8 @@ class SuratGenerator
         string $tanggalSurat,
         string $perihal,
         string $unitNama,
-        string $unitAlamat
+        string $unitAlamat,
+        string $jabatanTujuan = 'General Manager'
     ): string {
         $perihalLines = explode("\n", str_replace("\r", "", $perihal));
         $perihalXml = '';
@@ -443,6 +798,10 @@ class SuratGenerator
         }
 
         $cleanUnit = preg_replace('/^General Manager\s+/i', '', trim($unitNama));
+        $cleanJabatanTujuan = trim($jabatanTujuan);
+        $jabatanTujuanXml = $cleanJabatanTujuan !== ''
+            ? '<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>' . self::escapeXml($cleanJabatanTujuan) . '</w:t></w:r></w:p>'
+            : '';
 
         $xml = '<w:tbl xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
           <w:tblPr>
@@ -507,7 +866,7 @@ class SuratGenerator
               <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto" w:before="60"/></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>Kepada Yth.</w:t></w:r></w:p>
             </w:tc>
           </w:tr>
-          <!-- Row 3: Perihal & General Manager [Unit] + Alamat -->
+          <!-- Row 3: Perihal & Tujuan Surat + Alamat -->
           <w:tr>
             <w:tc>
               <w:tcPr><w:tcW w:w="1250" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>
@@ -523,7 +882,7 @@ class SuratGenerator
             </w:tc>
             <w:tc>
               <w:tcPr><w:tcW w:w="4475" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>
-              <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>General Manager</w:t></w:r></w:p>
+              ' . $jabatanTujuanXml . '
               <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>' . self::escapeXml($cleanUnit) . '</w:t></w:r></w:p>
               <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>' . self::escapeXml($unitAlamat) . '</w:t></w:r></w:p>
             </w:tc>
@@ -741,6 +1100,66 @@ class SuratGenerator
     }
 
     /**
+     * Render Lampiran dalam bentuk sub-tabel per Unit Induk / Divisi dengan page break antar sub-tabel
+     * dan penomoran (kolom No) mulai dari 1 pada setiap sub-tabel.
+     */
+    public static function buildLampiranSectionsXml(array $students): string
+    {
+        if (empty($students)) {
+            return '';
+        }
+
+        $groups = [];
+        foreach ($students as $s) {
+            $hasGroupMeta = array_key_exists('lampiran_group_id', $s) || array_key_exists('lampiran_group_nama', $s);
+            $key = $hasGroupMeta
+                ? (string)($s['lampiran_group_id'] ?? $s['lampiran_group_nama'] ?? 'default')
+                : 'default';
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'nama' => (string)($s['lampiran_group_nama'] ?? $s['lokasi_magang'] ?? 'Unit Penempatan'),
+                    'is_direct_target' => $hasGroupMeta ? !empty($s['lampiran_group_is_direct']) : true,
+                    'students' => [],
+                ];
+            }
+            $groups[$key]['students'][] = $s;
+        }
+
+        $groupList = array_values($groups);
+
+        // Jika seluruh peserta ditempatkan langsung di entitas target tanpa unit bawahan, cetak 1 tabel polos tanpa sub-judul duplikat
+        if (count($groupList) === 1 && $groupList[0]['is_direct_target']) {
+            return self::buildLampiranTableXml($groupList[0]['students']);
+        }
+
+        $sectionsXml = '';
+        foreach ($groupList as $idx => $group) {
+            $groupTitle = $group['is_direct_target']
+                ? ($group['nama'] . ' (Kantor Pusat)')
+                : $group['nama'];
+            $count = count($group['students']);
+            $headingText = ($idx + 1) . '. ' . $groupTitle . ' (' . $count . ' Mahasiswa)';
+            $pageBreakXml = ($idx > 0) ? "\n        <w:pageBreakBefore/>" : '';
+
+            $sectionsXml .= '
+    <w:p>
+      <w:pPr>
+        <w:keepNext/>' . $pageBreakXml . '
+        <w:spacing w:before="60" w:after="80" w:line="260" w:lineRule="auto"/>
+        <w:ind w:left="0" w:right="0"/>
+        <w:jc w:val="left"/>
+        <w:rPr><w:b/><w:color w:val="0B3D6B"/><w:sz w:val="22"/></w:rPr>
+      </w:pPr>
+      <w:r><w:rPr><w:b/><w:color w:val="0B3D6B"/><w:sz w:val="22"/></w:rPr><w:t>' . self::escapeXml($headingText) . '</w:t></w:r>
+    </w:p>
+    ' . self::buildLampiranTableXml($group['students']);
+        }
+
+        return $sectionsXml;
+    }
+
+    /**
      * Generate file DOCX untuk satu unit tertentu
      */
     public static function generateDocxForUnit(array $config, array $unitData, array $students, int $unitIndex): string
@@ -871,6 +1290,9 @@ class SuratGenerator
         $nomorSurat = self::formatNomorSurat($config['nomor_surat_template'] ?? '', $currentSeq);
         $tanggalSurat = $config['tanggal_surat'] ?? ('Jakarta, ' . self::formatIndonesianDate(date('Y-m-d')));
         $perihal = $config['perihal'] ?? 'Penyampaian Penempatan Mahasiswa Magang PLN Group';
+        $jabatanTujuan = array_key_exists('jabatan_tujuan', $config) && $config['jabatan_tujuan'] !== null
+            ? (string)$config['jabatan_tujuan']
+            : 'General Manager';
         $tahunAkademik = $config['tahun_akademik'] ?? (date('Y') . '/' . (date('Y') + 1));
         $programText = $config['program_text'] ?? '5 Bulan';
         $jabatanTtd = $config['jabatan_penandatangan'] ?? 'Wakil Rektor III Bidang Kemahasiswaan';
@@ -886,8 +1308,8 @@ class SuratGenerator
         $totalProdi = count($prodiCounts);
 
         $prodiTableXml = self::buildProdiTableXml($prodiCounts, $totalMahasiswa);
-        $lampiranTableXml = self::buildLampiranTableXml($students);
-        $headerTableXml = self::buildHeaderTableXml($nomorSurat, $tanggalSurat, $perihal, $unitNama, $unitAlamat);
+        $lampiranTableXml = self::buildLampiranSectionsXml($students);
+        $headerTableXml = self::buildHeaderTableXml($nomorSurat, $tanggalSurat, $perihal, $unitNama, $unitAlamat, $jabatanTujuan);
         [$lampiranTitle1, $lampiranTitle2] = self::formatLampiranTitle($unitNama);
 
         $tembusanRaw = $config['tembusan'] ?? "1.  HTD PLN Pusat";
@@ -1085,23 +1507,38 @@ class SuratGenerator
             mkdir($tempDir, 0777, true);
         }
 
-        $zipPath = $tempDir . '/Surat_Penempatan_Seluruh_Unit_Periode_' . $periodeId . '.zip';
+        $zipPath = $tempDir . '/Surat_Penempatan_PLN_Group_Periode_' . $periodeId . '.zip';
         $zipArchive = new ZipArchive();
         if ($zipArchive->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new \RuntimeException('Gagal membuat arsip ZIP.');
         }
 
+        $usedNames = [];
+        $tempDocxPaths = [];
         foreach ($units as $index => $u) {
             $students = self::getStudentsForUnit($pdo, $periodeId, (int)$u['unit_id']);
             if (empty($students)) {
                 continue;
             }
             $docxPath = self::generateDocxForUnit($config, $u, $students, $index);
+            $tempDocxPaths[] = $docxPath;
             $fileName = basename($docxPath);
+            if (isset($usedNames[$fileName])) {
+                $usedNames[$fileName]++;
+                $fileName = preg_replace('/\.docx$/i', '_' . $usedNames[$fileName] . '.docx', $fileName);
+            } else {
+                $usedNames[$fileName] = 1;
+            }
             $zipArchive->addFile($docxPath, $fileName);
         }
 
         $zipArchive->close();
+
+        foreach ($tempDocxPaths as $docxPath) {
+            @unlink($docxPath);
+            @rmdir(dirname($docxPath));
+        }
+
         return $zipPath;
     }
 }
