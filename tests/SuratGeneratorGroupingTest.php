@@ -163,6 +163,30 @@ class SuratGeneratorGroupingTest extends TestCase
                 'singkatan' => 'MITRA',
                 'alamat' => 'Jakarta',
             ],
+            1299 => [
+                'id' => 1299,
+                'tipe' => 'holding',
+                'parent_id' => null,
+                'nama' => 'UIK DWIPANTARA',
+                'singkatan' => '',
+                'alamat' => 'Gedung ex Pusenlis lt. 3, Jl. KS Tubun I No.2, Jakarta Barat',
+            ],
+            1300 => [
+                'id' => 1300,
+                'tipe' => 'unit_induk',
+                'parent_id' => 1299,
+                'nama' => 'UPDK Dwipantara 1',
+                'singkatan' => 'UPDK 1',
+                'alamat' => 'Jakarta Barat',
+            ],
+            1301 => [
+                'id' => 1301,
+                'tipe' => 'unit_pelaksana',
+                'parent_id' => 1300,
+                'nama' => 'ULPLTD Dwipantara A',
+                'singkatan' => 'ULPLTD A',
+                'alamat' => 'Jakarta Barat',
+            ],
         ];
     }
 
@@ -203,6 +227,17 @@ class SuratGeneratorGroupingTest extends TestCase
             $this->assertSame(1, $res['target']['id']);
             $this->assertSame(31, $res['lampiran_group']['id']);
             $this->assertSame('PLN Unit Induk Distribusi Jawa Barat', $res['lampiran_group']['nama']);
+        }
+
+        // UIK DWIPANTARA yang diinput sebagai tipe 'holding' tanpa awalan "PLN" dan tanpa singkatan,
+        // beserta seluruh sub-unit di bawahnya -> masuk PLN Pusat, grup UIK DWIPANTARA
+        foreach ([1299, 1300, 1301] as $id) {
+            $res = SuratGenerator::resolvePlacementHierarchy($id, $map, $pln);
+            $this->assertSame(1, $res['target']['id']);
+            $this->assertSame('Holding', $res['target']['kategori_label']);
+            $this->assertSame(1299, $res['lampiran_group']['id']);
+            $this->assertSame('UIK DWIPANTARA', $res['lampiran_group']['nama']);
+            $this->assertFalse($res['lampiran_group']['is_direct_target']);
         }
     }
 

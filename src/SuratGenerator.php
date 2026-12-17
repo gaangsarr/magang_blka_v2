@@ -360,7 +360,8 @@ class SuratGenerator
 
     /**
      * Tentukan apakah sebuah entitas bertipe 'holding' merupakan bagian dari Holding PT PLN (Persero)
-     * (termasuk 5 Pusat: Pusdiklat, Pusertif, Pusharlis, Puslitbang, Pusmanpro yang di DB ber-parent_id NULL)
+     * (termasuk 5 Pusat: Pusdiklat, Pusertif, Pusharlis, Puslitbang, Pusmanpro, serta UIK/UID/UIW/UIP/UIT/UP3B
+     * yang di database ber-tipe 'holding' dengan parent_id NULL)
      */
     public static function isPlnHoldingEntity(array $entity, ?array $canonicalPlnHolding = null): bool
     {
@@ -374,12 +375,17 @@ class SuratGenerator
         $nama = trim((string)($entity['nama'] ?? ''));
         $singkatan = strtoupper(trim((string)($entity['singkatan'] ?? '')));
 
-        if (preg_match('/^(PT\s+)?PLN(\b|\s)/i', $nama)) {
+        $plnHoldingPattern = '/^(?:(?:PT\s+)?PLN(?:\b|\s)|UIK\b|UID\b|UIW\b|UIP\b|UIT\b|UIP2B\b|UIP3B\b|UP3B\b|UNIT\s+INDUK\b|PUSDIKLAT\b|PUSERTIF\b|PUSHARLIS\b|PUSMANPRO\b|PUSLITBANG\b)/i';
+
+        if ($nama !== '' && preg_match($plnHoldingPattern, $nama)) {
             return true;
         }
 
-        $plnPusatSingkatan = ['PLN PUSAT', 'PUSDIKLAT', 'PUSERTIF', 'PUSHARLIS', 'PUSMANPRO', 'PUSLITBANG'];
-        return in_array($singkatan, $plnPusatSingkatan, true);
+        if ($singkatan !== '' && preg_match($plnHoldingPattern, $singkatan)) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
